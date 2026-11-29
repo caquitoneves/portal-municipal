@@ -40,6 +40,12 @@ export function carregarRegrasAnexosRreo(textoYaml: string): RegrasAnexosRreo {
  * dentro do Anexo 6 e do Anexo 14).
  */
 const REGEX_CABECALHO_ANEXO = /RREO\s*[-–—]\s*ANEXO\s*(?:N[º°o.]?\s*)?(\d{1,2})\b/gi;
+/**
+ * Nas páginas lidas por OCR, a palavra "Anexo" pode sair truncada ou
+ * trocada (achado real: "RREO - Anes 7 (LRF, ..." na p. 15 do RREO de
+ * Piatã, 6º bim. 2025). O prefixo "RREO -" e o número continuam exigidos.
+ */
+const REGEX_CABECALHO_ANEXO_OCR = /RREO\s*[-–—]\s*AN\p{L}{1,4}\.?\s*(?:N[º°o.]?\s*)?(\d{1,2})\b/giu;
 
 /** "1º Bimestre de 2026", "(Janeiro a Fevereiro) - 1º Bimestre de 2026". */
 const REGEX_PERIODO_NO_PDF = /(\d)\s*º?\s*bimestre\s+de\s+(20\d{2})/gi;
@@ -49,16 +55,26 @@ export interface AnexoEncontrado {
   /** Primeira página (1-indexada) onde o cabeçalho aparece. */
   pagina: number;
   trecho: string;
+  /** O cabeçalho foi lido por OCR nessa página. */
+  porOcr: boolean;
 }
 
 export function detectarAnexosRreo(texto: TextoPdf): AnexoEncontrado[] {
   const porNumero = new Map<number, AnexoEncontrado>();
+  const paginasOcr = new Set(texto.paginasOcr ?? []);
 
   texto.paginas.forEach((conteudo, indice) => {
-    for (const m of conteudo.matchAll(REGEX_CABECALHO_ANEXO)) {
+    const porOcr = paginasOcr.has(indice + 1);
+    const regex = porOcr ? REGEX_CABECALHO_ANEXO_OCR : REGEX_CABECALHO_ANEXO;
+    for (const m of conteudo.matchAll(regex)) {
       const numero = Number(m[1]);
-      if (porNumero.has(numero)) continue;
-      porNumero.set(numero, { numero, pagina: indice + 1, trecho: m[0].replace(/\s+/g, " ") });
+      if (numero < 1 || numero > 20 || porNumero.has(numero)) continue;
+      porNumero.set(numero, {
+        numero,
+        pagina: indice + 1,
+        trecho: m[0].replace(/\s+/g, " "),
+        porOcr,
+      });
     }
   });
 
@@ -108,21 +124,32 @@ export function listarPaginas(paginas: number[]): string {
   return faixas.join(", ");
 }
 
+/** Frase sobre as páginas lidas por OCR, para o trecho; vazia se não houve OCR. */
+function notaOcr(texto: TextoPdf): string {
+  const paginas = texto.paginasOcr ?? [];
+  return paginas.length > 0
+    ? ` Texto de ${paginas.length} de ${texto.paginas.length} páginas (p. ${listarPaginas(paginas)}) obtido por OCR, porque o PDF não tem texto legível nelas.`
+    : "";
+}
+
 /**
  * Anexos do RREO (Cartilha PNTP 11.6, disponibilidade: "todos os anexos
  * obrigatórios"). Compara os cabeçalhos "RREO - Anexo N" achados no texto
  * do PDF com a lista de `rules/lrf/rreo-anexos.yaml` para o bimestre.
  *
  * Regras de conclusão (spec M1 §3.3.6 e CLAUDE.md regra 4):
- * - PDF sem nenhuma página legível: "nao_verificado" (precisa de OCR);
+ * - PDF sem nenhuma página legível (nem depois do OCR): "nao_verificado";
  * - o PDF declara outro bimestre que não o da listagem: "nao_verificado";
  * - nenhum cabeçalho reconhecido: "nao_verificado" (pode ser outro formato
  *   de cabeçalho, não ausência);
  * - anexo da lista ausente com alguma página ilegível: "nao_verificado" --
  *   o anexo pode estar justamente na página escaneada (achado real: Piatã,
  *   5º bim. 2026, 22 de 33 páginas só com o carimbo do Diário);
- * - anexo da lista ausente com todas as páginas legíveis: "parcial"
- *   enquanto a lista for rascunho, nunca "nao_atende";
+ * - anexo da lista ausente com alguma página lida por OCR: "nao_verificado"
+ *   -- o OCR pode errar o cabeçalho (achado real: "RREO - Anes 7" no RREO
+ *   de Piatã, 6º bim. 2025); a presença achada por OCR, essa, vale;
+ * - anexo da lista ausente com todas as páginas legíveis no próprio PDF:
+ *   "parcial" enquanto a lista for rascunho, nunca "nao_atende";
  * - todos os anexos da lista presentes: "atende" só com a lista validada;
  *   enquanto for rascunho, "nao_verificado", com os anexos achados no
  *   trecho -- a prova é dos cabeçalhos, mas a lista de referência ainda
@@ -135,12 +162,16 @@ export function verificarAnexosRreo(
 ): Evidencia {
   const base = { item: "rreo:anexos", url: pdf.url, coletadoEm: pdf.coletadoEm };
   const rotulo = `${pdf.periodo}º bimestre de ${pdf.ano}`;
+  const comOcr = (texto.paginasOcr ?? []).length > 0;
+  const ocr = notaOcr(texto);
 
   if (!temTextoPesquisavel(texto)) {
     return {
       ...base,
       resultado: "nao_verificado",
-      trecho: `O PDF do RREO do ${rotulo} (${texto.paginas.length} páginas) não tem texto pesquisável; os anexos não puderam ser conferidos sem OCR.`,
+      trecho: comOcr
+        ? `O PDF do RREO do ${rotulo} (${texto.paginas.length} páginas) não tem texto pesquisável, e o OCR também não produziu texto legível; os anexos não puderam ser conferidos.`
+        : `O PDF do RREO do ${rotulo} (${texto.paginas.length} páginas) não tem texto pesquisável; os anexos não puderam ser conferidos sem OCR.`,
     };
   }
 
@@ -160,7 +191,7 @@ export function verificarAnexosRreo(
   const faltantes = exigidos.filter((n) => !numerosEncontrados.has(n));
   const achadosTexto =
     encontrados.length > 0
-      ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina})`).join(", ")}`
+      ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina}${a.porOcr ? ", OCR" : ""})`).join(", ")}`
       : 'nenhum cabeçalho "RREO - Anexo N" encontrado no PDF';
   const ilegiveis = paginasIlegiveis(texto);
   const ressalva = regras.rascunho
@@ -171,7 +202,7 @@ export function verificarAnexosRreo(
     return {
       ...base,
       resultado: "nao_verificado",
-      trecho: `RREO do ${rotulo}: nenhum cabeçalho "RREO - Anexo N" foi reconhecido no texto do PDF (${texto.paginas.length} páginas); os anexos não foram conferidos.`,
+      trecho: `RREO do ${rotulo}: nenhum cabeçalho "RREO - Anexo N" foi reconhecido no texto do PDF (${texto.paginas.length} páginas); os anexos não foram conferidos.${ocr}`,
     };
   }
 
@@ -179,7 +210,17 @@ export function verificarAnexosRreo(
     return {
       ...base,
       resultado: "nao_verificado",
-      trecho: `RREO do ${rotulo}: os anexos ${listar(faltantes)} não aparecem nas páginas com texto, mas ${ilegiveis.length} de ${texto.paginas.length} páginas não têm texto legível (p. ${listarPaginas(ilegiveis)}) e não puderam ser conferidas sem OCR; ${achadosTexto}.`,
+      trecho: comOcr
+        ? `RREO do ${rotulo}: os anexos ${listar(faltantes)} não foram reconhecidos, e ${ilegiveis.length} de ${texto.paginas.length} páginas (p. ${listarPaginas(ilegiveis)}) continuam sem texto legível mesmo com OCR; ${achadosTexto}.${ocr}`
+        : `RREO do ${rotulo}: os anexos ${listar(faltantes)} não aparecem nas páginas com texto, mas ${ilegiveis.length} de ${texto.paginas.length} páginas não têm texto legível (p. ${listarPaginas(ilegiveis)}) e não puderam ser conferidas sem OCR; ${achadosTexto}.`,
+    };
+  }
+
+  if (faltantes.length > 0 && comOcr) {
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `RREO do ${rotulo}: os anexos ${listar(faltantes)} não foram reconhecidos, mas parte do texto veio do OCR, que pode errar o cabeçalho; a ausência não foi confirmada; ${achadosTexto}.${ocr}`,
     };
   }
 
@@ -194,6 +235,6 @@ export function verificarAnexosRreo(
   return {
     ...base,
     resultado: regras.rascunho ? "nao_verificado" : "atende",
-    trecho: `RREO do ${rotulo}: todos os anexos da lista de referência (${listar(exigidos)}) foram encontrados; ${achadosTexto}.${ressalva}`,
+    trecho: `RREO do ${rotulo}: todos os anexos da lista de referência (${listar(exigidos)}) foram encontrados; ${achadosTexto}.${ocr}${ressalva}`,
   };
 }

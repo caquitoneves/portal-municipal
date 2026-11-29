@@ -3,6 +3,8 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 export interface TextoPdf {
   /** Texto de cada página, na ordem, com espaços normalizados. Índice 0 = página 1. */
   paginas: string[];
+  /** Páginas (1-indexadas) cujo texto veio do OCR, não da camada de texto do PDF. */
+  paginasOcr?: number[];
 }
 
 /**

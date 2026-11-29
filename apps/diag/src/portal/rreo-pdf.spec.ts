@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ArquivoBaixado, CapturaPorClique, Coletor } from "../rede/coletar.ts";
 import { REPO_ROOT } from "../util/repo-root.ts";
 import { carregarRegrasAnexosRreo } from "./anexos-rreo.ts";
+import type { LeitorOcr, PaginaOcr } from "./ocr-pdf.ts";
 import {
   escolherPeriodosParaAnexos,
   extrairDocumentosPorPeriodo,
@@ -214,4 +215,68 @@ describe("listagem SAI (Aiquara): PDF só pelo botão Visualizar arquivo", () =>
     expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: URL_LISTAGEM_AIQUARA });
     expect(evidencia.trecho).toContain("a linha não foi encontrada na listagem");
   });
+});
+
+describe("verificarAnexosDoPeriodo com OCR (PDF real de Piatã, 6º bim. 2025)", () => {
+  const URL_PDF_PIATA =
+    "https://sai2.io.org.br/Handler.ashx?f=f&query=f49782ab-06f4-4147-b7c9-2755e581f8d2.pdf";
+  const pdfPiata = new Uint8Array(readFileSync(join(PILOTOS, "piata/rreo-6bim-2025.pdf")));
+  const ocrPiata = (
+    JSON.parse(readFileSync(join(PILOTOS, "piata/rreo-6bim-2025.ocr.json"), "utf8")) as {
+      paginas: PaginaOcr[];
+    }
+  ).paginas;
+  const sextoBimestre: DocumentoDoPeriodo = {
+    periodo: 6,
+    ano: 2025,
+    trecho: "6º BIMESTRE 2025",
+    pdfs: [URL_PDF_PIATA],
+  };
+
+  function leitorDaFixture(): LeitorOcr & { pedidas: number[] } {
+    const pedidas: number[] = [];
+    return {
+      pedidas,
+      async lerPaginas(_bytes, paginas) {
+        pedidas.push(...paginas);
+        return paginas.map((n) => ocrPiata.find((p) => p.pagina === n)!);
+      },
+      async encerrar() {},
+    };
+  }
+
+  it("passa as páginas ilegíveis pelo OCR e confere os anexos no texto lido", async () => {
+    const leitor = leitorDaFixture();
+    const evidencia = await verificarAnexosDoPeriodo(
+      coletorComArquivos({ [URL_PDF_PIATA]: { bytes: pdfPiata } }),
+      sextoBimestre,
+      "https://transparencia.piata.ba.gov.br/rreo",
+      regras,
+      { semCache: false },
+      leitor,
+    );
+    expect(leitor.pedidas).toHaveLength(34);
+    expect(leitor.pedidas).not.toContain(5);
+    expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: URL_PDF_PIATA });
+    expect(evidencia.trecho).toContain("todos os anexos da lista de referência");
+  }, 60_000);
+
+  it("falha do OCR não derruba a verificação: fica não verificado, com o motivo", async () => {
+    const quebrado: LeitorOcr = {
+      async lerPaginas() {
+        throw new Error("modelo indisponível");
+      },
+      async encerrar() {},
+    };
+    const evidencia = await verificarAnexosDoPeriodo(
+      coletorComArquivos({ [URL_PDF_PIATA]: { bytes: pdfPiata } }),
+      sextoBimestre,
+      "https://transparencia.piata.ba.gov.br/rreo",
+      regras,
+      { semCache: false },
+      quebrado,
+    );
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("O OCR das páginas sem texto falhou (modelo indisponível)");
+  }, 60_000);
 });

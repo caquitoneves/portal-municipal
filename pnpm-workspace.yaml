@@ -1,3 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
+allowBuilds:
+  # postinstall do tesseract.js é só o aviso do opencollective; não precisa rodar.
+  tesseract.js: false

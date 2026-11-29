@@ -2,6 +2,7 @@ import { capturaPdfDaLinhaSai } from "../platforms/sai.ts";
 import type { ArquivoBaixado, CapturaPorClique, Coletor } from "../rede/coletar.ts";
 import { verificarAnexosRreo, type RegrasAnexosRreo } from "./anexos-rreo.ts";
 import type { Evidencia } from "./evidencia.ts";
+import { completarComOcr, type LeitorOcr } from "./ocr-pdf.ts";
 import { extrairTextoPdf } from "./pdf-texto.ts";
 import { extrairPeriodos } from "./rreo-rgf.ts";
 
@@ -115,6 +116,7 @@ export async function verificarAnexosDoPeriodo(
   urlListagem: string,
   regras: RegrasAnexosRreo,
   opcoes: { semCache: boolean },
+  ocr?: LeitorOcr,
 ): Promise<Evidencia> {
   const rotulo = `${documento.periodo}º bimestre de ${documento.ano}`;
   let pdfs = documento.pdfs;
@@ -154,16 +156,30 @@ export async function verificarAnexosDoPeriodo(
       continue;
     }
 
+    let texto;
     try {
-      const texto = await extrairTextoPdf(arquivo.bytes!);
-      return verificarAnexosRreo(
-        texto,
-        { url, coletadoEm: arquivo.coletadoEm, periodo: documento.periodo, ano: documento.ano },
-        regras,
-      );
+      texto = await extrairTextoPdf(arquivo.bytes!);
     } catch {
       falhas.push(`${url}: o PDF não pôde ser lido`);
+      continue;
     }
+
+    let falhaOcr = "";
+    if (ocr) {
+      try {
+        texto = await completarComOcr(texto, arquivo.bytes!, ocr);
+      } catch (erro) {
+        // Sem OCR, as páginas ilegíveis continuam ilegíveis: a regra dos anexos já as trata como "não verificado".
+        falhaOcr = ` O OCR das páginas sem texto falhou (${erro instanceof Error ? erro.message : String(erro)}).`;
+      }
+    }
+
+    const evidencia = verificarAnexosRreo(
+      texto,
+      { url, coletadoEm: arquivo.coletadoEm, periodo: documento.periodo, ano: documento.ano },
+      regras,
+    );
+    return falhaOcr ? { ...evidencia, trecho: evidencia.trecho + falhaOcr } : evidencia;
   }
 
   return {

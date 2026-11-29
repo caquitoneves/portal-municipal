@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { REPO_ROOT } from "../util/repo-root.ts";
+import { aplicarOcr, type PaginaOcr } from "./ocr-pdf.ts";
 import {
   carregarRegrasAnexosRreo,
   detectarAnexosRreo,
@@ -131,6 +132,17 @@ describe("verificarAnexosRreo com texto sintético", () => {
     expect(evidencia.trecho).toContain("2 de 4 páginas não têm texto legível (p. 2–3)");
   });
 
+  it("anexo ausente com páginas lidas por OCR fica não verificado, mesmo com a lista validada", () => {
+    const texto = {
+      paginas: [paginaLonga("RREO - Anexo 1"), paginaLonga("RREO - Anexo 2")],
+      paginasOcr: [2],
+    };
+    const evidencia = verificarAnexosRreo(texto, pdf, regrasValidadas);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("a ausência não foi confirmada");
+    expect(evidencia.trecho).toContain("2 (p. 2, OCR)");
+  });
+
   it("nenhum cabeçalho reconhecido fica não verificado, não não atende", () => {
     const texto = { paginas: [paginaLonga("Demonstrativo da receita")] };
     const evidencia = verificarAnexosRreo(texto, pdf, regrasValidadas);
@@ -224,5 +236,59 @@ describe("Piatã, RREO do 6º bim. 2025 (SAI, fonte sem mapeamento Unicode)", ()
     );
     expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: fixture.url });
     expect(evidencia.trecho).toContain("nenhum cabeçalho");
+  });
+});
+
+describe("cabeçalho tolerante só nas páginas lidas por OCR", () => {
+  const pagina = `RREO - Anes 7 (LRF, art. 53) Demonstrativo dos restos a pagar ${"x".repeat(300)}`;
+
+  it("no texto do próprio PDF, 'Anes 7' não conta", () => {
+    expect(detectarAnexosRreo({ paginas: [pagina] })).toEqual([]);
+  });
+
+  it("na página do OCR, conta, e o achado fica marcado como OCR", () => {
+    expect(detectarAnexosRreo({ paginas: [pagina], paginasOcr: [1] })).toEqual([
+      { numero: 7, pagina: 1, trecho: "RREO - Anes 7", porOcr: true },
+    ]);
+  });
+
+  it("número de anexo fora da faixa (lixo de OCR) é ignorado", () => {
+    expect(detectarAnexosRreo({ paginas: ["RREO - Anexo 87"], paginasOcr: [1] })).toEqual([]);
+  });
+});
+
+describe("Piatã, 6º bim. 2025, com o OCR real (fixture)", () => {
+  let comOcr: TextoPdf;
+  const fixture = lerFixturePdf("piata", "rreo-6bim-2025.pdf");
+  const ocr = JSON.parse(readFileSync(join(PILOTOS, "piata/rreo-6bim-2025.ocr.json"), "utf8")) as {
+    paginas: PaginaOcr[];
+  };
+  const pdf = { url: fixture.url, coletadoEm: fixture.coletadoEm, periodo: 6, ano: 2025 };
+
+  beforeAll(async () => {
+    comOcr = aplicarOcr(await extrairTextoPdf(fixture.bytes), ocr.paginas);
+  }, 60_000);
+
+  it("acha os anexos 1 a 4 e 6 a 14, inclusive o 7 lido como 'RREO - Anes 7' na p. 15", () => {
+    const anexos = detectarAnexosRreo(comOcr);
+    expect(anexos.map((a) => a.numero)).toEqual([1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(anexos.find((a) => a.numero === 7)).toMatchObject({ pagina: 15, porOcr: true });
+  });
+
+  it("com a lista em rascunho, fica não verificado e o trecho diz que o texto veio do OCR", () => {
+    const evidencia = verificarAnexosRreo(comOcr, pdf, regrasRascunho);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("todos os anexos da lista de referência");
+    expect(evidencia.trecho).toContain("7 (p. 15, OCR)");
+    expect(evidencia.trecho).toContain("Texto de 34 de 35 páginas (p. 1–4, 6–35) obtido por OCR");
+  });
+
+  it("se o OCR perde um cabeçalho, a ausência não é confirmada, nem com a lista validada", () => {
+    const semP15 = aplicarOcr(comOcr, [
+      { pagina: 15, texto: "Restos a pagar ".repeat(30), confianca: 50 },
+    ]);
+    const evidencia = verificarAnexosRreo(semP15, pdf, regrasValidadas);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("os anexos 7 não foram reconhecidos");
   });
 });

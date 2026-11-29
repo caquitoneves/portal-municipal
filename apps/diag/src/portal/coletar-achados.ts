@@ -23,6 +23,7 @@ import {
   type PaginaChaveEncontrada,
 } from "./paginas-chave.ts";
 import { carregarRegrasAnexosRreo } from "./anexos-rreo.ts";
+import { criarLeitorOcr, type LeitorOcr } from "./ocr-pdf.ts";
 import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
 import {
   escolherPeriodosParaAnexos,
@@ -55,6 +56,7 @@ export interface ResultadoColeta {
 }
 
 export type FabricaColetor = (diretorioCache: string) => Promise<Coletor>;
+export type FabricaLeitorOcr = (diretorioCache: string) => LeitorOcr;
 
 const INSTRUMENTOS_COM_EXERCICIO: InstrumentoComExercicio[] = ["ldo", "loa", "ppa"];
 const MAX_TENTATIVAS_PORTAL = 3;
@@ -220,6 +222,7 @@ export async function verificarAnexosRreoDaListagem(
   coletor: Coletor,
   listagem: PaginaColetada,
   opcoes: { semCache: boolean },
+  ocr?: LeitorOcr,
 ): Promise<Evidencia[]> {
   const documentos = extrairDocumentosPorPeriodo(listagem.html, listagem.url);
   const alvos = escolherPeriodosParaAnexos(documentos);
@@ -230,7 +233,9 @@ export async function verificarAnexosRreoDaListagem(
   );
   const evidencias: Evidencia[] = [];
   for (const alvo of alvos) {
-    evidencias.push(await verificarAnexosDoPeriodo(coletor, alvo, listagem.url, regras, opcoes));
+    evidencias.push(
+      await verificarAnexosDoPeriodo(coletor, alvo, listagem.url, regras, opcoes, ocr),
+    );
   }
   return evidencias;
 }
@@ -266,8 +271,11 @@ export async function coletarAchados(
   urlPortal: string,
   opcoes: { semCache: boolean },
   abrirColetor: FabricaColetor = criarColetor,
+  abrirLeitorOcr: FabricaLeitorOcr = criarLeitorOcr,
 ): Promise<ResultadoColeta> {
   const coletor = await abrirColetor(join(REPO_ROOT, ".cache"));
+  // Só abre Chromium e tesseract se algum PDF tiver página ilegível.
+  const ocr = abrirLeitorOcr(join(REPO_ROOT, ".cache"));
 
   try {
     const pagina = await coletor.visitarPagina(urlPortal, opcoes);
@@ -485,7 +493,7 @@ export async function coletarAchados(
       );
       if (chave === "rreo" && paginaValida.conteudoEstavel) {
         evidenciasRreoRgf.push(
-          ...(await verificarAnexosRreoDaListagem(coletor, paginaValida, opcoes)),
+          ...(await verificarAnexosRreoDaListagem(coletor, paginaValida, opcoes, ocr)),
         );
       }
     }
@@ -502,6 +510,10 @@ export async function coletarAchados(
       ],
     };
   } finally {
-    await coletor.encerrar();
+    try {
+      await coletor.encerrar();
+    } finally {
+      await ocr.encerrar();
+    }
   }
 }

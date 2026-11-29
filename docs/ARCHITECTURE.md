@@ -55,7 +55,9 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 **Turborepo adiado:** entra junto com o segundo pacote do monorepo (a partir do M2, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
 
-**Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. O OCR de PDFs sem texto (tesseract.js) entra num passo seguinte e depende de nova aprovação. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
+**Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
+
+**OCR no M1 (decisão de 29/11/2026, aprovada pelo fundador):** as páginas do RREO sem texto legível (escaneadas, só com o carimbo do Diário ou com fonte sem mapeamento Unicode) passam por OCR com `tesseract.js` (JavaScript/WASM, sem binário nativo), modelo de português `por`. As páginas são renderizadas pelo pdf.js dentro do Chromium do próprio Playwright, numa página sem rede (só a origem local que serve o pdf.js e o PDF), sem a dependência nativa `canvas`. O modelo é baixado uma vez do CDN padrão do tesseract.js (jsDelivr) para `.cache/tesseract`. O texto de cada página fica em `.cache/ocr`, chaveado pelo hash do PDF. Tempo medido em Piatã (escala 3,5, cerca de 3,5 s por página): 2 min 10 s para as 34 páginas ilegíveis do RREO do 6º bim. 2025 sem cache; diagnóstico completo do município em 1 min 16 s com 20 páginas novas de OCR; com cache, milissegundos. Regras: a presença de um anexo achado por OCR conta como prova; a ausência, quando há página lida por OCR, fica "não verificado", porque o OCR pode errar o cabeçalho (achado real: "RREO - Anes 7" na p. 15 desse PDF).
 
 **Fora, de propósito:**
 
