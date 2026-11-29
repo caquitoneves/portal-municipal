@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import {
+  anosNasLinhasDoInstrumento,
+  contemExercicioVigente,
+  extrairAnosMencionados,
+  extrairIntervalos,
+  pareceErroSuave,
+} from "./exercicio-vigente.ts";
+
+const PADROES_LDO = [/\bldo\b/i, /lei\s+de\s+diretrizes\s+or[cç]ament[aá]rias/i];
+const PADROES_PPA = [/\bppa\b/i, /plano\s+plurianual/i];
+
+describe("extrairAnosMencionados", () => {
+  it("acha anos de 4 digitos comecando em 20, sem duplicar", () => {
+    expect(extrairAnosMencionados("LDO 2022, 2023, 2024 e 2027")).toEqual([2022, 2023, 2024, 2027]);
+  });
+
+  it("retorna lista vazia quando nao ha ano no texto", () => {
+    expect(extrairAnosMencionados("nenhum documento disponivel")).toEqual([]);
+  });
+});
+
+describe("extrairIntervalos", () => {
+  it("acha intervalos escritos como 2022-2025 ou 2022 a 2025", () => {
+    expect(extrairIntervalos("PPA 2022-2025")).toEqual([[2022, 2025]]);
+    expect(extrairIntervalos("Plano Plurianual 2022 a 2025")).toEqual([[2022, 2025]]);
+  });
+});
+
+describe("contemExercicioVigente", () => {
+  it("LDO/LOA: atende quando o ano vigente aparece perto do nome do instrumento", () => {
+    expect(contemExercicioVigente("ldo", "LDO 2026", PADROES_LDO, 2026)).toBe(true);
+    expect(contemExercicioVigente("loa", "LOA 2027", PADROES_LDO, 2026)).toBe(false);
+  });
+
+  it("reproduz o achado real de Souto Soares: lista 2022, 2023, 2024 e 2027, falta 2026", () => {
+    expect(contemExercicioVigente("ldo", "LDO 2022, 2023, 2024 e 2027", PADROES_LDO, 2026)).toBe(
+      false,
+    );
+  });
+
+  it(
+    "teste de regressao (achado real: Souto Soares mistura RGF e LDO na mesma listagem) -- " +
+      "um 2026 que pertence a linha do RGF nao pode contar como a LDO de 2026",
+    () => {
+      const html = `
+        <table>
+          <tr><td>RGF - 2º QUADRIMESTRE - 2026</td><td>22/09/2026</td></tr>
+          <tr><td>LDO - Lei de Diretrizes Orçamentárias - 2027</td><td>22/09/2026</td></tr>
+          <tr><td>LDO - 2024</td><td>04/07/2023</td></tr>
+          <tr><td>LDO - 2023</td><td>27/06/2022</td></tr>
+        </table>
+      `;
+
+      expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2026)).toBe(false);
+    },
+  );
+
+  it("atende quando o ano vigente esta na mesma linha do nome do instrumento, mesmo com outras linhas de outros documentos", () => {
+    const html = `
+      <table>
+        <tr><td>RGF - 2026</td></tr>
+        <tr><td>LDO - 2026</td></tr>
+      </table>
+    `;
+
+    expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2026)).toBe(true);
+  });
+
+  it("PPA: atende com o ano isolado ou com um intervalo que contenha o ano vigente, na linha do PPA", () => {
+    expect(contemExercicioVigente("ppa", "PPA 2026", PADROES_PPA, 2026)).toBe(true);
+    expect(contemExercicioVigente("ppa", "Plano Plurianual 2022-2025", PADROES_PPA, 2024)).toBe(
+      true,
+    );
+    expect(contemExercicioVigente("ppa", "Plano Plurianual 2022-2025", PADROES_PPA, 2026)).toBe(
+      false,
+    );
+  });
+
+  it("sem estrutura de tabela, trata a pagina inteira como uma linha so", () => {
+    expect(
+      contemExercicioVigente("ldo", "Lei de Diretrizes Orçamentárias 2026", PADROES_LDO, 2026),
+    ).toBe(true);
+  });
+});
+
+describe("anosNasLinhasDoInstrumento", () => {
+  it("lista so os anos das linhas que mencionam o instrumento, nao da pagina inteira", () => {
+    const html = `
+      <table>
+        <tr><td>RGF - 2026</td></tr>
+        <tr><td>LDO - 2027</td></tr>
+        <tr><td>LDO - 2024</td></tr>
+      </table>
+    `;
+
+    expect(anosNasLinhasDoInstrumento(html, PADROES_LDO)).toEqual([2024, 2027]);
+  });
+});
+
+describe("pareceErroSuave", () => {
+  it(
+    "achado real: Ibitiara (SAI) leva o link de LDO/LOA a /erro/404 com HTTP 200 " +
+      "(a SPA sempre responde 200; o erro e so no roteamento do cliente)",
+    () => {
+      expect(
+        pareceErroSuave("https://www.ibitiara.ba.gov.br/erro/404", "<title>Erro 404</title>"),
+      ).toBe(true);
+    },
+  );
+
+  it("detecta pelo titulo da pagina mesmo quando a URL final nao denuncia o erro", () => {
+    expect(
+      pareceErroSuave("https://www.exemplo.gov.br/x", "<title>Página não encontrada</title>"),
+    ).toBe(true);
+  });
+
+  it("nao marca uma pagina normal como erro suave", () => {
+    expect(
+      pareceErroSuave(
+        "https://www.piata.ba.gov.br/ldo",
+        "<title>Lei de Diretrizes Orçamentárias (LDO) | Portal da Transparência</title>",
+      ),
+    ).toBe(false);
+  });
+});

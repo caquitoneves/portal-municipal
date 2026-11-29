@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { classificarPaginasChave, resolverPaginasChave } from "./paginas-chave.ts";
 
+const ORIGEM = "https://www.piata.ba.gov.br/";
+
 describe("classificarPaginasChave", () => {
   it("classifica cada categoria de pagina-chave pelo texto do link", () => {
     const links = [
@@ -17,7 +19,7 @@ describe("classificarPaginasChave", () => {
       { href: "/noticias", texto: "Notícias" },
     ];
 
-    const chaves = classificarPaginasChave(links).map((p) => p.chave);
+    const chaves = classificarPaginasChave(links, ORIGEM).map((p) => p.chave);
 
     expect(chaves).toEqual([
       "receitas",
@@ -33,29 +35,43 @@ describe("classificarPaginasChave", () => {
     ]);
   });
 
-  it("classifica pelo href quando o texto do link nao ajuda (ex.: 'Clique aqui')", () => {
-    const chaves = classificarPaginasChave([
-      { href: "/transparencia/gestaofiscal.php?id=ldo", texto: "Clique aqui" },
-    ]).map((p) => p.chave);
+  it("classifica pelo href quando o texto do link nao ajuda (ex.: 'Clique aqui'), marcando a origem do match", () => {
+    const encontradas = classificarPaginasChave(
+      [{ href: "/transparencia/gestaofiscal.php?id=ldo", texto: "Clique aqui" }],
+      ORIGEM,
+    );
 
-    expect(chaves).toEqual(["ldo"]);
+    expect(encontradas).toEqual([expect.objectContaining({ chave: "ldo", origemMatch: "href" })]);
+  });
+
+  it("marca origemMatch 'texto' quando o texto explicito do link ja identifica a categoria", () => {
+    const encontradas = classificarPaginasChave(
+      [{ href: "/pagina?id=42", texto: "Lei de Diretrizes Orçamentárias" }],
+      ORIGEM,
+    );
+
+    expect(encontradas).toEqual([expect.objectContaining({ chave: "ldo", origemMatch: "texto" })]);
   });
 
   it("nao reproduz falso positivo de 'despesa' em 'receita e despesas' classificando so uma vez por categoria por link", () => {
-    const encontradas = classificarPaginasChave([
-      { href: "/execucao", texto: "Receitas e Despesas" },
-    ]);
+    const encontradas = classificarPaginasChave(
+      [{ href: "/execucao", texto: "Receitas e Despesas" }],
+      ORIGEM,
+    );
 
     expect(encontradas.map((p) => p.chave).sort()).toEqual(["despesas", "receitas"]);
   });
 
   it("nao classifica como 'receitas' um link para a Receita Federal (achado real: Ibitiara)", () => {
-    const encontradas = classificarPaginasChave([
-      {
-        href: "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PF/Emitir",
-        texto: "Emitir certidão",
-      },
-    ]);
+    const encontradas = classificarPaginasChave(
+      [
+        {
+          href: "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PF/Emitir",
+          texto: "Emitir certidão",
+        },
+      ],
+      ORIGEM,
+    );
 
     expect(encontradas).toEqual([]);
   });
@@ -63,18 +79,58 @@ describe("classificarPaginasChave", () => {
 
 describe("resolverPaginasChave", () => {
   it("agrupa por categoria e resolve para URL absoluta, sem duplicar", () => {
-    const encontradas = classificarPaginasChave([
-      { href: "/receitas", texto: "Receitas" },
-      { href: "/receitas", texto: "Receitas (de novo no rodapé)" },
+    const encontradas = classificarPaginasChave(
+      [
+        { href: "/receitas", texto: "Receitas" },
+        { href: "/receitas", texto: "Receitas (de novo no rodapé)" },
+      ],
+      ORIGEM,
+    );
+
+    const mapa = resolverPaginasChave(encontradas);
+
+    expect(mapa.get("receitas")?.map((c) => c.url)).toEqual([
+      "https://www.piata.ba.gov.br/receitas",
     ]);
-
-    const mapa = resolverPaginasChave(encontradas, "https://www.piata.ba.gov.br/");
-
-    expect(mapa.get("receitas")).toEqual(["https://www.piata.ba.gov.br/receitas"]);
   });
 
   it("retorna mapa vazio quando nenhuma pagina-chave foi encontrada", () => {
-    const mapa = resolverPaginasChave([], "https://www.piata.ba.gov.br/");
+    const mapa = resolverPaginasChave([]);
     expect(mapa.size).toBe(0);
+  });
+
+  it("poe candidatos com match no texto antes dos que so bateram no href, independente da ordem de descoberta", () => {
+    const encontradas = classificarPaginasChave(
+      [
+        { href: "/gestaofiscal.php?id=ldo", texto: "Clique aqui" },
+        { href: "/documentos/ldo-2026.html", texto: "Lei de Diretrizes Orçamentárias" },
+      ],
+      ORIGEM,
+    );
+
+    const candidatos = resolverPaginasChave(encontradas).get("ldo");
+
+    expect(candidatos?.map((c) => c.origemMatch)).toEqual(["texto", "href"]);
+    expect(candidatos?.[0]?.url).toBe("https://www.piata.ba.gov.br/documentos/ldo-2026.html");
+  });
+
+  it("resolve cada candidato contra a pagina onde ele foi encontrado, nao uma URL base unica", () => {
+    const encontradas = [
+      ...classificarPaginasChave(
+        [{ href: "/ldo-home", texto: "LDO" }],
+        "https://www.piata.ba.gov.br/",
+      ),
+      ...classificarPaginasChave(
+        [{ href: "/ldo-portal", texto: "LDO" }],
+        "https://transparencia.piata.ba.gov.br/",
+      ),
+    ];
+
+    const candidatos = resolverPaginasChave(encontradas).get("ldo");
+
+    expect(candidatos?.map((c) => c.url).sort()).toEqual([
+      "https://transparencia.piata.ba.gov.br/ldo-portal",
+      "https://www.piata.ba.gov.br/ldo-home",
+    ]);
   });
 });

@@ -19,6 +19,10 @@ export const CATEGORIAS_PAGINA_CHAVE = [
 
 export type ChavePaginaChave = (typeof CATEGORIAS_PAGINA_CHAVE)[number]["chave"];
 
+export function padroesDaCategoria(chave: ChavePaginaChave): readonly RegExp[] {
+  return CATEGORIAS_PAGINA_CHAVE.find((categoria) => categoria.chave === chave)!.padroes;
+}
+
 /**
  * Dominios externos e conhecidos que nao tem nada a ver com transparencia
  * municipal, mas cujo nome colide com palavras-chave genericas (achado
@@ -28,20 +32,30 @@ export type ChavePaginaChave = (typeof CATEGORIAS_PAGINA_CHAVE)[number]["chave"]
  */
 const DOMINIOS_EXCLUIDOS = ["fazenda.gov.br"];
 
+export type OrigemMatch = "texto" | "href";
+
 export interface PaginaChaveEncontrada {
   chave: ChavePaginaChave;
   href: string;
   texto: string;
+  origemMatch: OrigemMatch;
+  paginaOrigem: string;
 }
 
 /**
  * Classifica links em paginas-chave do PNTP (receitas, despesas, RREO, RGF,
  * LDO, LOA, PPA, e-SIC, ouvidoria, LGPD/encarregado) por heuristica de texto
- * do link e da URL. So diz "existe" quando algum link bate com a categoria;
- * nao verifica atualidade aqui (isso e tratado nos passos de LDO/LOA/PPA e
- * de RREO/RGF, que examinam o conteudo de cada pagina).
+ * do link e da URL. `paginaOrigem` e a URL absoluta da pagina de onde os
+ * links vieram (homepage, portal da transparencia...), usada depois para
+ * resolver hrefs relativos e para dar credito a fonte na evidencia. So diz
+ * "existe" quando algum link bate com a categoria; nao verifica atualidade
+ * aqui para a maioria das categorias (isso e tratado nos passos de
+ * LDO/LOA/PPA e de RREO/RGF, que examinam o conteudo de cada pagina).
  */
-export function classificarPaginasChave(links: LinkEncontrado[]): PaginaChaveEncontrada[] {
+export function classificarPaginasChave(
+  links: LinkEncontrado[],
+  paginaOrigem: string,
+): PaginaChaveEncontrada[] {
   const encontradas: PaginaChaveEncontrada[] = [];
 
   for (const link of links) {
@@ -49,10 +63,19 @@ export function classificarPaginasChave(links: LinkEncontrado[]): PaginaChaveEnc
       continue;
     }
 
-    const alvo = `${link.texto} ${link.href}`;
     for (const categoria of CATEGORIAS_PAGINA_CHAVE) {
-      if (categoria.padroes.some((padrao) => padrao.test(alvo))) {
-        encontradas.push({ chave: categoria.chave, href: link.href, texto: link.texto });
+      const bateuNoTexto = categoria.padroes.some((padrao) => padrao.test(link.texto));
+      const bateuNoHref =
+        !bateuNoTexto && categoria.padroes.some((padrao) => padrao.test(link.href));
+
+      if (bateuNoTexto || bateuNoHref) {
+        encontradas.push({
+          chave: categoria.chave,
+          href: link.href,
+          texto: link.texto,
+          origemMatch: bateuNoTexto ? "texto" : "href",
+          paginaOrigem,
+        });
       }
     }
   }
@@ -60,21 +83,49 @@ export function classificarPaginasChave(links: LinkEncontrado[]): PaginaChaveEnc
   return encontradas;
 }
 
+export interface CandidatoPaginaChave {
+  url: string;
+  texto: string;
+  origemMatch: OrigemMatch;
+  paginaOrigem: string;
+}
+
+const PESO_ORIGEM_MATCH: Record<OrigemMatch, number> = { texto: 0, href: 1 };
+
+/**
+ * Agrupa os links encontrados por categoria, resolvendo cada href contra a
+ * pagina onde ele foi achado (nao uma URL base unica, ja que os candidatos
+ * podem vir de paginas diferentes). Mantem TODOS os candidatos (nao so o
+ * primeiro), ordenados com o texto explicito do link antes de uma sigla
+ * achada so na URL -- a ordem em que os links aparecem no HTML nao decide
+ * mais o resultado.
+ */
 export function resolverPaginasChave(
   paginas: PaginaChaveEncontrada[],
-  urlBase: string,
-): Map<ChavePaginaChave, string[]> {
-  const porCategoria = new Map<ChavePaginaChave, string[]>();
+): Map<ChavePaginaChave, CandidatoPaginaChave[]> {
+  const porCategoria = new Map<ChavePaginaChave, CandidatoPaginaChave[]>();
+  const vistos = new Set<string>();
 
   for (const pagina of paginas) {
-    const absoluta = resolverUrl(pagina.href, urlBase);
+    const absoluta = resolverUrl(pagina.href, pagina.paginaOrigem);
     if (!absoluta) continue;
 
+    const chaveDedup = `${pagina.chave}::${absoluta}`;
+    if (vistos.has(chaveDedup)) continue;
+    vistos.add(chaveDedup);
+
     const lista = porCategoria.get(pagina.chave) ?? [];
-    if (!lista.includes(absoluta)) {
-      lista.push(absoluta);
-    }
+    lista.push({
+      url: absoluta,
+      texto: pagina.texto,
+      origemMatch: pagina.origemMatch,
+      paginaOrigem: pagina.paginaOrigem,
+    });
     porCategoria.set(pagina.chave, lista);
+  }
+
+  for (const lista of porCategoria.values()) {
+    lista.sort((a, b) => PESO_ORIGEM_MATCH[a.origemMatch] - PESO_ORIGEM_MATCH[b.origemMatch]);
   }
 
   return porCategoria;

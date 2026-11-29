@@ -1,0 +1,137 @@
+export type InstrumentoComExercicio = "ldo" | "loa" | "ppa";
+
+const PADROES_URL_ERRO = [
+  /\/erro\/404\b/i,
+  /\/404\b/i,
+  /\/pagina-nao-encontrada\b/i,
+  /\/not-found\b/i,
+];
+const PADROES_TEXTO_ERRO = [/p[aá]gina\s+n[aã]o\s+encontrada/i, /erro\s+404/i, /^\s*404\s*$/];
+
+/**
+ * Detecta um "404 suave": a navegacao deu HTTP 200 (o servidor sempre
+ * responde 200 porque e uma SPA que roteia no cliente), mas o roteador da
+ * SPA levou para uma pagina de erro -- achado real: em Ibitiara (SAI), o
+ * link de LDO/LOA leva a `/erro/404`, HTTP 200, e sem isso o conteudo vazio
+ * dessa pagina de erro seria lido como "documento nao encontrado" (parece
+ * com a conclusao certa por acidente) em vez de "link quebrado" (a causa
+ * real). Confere a URL final e, como reforco, um titulo de pagina tipico
+ * de erro.
+ */
+export function pareceErroSuave(urlFinal: string, html: string): boolean {
+  if (PADROES_URL_ERRO.some((padrao) => padrao.test(urlFinal))) {
+    return true;
+  }
+  const tituloMatch = /<title>([^<]*)<\/title>/i.exec(html);
+  const titulo = tituloMatch?.[1] ?? "";
+  return PADROES_TEXTO_ERRO.some((padrao) => padrao.test(titulo));
+}
+
+export function anoVigente(data: Date = new Date()): number {
+  return data.getFullYear();
+}
+
+const REGEX_ANO = /\b(20\d{2})\b/g;
+
+export function extrairAnosMencionados(texto: string): number[] {
+  return [...new Set([...texto.matchAll(REGEX_ANO)].map((m) => Number(m[1])))];
+}
+
+const REGEX_INTERVALO = /\b(20\d{2})\s*(?:-|a|\/|–)\s*(20\d{2})\b/gi;
+
+/**
+ * Extrai intervalos explicitos de anos do texto (ex.: "2022-2025",
+ * "2022 a 2025"). Usado so para o PPA, que cobre varios anos -- um intervalo
+ * assim e um sinal bem mais forte de vigencia do que so listar anos
+ * soltos na pagina (que podem ser qualquer coisa, de rodape a noticia).
+ */
+export function extrairIntervalos(texto: string): Array<[number, number]> {
+  return [...texto.matchAll(REGEX_INTERVALO)].map(
+    ([, inicio, fim]) => [Number(inicio), Number(fim)] as [number, number],
+  );
+}
+
+const REGEX_LINHA_TABELA = /<tr[\s\S]*?<\/tr>/gi;
+const REGEX_CELULA = /<td[^>]*>([\s\S]*?)<\/td>/gi;
+
+function somenteTexto(html: string): string {
+  return html.replace(/<[^>]+>/g, " ");
+}
+
+/**
+ * Pedacos de HTML onde vale a pena procurar o ano: a CELULA da tabela que
+ * menciona o instrumento, nao a linha inteira (achado real: em Souto
+ * Soares a celula do titulo tem "LDO ... 2027" e a celula vizinha, na
+ * mesma linha, tem a data de publicacao "22/09/2026" -- se olhasse a linha
+ * toda, o 2026 da data batia e dava um "atende" errado). Pagina sem
+ * `<tr>`/`<td>` (ou sem instrumento em nenhuma celula de uma linha com
+ * tabela) cai no fallback de tratar a pagina inteira como um pedaco so.
+ */
+function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[]): string[] {
+  const linhas = html.match(REGEX_LINHA_TABELA) ?? [html];
+  const trechos: string[] = [];
+
+  for (const linhaHtml of linhas) {
+    const celulas = [...linhaHtml.matchAll(REGEX_CELULA)].map((m) => somenteTexto(m[1]));
+    const alvos = celulas.length > 0 ? celulas : [somenteTexto(linhaHtml)];
+
+    for (const alvo of alvos) {
+      if (padroesInstrumento.some((padrao) => padrao.test(alvo))) {
+        trechos.push(alvo);
+      }
+    }
+  }
+
+  return trechos;
+}
+
+/**
+ * O exercicio vigente esta mencionado na celula/trecho que fala do
+ * instrumento? `padroesInstrumento` sao os mesmos regex usados para achar
+ * o link da categoria (`CATEGORIAS_PAGINA_CHAVE`), reaproveitados aqui para
+ * saber que trecho da pagina de fato fala desse instrumento.
+ *
+ * Para LDO/LOA, basta o ano corrente aparecer nesse trecho. Para o PPA
+ * (plano de varios anos), aceita o ano corrente isolado OU um intervalo
+ * explicito que o contenha -- regra aproximada, deixada clara aqui porque
+ * a Cartilha nao foi conferida ainda para o criterio exato do PPA (so
+ * temos o exemplo real de LDO, em achados-piloto.md).
+ */
+export function contemExercicioVigente(
+  instrumento: InstrumentoComExercicio,
+  html: string,
+  padroesInstrumento: readonly RegExp[],
+  ano = anoVigente(),
+): boolean {
+  for (const trecho of trechosDoInstrumento(html, padroesInstrumento)) {
+    if (extrairAnosMencionados(trecho).includes(ano)) {
+      return true;
+    }
+
+    if (instrumento === "ppa") {
+      const dentroDeIntervalo = extrairIntervalos(trecho).some(([inicio, fim]) => {
+        const [de, ate] = inicio <= fim ? [inicio, fim] : [fim, inicio];
+        return ano >= de && ano <= ate;
+      });
+      if (dentroDeIntervalo) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/** Anos mencionados so nos trechos que de fato falam do instrumento (para a evidencia, nao o filtro). */
+export function anosNasLinhasDoInstrumento(
+  html: string,
+  padroesInstrumento: readonly RegExp[],
+): number[] {
+  const anos = new Set<number>();
+  for (const trecho of trechosDoInstrumento(html, padroesInstrumento)) {
+    for (const ano of extrairAnosMencionados(trecho)) {
+      anos.add(ano);
+    }
+  }
+  return [...anos].sort((a, b) => a - b);
+}
