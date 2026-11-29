@@ -1,0 +1,269 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { REPO_ROOT } from "../util/repo-root.ts";
+import {
+  extrairPeriodos,
+  prazoPublicacao,
+  ultimoPeriodoExigivel,
+  verificarAtualidade,
+  verificarSerieHistorica,
+} from "./rreo-rgf.ts";
+
+const FIXTURES = join(REPO_ROOT, "apps/diag/test/fixtures/pilotos");
+
+function lerFixture(caminho: string): string {
+  return readFileSync(join(FIXTURES, caminho), "utf8");
+}
+
+const COLETADO_EM = "2026-11-29T20:00:00.000Z";
+const HOJE = new Date(2026, 10, 29);
+
+function pagina(url: string, conteudoEstavel = true) {
+  return { url, coletadoEm: COLETADO_EM, conteudoEstavel };
+}
+
+describe("prazoPublicacao / ultimoPeriodoExigivel", () => {
+  it("bimestre: prazo e 30 dias apos o fim do periodo (fim de mes correto, incl. fevereiro)", () => {
+    expect(prazoPublicacao("bimestre", 2026, 1).toISOString().slice(0, 10)).toBe("2026-03-30");
+    expect(prazoPublicacao("bimestre", 2026, 4)).toEqual(new Date(2026, 8, 30));
+  });
+
+  it("quadrimestre: prazo e 30 dias apos o fim do periodo", () => {
+    expect(prazoPublicacao("quadrimestre", 2026, 1)).toEqual(new Date(2026, 4, 30));
+  });
+
+  it("acha o ultimo bimestre exigivel, respeitando os 30 dias de prazo (achado real: 5º bimestre 2026 ainda nao vencia em 29/11/2026)", () => {
+    expect(ultimoPeriodoExigivel("bimestre", HOJE)).toEqual({ ano: 2026, periodo: 4 });
+  });
+
+  it("acha o ultimo quadrimestre exigivel", () => {
+    expect(ultimoPeriodoExigivel("quadrimestre", HOJE)).toEqual({ ano: 2026, periodo: 2 });
+  });
+});
+
+describe("extrairPeriodos", () => {
+  it("estrategia data-title (achado real: SAI/Aiquara usa data-title em vez da ordem das colunas)", () => {
+    const html = lerFixture("aiquara/rreo.html");
+    const periodos = extrairPeriodos(html);
+
+    expect(periodos.length).toBeGreaterThan(0);
+    expect(periodos.every((p) => p.tipo === "bimestre")).toBe(true);
+    expect(periodos).toContainEqual({
+      tipo: "bimestre",
+      periodo: 2,
+      ano: 2026,
+      publicadoEm: "2026-05-25",
+      trecho: "2º BIMESTRE 2026",
+    });
+  });
+
+  it("estrategia de tabela generica (achado real: IPM/Souto Soares poe periodo+ano na mesma celula)", () => {
+    const html = lerFixture("souto-soares/gestaofiscal-rreo.html");
+    const periodos = extrairPeriodos(html);
+
+    expect(periodos).toContainEqual({
+      tipo: "quadrimestre",
+      periodo: 4,
+      ano: 2026,
+      publicadoEm: "2026-09-22",
+      trecho: "RREO - 4º QUADRIMESTRE -2026",
+    });
+    expect(periodos).toContainEqual({
+      tipo: "bimestre",
+      periodo: 1,
+      ano: 2026,
+      publicadoEm: expect.any(String),
+      trecho: expect.stringContaining("1º BIMESTRE"),
+    });
+    // "RREO 5 BIMESTRE - 2025" (sem o "º") tambem precisa ser reconhecido.
+    expect(periodos.some((p) => p.tipo === "bimestre" && p.periodo === 5 && p.ano === 2025)).toBe(
+      true,
+    );
+  });
+
+  it("variantes sem acento/sem dash de 'RGF - Nº QUADRIMESTRE ANO' tambem sao reconhecidas", () => {
+    const html = lerFixture("souto-soares/gestaofiscal-rgf.html");
+    const periodos = extrairPeriodos(html);
+
+    expect(
+      periodos.some((p) => p.tipo === "quadrimestre" && p.periodo === 1 && p.ano === 2022),
+    ).toBe(true);
+    expect(
+      periodos.some((p) => p.tipo === "quadrimestre" && p.periodo === 2 && p.ano === 2022),
+    ).toBe(true);
+  });
+
+  it(
+    "teste de regressao (achado real: Ibitiara) -- uma pagina de edicoes do Diario Oficial " +
+      "(nao a tabela do sistema contabil) nao tem periodo nenhum reconhecido, em vez de inventar",
+    () => {
+      const html = lerFixture("ibitiara/rreo-diario.html");
+      expect(extrairPeriodos(html)).toEqual([]);
+    },
+  );
+});
+
+describe("verificarAtualidade", () => {
+  it(
+    "teste de regressao (achado real: Souto Soares) -- o 4º bimestre de 2026 (RREO), exigivel " +
+      "desde 30/09/2026, nao aparece na listagem consultada: nao_atende",
+    () => {
+      const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rreo.html"));
+      const evidencia = verificarAtualidade(
+        periodos,
+        "bimestre",
+        "rreo",
+        pagina("https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo"),
+        HOJE,
+      );
+
+      expect(evidencia).toMatchObject({ item: "rreo:atualidade", resultado: "nao_atende" });
+      expect(evidencia.trecho).toContain("4º bimestre de 2026");
+    },
+  );
+
+  it(
+    "teste de regressao (achado real: Souto Soares) -- o 2º quadrimestre de 2026 (RGF), exigivel " +
+      "desde 30/09/2026, nao aparece na listagem: nao_atende",
+    () => {
+      const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rgf.html"));
+      const evidencia = verificarAtualidade(
+        periodos,
+        "quadrimestre",
+        "rgf",
+        pagina("https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf"),
+        HOJE,
+      );
+
+      expect(evidencia).toMatchObject({ item: "rgf:atualidade", resultado: "nao_atende" });
+    },
+  );
+
+  it("atende quando o periodo exigivel foi publicado dentro do prazo", () => {
+    const periodos = [
+      { tipo: "bimestre" as const, periodo: 4, ano: 2026, publicadoEm: "2026-09-20", trecho: "x" },
+    ];
+    const evidencia = verificarAtualidade(
+      periodos,
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo"),
+      HOJE,
+    );
+    expect(evidencia.resultado).toBe("atende");
+  });
+
+  it("parcial quando o periodo exigivel foi publicado, mas depois do prazo", () => {
+    const periodos = [
+      { tipo: "bimestre" as const, periodo: 4, ano: 2026, publicadoEm: "2026-10-05", trecho: "x" },
+    ];
+    const evidencia = verificarAtualidade(
+      periodos,
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo"),
+      HOJE,
+    );
+    expect(evidencia.resultado).toBe("parcial");
+  });
+
+  it("nao_verificado quando o conteudo nao foi confirmado estavel, mesmo com periodos extraidos", () => {
+    const periodos = [
+      { tipo: "bimestre" as const, periodo: 1, ano: 2026, publicadoEm: "2026-03-01", trecho: "x" },
+    ];
+    const evidencia = verificarAtualidade(
+      periodos,
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo", false),
+      HOJE,
+    );
+    expect(evidencia.resultado).toBe("nao_verificado");
+  });
+
+  it("nao_verificado (nunca nao_atende) quando nenhum periodo foi reconhecido na pagina", () => {
+    const evidencia = verificarAtualidade([], "bimestre", "rreo", pagina("https://x/rreo"), HOJE);
+    expect(evidencia.resultado).toBe("nao_verificado");
+  });
+});
+
+describe("verificarSerieHistorica", () => {
+  it(
+    "teste de regressao (achado real: Souto Soares RREO) -- 2023 incompleto (so 5º e 6º " +
+      "bimestre), 2024 e 2025 completos: parcial, nunca nao_atende so por uma lacuna",
+    () => {
+      const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rreo.html"));
+      const evidencia = verificarSerieHistorica(
+        periodos,
+        "bimestre",
+        "rreo",
+        pagina("https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo"),
+        2026,
+      );
+
+      expect(evidencia).toMatchObject({ item: "rreo:serie_historica", resultado: "parcial" });
+      expect(evidencia.trecho).toContain("2023: 2/6");
+      expect(evidencia.trecho).toContain("2024: 6/6");
+      expect(evidencia.trecho).toContain("2025: 6/6");
+    },
+  );
+
+  it("teste de regressao (achado real: Souto Soares RGF) -- 2023 e 2025 incompletos, 2024 completo: parcial", () => {
+    const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rgf.html"));
+    const evidencia = verificarSerieHistorica(
+      periodos,
+      "quadrimestre",
+      "rgf",
+      pagina("https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf"),
+      2026,
+    );
+
+    expect(evidencia).toMatchObject({ item: "rgf:serie_historica", resultado: "parcial" });
+  });
+
+  it("atende quando os 3 anos anteriores estao completos", () => {
+    const periodos = [2023, 2024, 2025].flatMap((ano) =>
+      [1, 2, 3, 4, 5, 6].map((periodo) => ({
+        tipo: "bimestre" as const,
+        periodo,
+        ano,
+        publicadoEm: null,
+        trecho: "x",
+      })),
+    );
+    const evidencia = verificarSerieHistorica(
+      periodos,
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo"),
+      2026,
+    );
+    expect(evidencia.resultado).toBe("atende");
+  });
+
+  it("nao_atende quando nenhum dos 3 anos anteriores tem um unico periodo", () => {
+    const periodos = [
+      { tipo: "bimestre" as const, periodo: 1, ano: 2026, publicadoEm: null, trecho: "x" },
+    ];
+    const evidencia = verificarSerieHistorica(
+      periodos,
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo"),
+      2026,
+    );
+    expect(evidencia.resultado).toBe("nao_atende");
+  });
+
+  it("nao_verificado quando nenhum periodo foi reconhecido na pagina", () => {
+    const evidencia = verificarSerieHistorica(
+      [],
+      "bimestre",
+      "rreo",
+      pagina("https://x/rreo"),
+      2026,
+    );
+    expect(evidencia.resultado).toBe("nao_verificado");
+  });
+});

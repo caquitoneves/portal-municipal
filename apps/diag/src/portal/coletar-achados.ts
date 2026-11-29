@@ -25,6 +25,12 @@ import {
 import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
 import { candidatosEntradaPortal } from "./portal-entrada.ts";
 import {
+  extrairPeriodos,
+  verificarAtualidade,
+  verificarSerieHistorica,
+  type TipoPeriodo,
+} from "./rreo-rgf.ts";
+import {
   verificarLinksMenu,
   verificarPaginasChave,
   verificarPlataforma,
@@ -47,6 +53,10 @@ export type FabricaColetor = (diretorioCache: string) => Promise<Coletor>;
 const INSTRUMENTOS_COM_EXERCICIO: InstrumentoComExercicio[] = ["ldo", "loa", "ppa"];
 const MAX_TENTATIVAS_PORTAL = 3;
 const MAX_PAGINAS_AUXILIARES = 2;
+const CATEGORIAS_RREO_RGF: Array<{ chave: "rreo" | "rgf"; tipo: TipoPeriodo }> = [
+  { chave: "rreo", tipo: "bimestre" },
+  { chave: "rgf", tipo: "quadrimestre" },
+];
 
 /**
  * Para LDO/LOA/PPA, caminha pelos candidatos em ordem de prioridade (texto
@@ -268,6 +278,15 @@ export async function coletarAchados(
             coletadoEm: pagina.coletadoEm,
             trecho: motivoHomepage,
           })),
+          ...CATEGORIAS_RREO_RGF.flatMap(({ chave }) =>
+            [`${chave}:atualidade`, `${chave}:serie_historica`].map((item) => ({
+              item,
+              resultado: "nao_verificado" as const,
+              url: pagina.url,
+              coletadoEm: pagina.coletadoEm,
+              trecho: motivoHomepage,
+            })),
+          ),
         ],
       };
     }
@@ -422,6 +441,18 @@ export async function coletarAchados(
       );
     }
 
+    const evidenciasRreoRgf: Evidencia[] = [];
+    for (const { chave, tipo } of CATEGORIAS_RREO_RGF) {
+      const resultado = resultadosPorCategoria.get(chave);
+      if (!resultado?.valido) continue;
+      const paginaValida = resultado.valido.pagina;
+      const periodos = extrairPeriodos(paginaValida.html);
+      evidenciasRreoRgf.push(
+        verificarAtualidade(periodos, tipo, chave, paginaValida),
+        verificarSerieHistorica(periodos, tipo, chave, paginaValida),
+      );
+    }
+
     return {
       pagina,
       evidencias: [
@@ -430,6 +461,7 @@ export async function coletarAchados(
         evidenciaMenu,
         ...evidenciasPaginasChave,
         ...evidenciasExercicioVigente,
+        ...evidenciasRreoRgf,
       ],
     };
   } finally {

@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="pt"><head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/transparencia.css">
+    <style>
+    body {
+        background-color: #F2F2F2;;
+    }
+    </style>
+    
+<!--BANCO DE DADOS-->
+
+    <meta name="theme-color" content="#578FD9">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#578FD9">
+    <title>Diario de Souto Soares</title>
+    <link class="" rel="icon" href="../images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" sizes="any">
+
+    <style>
+        .normal-button,
+        .normal-button:hover,
+        .wellcome-text,
+        .dropdown button,
+        .title-text,
+        .menu-bar,
+        .footer,
+        input[type="submit"] {
+            background-color: #578FD9;
+        }
+
+        .main-container button.btn-primary {
+            background-color: #578FD9;
+            border-color: #578FD9;
+        }
+
+        .main-container button.btn-primary:focus,
+        .main-container button.btn-primary.focus {
+            box-shadow: 0 0 0 0.2rem #578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active,
+        .btn-primary:not(:disabled):not(.disabled):active,
+        .show>.btn-primary.dropdown-toggle {
+            background-color:#578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active:focus,
+        .btn-primary:not(:disabled):not(.disabled):active:focus,
+        .show>.btn-primary.dropdown-toggle:focus {
+            box-shadow:0 0 0 .2rem #578FD9;
+        }    </style>
+</head>
+
+<body><header style="background-image: url(http://www.diariomunicipio.com.br/images/header_bar_blue.png);">
+        
+    <div class="header-itens">
+
+        <div class="header-img">
+
+            <img src="http://www.diariomunicipio.com.br/pmbasoutosoares/images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" class="header-logo" alt="7ee9347d161e0f8a8fc9377662eb6cf8.jpg">
+
+            <h1>Prefeitura Municipal de <br>
+                <b>Souto Soares</b></h1>
+
+        </div>
+
+        <div class="header-rigth-items-column">
+
+            <div class="header-right-itens">
+
+                <div class="quicksearch">
+
+                    <input type="text" name="quicksearch-input" id="quicksearch-input" class="quicksearch-input" placeholder="Pesquisar" oninput="resetPesquisaAll(this)">
+
+                    <img src="http://www.diariomunicipio.com.br/images/quicksearch.png" class="quicksearch-icon" alt="quicksearch" onclick="pesquisaAllTransp()">
+
+                </div>
+
+                <button class="normal-button" onclick="window.open('http://www.ipmbrasil.org.br/SEP/Home')">Acessar o
+                    SEP</button>
+
+            </div>
+
+            <div class="header-right-itens" id="acessibilidade">
+
+                <button class="menubar-button" id="altocontraste" onclick="altoContraste(this)">Alto Contraste</button>
+
+                <button class="menubar-button" id="aumenta" onclick="tamanhoFonte(this)">Aumentar Letra (+)</button>
+
+                <button class="menubar-button" id="diminui" onclick="tamanhoFonte(this)">Diminuir Letra (-)</button>
+
+                <button class="menubar-button" onclick="document.location.reload(true)">Letra Normal</button>
+
+            </div>
+
+        </div>
+
+    </div></header>
+
+    <div class="body">
+        <div class="menu-bar" id="no-index">
+            <button type="button" class="menubar-button" data-url="../index" onclick="window.location.href=this.getAttribute('data-url');">Home</button><button type="button" class="menubar-button" data-url="../cidade" onclick="window.location.href=this.getAttribute('data-url');">A Cidade</button><button type="button" class="menubar-button" data-url="http://www.ipmbrasil.org.br/diariooficial/SIC/ba/pmsoutosoares/home" onclick="window.open(this.getAttribute('data-url'), '_blank');">SIC</button><button type="button" class="menubar-button" data-url="../noticias" onclick="window.location.href=this.getAttribute('data-url');">Notícias</button><button type="button" class="menubar-button" data-url="../organizacional" onclick="window.location.href=this.getAttribute('data-url');">Estrutura Organizacional</button><button type="button" class="menubar-button" data-url="../contato" onclick="window.location.href=this.getAttribute('data-url');">Fale Conosco</button><button type="button" class="menubar-button" data-url="../perguntas" onclick="window.location.href=this.getAttribute('data-url');">Perguntas Frequentes</button><button type="button" class="menubar-button" data-url="../paineladm" onclick="window.location.href=this.getAttribute('data-url');">Painel Administrativo</button>        </div>
+        <div class="main-container-first">
+            
+            <div class="main-container" id="main">
+                <div class="main-container" id="interno">
+                    <h2>Pesquisar Relatório de Gestão Fiscal por:</h2><hr>
+                    <div class="licitacoes-row">
+                        <div class="licitacoes-column" style="width: 25%;">
+                            Data da RGF: <input type="date" name="data" id="data" oninput="buscaDoisGestaoFiscal('data','ano','rgfs','rgf')">
+                        </div>
+                        <div class="licitacoes-column" id="hidden" style="width: 25%;">
+                            Ano da Conta: <input type="hidden" name="ano" id="ano" oninput="buscaDoisGestaoFiscal('data','ano','rgfs','rgf')">
+                        </div>
+                        <button class="normal-button" onclick="document.location.reload(true)">Limpar Pesquisa</button>
+                        <div class="dropdown">
+                            <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                      <div>Pular para:<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>
+                            </button>
+                            <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                     <a class="dropdown-item" href="gestaofiscal.php?id=ldo" target="">Lei de Diretriz Orçamentária (LDO)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=loa" target="">Lei Orçamentária Anual (LOA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=ppa" target="">Plano Plurianual (PPA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rgf" target="">Relatório de Gestão Fiscal (RGF)</a>     <a class="dropdown-item" href="downloads/d909fc94d0ad631dee5dbd602b1d1a6f.pdf" target="">RELATÓRIO RESUMIDO DE EXECUÇÃO ORÇAMENTÁRIA - 4º BIMESTRE 20</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rreo" target="">Relatório Resumido de Execução Orçamentária (RREO)</a>                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="detalhetable">
+                    <table id="transparenciagrid" class="table-transparencia">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th style="width: 12%;">Data</th>
+                                <th style="width: 12%;">Republicação</th>
+                                <th>Link</th>
+                                <th style="width: 12%;">Anexo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tranparenciaresult">
+                            <tr>  <td id="14">RGF - 3 QUADRIMESTRE 2025 - REPUBLICAÇÃO</td>  <td id="14">12/06/2026</td>  <td id="14">sim</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="https://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=2315F8199396375EB1D539372E43D816&amp;type=edicao" target="_blank">https://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=2315F8199396375EB1D539372E43D816&amp;type=edicao</a></td>  <td><a href="upload/27121b282ecc6bf6ee37abd5ed1f82a3.pdf" id="27121b282ecc6bf6ee37abd5ed1f82a3.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="13">RGF - 1º QUADRIMESTRE - 2026</td>  <td id="13">26/05/2026</td>  <td id="13">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=673B647BC6DA41C0EBD2AE789C3F4462&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=673B647BC6DA41C0EBD2AE789C3F4462&amp;type=edicao</a></td>  <td><a href="upload/fa90f8f513ba70494eb65a57b25ade97.pdf" id="fa90f8f513ba70494eb65a57b25ade97.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="12">RGF - 3º QUADRIMESTRE - 2025</td>  <td id="12">26/01/2026</td>  <td id="12">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=212A4044CD8EC113CF885E465C9C82B5&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=212A4044CD8EC113CF885E465C9C82B5&amp;type=edicao</a></td>  <td><a href="upload/0f50e25429847a5da3e1c1aca9ac9f5c.pdf" id="0f50e25429847a5da3e1c1aca9ac9f5c.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="11">RGF - SEGUNDO QUADRIMESTRE - 2025</td>  <td id="11">26/09/2025</td>  <td id="11">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=9AB3C53A0F6979BA41A539073D7A3B8D&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=9AB3C53A0F6979BA41A539073D7A3B8D&amp;type=edicao</a></td>  <td><a href="upload/e31d6d1dfefafaac35a7022ea058930b.pdf" id="e31d6d1dfefafaac35a7022ea058930b.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="10">RGF - PRIMEIRO QUADRIMESTRE - 2025</td>  <td id="10">22/05/2025</td>  <td id="10">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=905523D04BB5AC474166E3D73156E381&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=905523D04BB5AC474166E3D73156E381&amp;type=edicao</a></td>  <td><a href="upload/8d4380425c8606f494105d4531dca5dc.pdf" id="8d4380425c8606f494105d4531dca5dc.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="9">RGF - 3º QUADRIMESTRE - 2024</td>  <td id="9">28/01/2025</td>  <td id="9">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5D683DE77779E17FC1F9F57A7BFDC21D&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5D683DE77779E17FC1F9F57A7BFDC21D&amp;type=edicao</a></td>  <td><a href="upload/050d90abb9958c06cdba953824ecb742.pdf" id="050d90abb9958c06cdba953824ecb742.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="8">RGF - 2º  QUADRIMESTRE - 2024</td>  <td id="8">18/09/2024</td>  <td id="8">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5ACAEE23C0AA645997248341ED91ED3C&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5ACAEE23C0AA645997248341ED91ED3C&amp;type=edicao</a></td>  <td><a href="upload/6e60bf0aa0a81f9dbe0de4ce08864524.pdf" id="6e60bf0aa0a81f9dbe0de4ce08864524.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="7">RGF - 1º QUADRIMESTRE - 2024</td>  <td id="7">20/05/2024</td>  <td id="7">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=432875E0C8F29C615D56B2B8B2CC27C4&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=432875E0C8F29C615D56B2B8B2CC27C4&amp;type=edicao</a></td>  <td><a href="upload/842d5497036a33014c9aaa2c743cde64.pdf" id="842d5497036a33014c9aaa2c743cde64.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="6">RGF - 3º QUADIMESTRE - 2023</td>  <td id="6">07/05/2024</td>  <td id="6">sim</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=BEC16C0581D5BDDA29A7395E4BCA5F62&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=BEC16C0581D5BDDA29A7395E4BCA5F62&amp;type=edicao</a></td>  <td><a href="upload/12cc2d79274b7bfbae31db02995ab8fe.pdf" id="12cc2d79274b7bfbae31db02995ab8fe.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="5">RGF - 2º QUADRIMESTRE - 2023</td>  <td id="5">19/09/2023</td>  <td id="5">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=CA09804379FD20BC2D0077EABF305329&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=CA09804379FD20BC2D0077EABF305329&amp;type=edicao</a></td>  <td><a href="upload/9f5e00d907bfda189783bff8b5f561b1.pdf" id="9f5e00d907bfda189783bff8b5f561b1.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="4">RGF - 1º QUADRIMESTRE - 2023</td>  <td id="4">29/05/2023</td>  <td id="4">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D469E9DEF43A9B5D2DDEADF2C4B15923&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D469E9DEF43A9B5D2DDEADF2C4B15923&amp;type=edicao</a></td>  <td><a href="upload/1b5dfcfefd314736e77ec51511016f7c.pdf" id="1b5dfcfefd314736e77ec51511016f7c.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="3">RGF - 3º QUADRIMESTRE - 2022</td>  <td id="3">30/01/2023</td>  <td id="3">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao</a></td>  <td><a href="upload/2e8d062d2d74c125957c851574e0d003.pdf" id="2e8d062d2d74c125957c851574e0d003.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="2">RGF - 1º QUADRIMESTRE 2022</td>  <td id="2">27/05/2022</td>  <td id="2">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8A08BE4DB41910BA1C58DBAFD413C259&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8A08BE4DB41910BA1C58DBAFD413C259&amp;type=edicao</a></td>  <td><a href="upload/ac07ddd8919f17cd4e2f921b6eac952b.pdf" id="ac07ddd8919f17cd4e2f921b6eac952b.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="1">RGF 2º QUADRIMESTRE - 2022</td>  <td id="1">26/09/2022</td>  <td id="1">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao</a></td>  <td><a href="upload/a9275e103b58c0f76b151d7d1daebbeb.pdf" id="a9275e103b58c0f76b151d7d1daebbeb.pdf" target="_blank">Anexo</a></td></tr><tr>                        </tr></tbody>
+                    </table>
+                    <div class="pag-buttons">
+                        <a href="gestaofiscal.php?id=rgf"><button class="pag-button" id="primeira" style="width: 60px; max-width: none;">Primeira</button></a><a href="gestaofiscal.php?id=rgf"><button class="pag-button" id="i--6|f-15">Pág 1</button></a><a href="gestaofiscal.php?inicio=1&amp;final=14&amp;id=rgf"><button class="pag-button" id="ultima" style="width: 60px; max-width: none;">Última</button></a>                    </div>
+                </div>
+                
+            </div><!--MAIN CONTAINER-->
+        </div><!--MAIN CONTAINER FIRST-->
+    </div><!--BODY-->
+    <div class="footer">
+        <div class="footer-row">
+                    <div class="footer-column">
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/maps_icon.png" alt="maps-icon" class="footer-icon">
+                            AVENIDA JOSÉ SAMPAIO, Nº 8, CENTRO                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/tel_icon.png" alt="tel_icon" class="footer-icon">
+                            (75) 3339-2128 |                         </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/mail_icon.png" alt="mail-icon" class="footer-icon">
+                            gabinete@soutosoares.ba.gov.br                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/relogio_icon.png" alt="relogio-icon" class="footer-icon">
+                            Expediente das 08:00h ás 12:00h e das 14:00h ás  17:00h                        </div>
+                    </div>
+                    <div class="footer-column" id="right">
+                        <u>Telefones Úteis</u>
+                        Hospital Municipal Jonival Lucas: (75)33392106<br>Polícia Civil: (75) 3339 2156<br>Guarda Municipal  de Souto Soares: (75)981874023<br>Setor de Tributos PMSS: 75 983723548<br>                    </div>
+                </div>    </div>
+    
+
+
+
+<script src="../js/main.js"></script>
+<script src="../js/jquery-3.2.1.slim.min.js"></script>
+<script src="../js/popper.min.js"></script>
+<script src="../js/jquery-3.5.1.min.js"></script>
+<script src="../js/bootstrap.min.js"></script>
+</body><!--SCRIPTS--></html>

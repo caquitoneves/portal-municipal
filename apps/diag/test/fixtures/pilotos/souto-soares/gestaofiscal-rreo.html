@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="pt"><head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/transparencia.css">
+    <style>
+    body {
+        background-color: #F2F2F2;;
+    }
+    </style>
+    
+<!--BANCO DE DADOS-->
+
+    <meta name="theme-color" content="#578FD9">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#578FD9">
+    <title>Diario de Souto Soares</title>
+    <link class="" rel="icon" href="../images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" sizes="any">
+
+    <style>
+        .normal-button,
+        .normal-button:hover,
+        .wellcome-text,
+        .dropdown button,
+        .title-text,
+        .menu-bar,
+        .footer,
+        input[type="submit"] {
+            background-color: #578FD9;
+        }
+
+        .main-container button.btn-primary {
+            background-color: #578FD9;
+            border-color: #578FD9;
+        }
+
+        .main-container button.btn-primary:focus,
+        .main-container button.btn-primary.focus {
+            box-shadow: 0 0 0 0.2rem #578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active,
+        .btn-primary:not(:disabled):not(.disabled):active,
+        .show>.btn-primary.dropdown-toggle {
+            background-color:#578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active:focus,
+        .btn-primary:not(:disabled):not(.disabled):active:focus,
+        .show>.btn-primary.dropdown-toggle:focus {
+            box-shadow:0 0 0 .2rem #578FD9;
+        }    </style>
+</head>
+
+<body><header style="background-image: url(http://www.diariomunicipio.com.br/images/header_bar_blue.png);">
+        
+    <div class="header-itens">
+
+        <div class="header-img">
+
+            <img src="http://www.diariomunicipio.com.br/pmbasoutosoares/images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" class="header-logo" alt="7ee9347d161e0f8a8fc9377662eb6cf8.jpg">
+
+            <h1>Prefeitura Municipal de <br>
+                <b>Souto Soares</b></h1>
+
+        </div>
+
+        <div class="header-rigth-items-column">
+
+            <div class="header-right-itens">
+
+                <div class="quicksearch">
+
+                    <input type="text" name="quicksearch-input" id="quicksearch-input" class="quicksearch-input" placeholder="Pesquisar" oninput="resetPesquisaAll(this)">
+
+                    <img src="http://www.diariomunicipio.com.br/images/quicksearch.png" class="quicksearch-icon" alt="quicksearch" onclick="pesquisaAllTransp()">
+
+                </div>
+
+                <button class="normal-button" onclick="window.open('http://www.ipmbrasil.org.br/SEP/Home')">Acessar o
+                    SEP</button>
+
+            </div>
+
+            <div class="header-right-itens" id="acessibilidade">
+
+                <button class="menubar-button" id="altocontraste" onclick="altoContraste(this)">Alto Contraste</button>
+
+                <button class="menubar-button" id="aumenta" onclick="tamanhoFonte(this)">Aumentar Letra (+)</button>
+
+                <button class="menubar-button" id="diminui" onclick="tamanhoFonte(this)">Diminuir Letra (-)</button>
+
+                <button class="menubar-button" onclick="document.location.reload(true)">Letra Normal</button>
+
+            </div>
+
+        </div>
+
+    </div></header>
+
+    <div class="body">
+        <div class="menu-bar" id="no-index">
+            <button type="button" class="menubar-button" data-url="../index" onclick="window.location.href=this.getAttribute('data-url');">Home</button><button type="button" class="menubar-button" data-url="../cidade" onclick="window.location.href=this.getAttribute('data-url');">A Cidade</button><button type="button" class="menubar-button" data-url="http://www.ipmbrasil.org.br/diariooficial/SIC/ba/pmsoutosoares/home" onclick="window.open(this.getAttribute('data-url'), '_blank');">SIC</button><button type="button" class="menubar-button" data-url="../noticias" onclick="window.location.href=this.getAttribute('data-url');">Notícias</button><button type="button" class="menubar-button" data-url="../organizacional" onclick="window.location.href=this.getAttribute('data-url');">Estrutura Organizacional</button><button type="button" class="menubar-button" data-url="../contato" onclick="window.location.href=this.getAttribute('data-url');">Fale Conosco</button><button type="button" class="menubar-button" data-url="../perguntas" onclick="window.location.href=this.getAttribute('data-url');">Perguntas Frequentes</button><button type="button" class="menubar-button" data-url="../paineladm" onclick="window.location.href=this.getAttribute('data-url');">Painel Administrativo</button>        </div>
+        <div class="main-container-first">
+            
+            <div class="main-container" id="main">
+                <div class="main-container" id="interno">
+                    <h2>Pesquisar Relatório Resumido da Execução Orçamentária por:</h2><hr>
+                    <div class="licitacoes-row">
+                        <div class="licitacoes-column" style="width: 25%;">
+                            Data da RREO: <input type="date" name="data" id="data" oninput="buscaDoisGestaoFiscal('data','ano','rreos','rreo')">
+                        </div>
+                        <div class="licitacoes-column" id="hidden" style="width: 25%;">
+                            Ano da Conta: <input type="hidden" name="ano" id="ano" oninput="buscaDoisGestaoFiscal('data','ano','rreos','rreo')">
+                        </div>
+                        <button class="normal-button" onclick="document.location.reload(true)">Limpar Pesquisa</button>
+                        <div class="dropdown">
+                            <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                      <div>Pular para:<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>
+                            </button>
+                            <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                     <a class="dropdown-item" href="gestaofiscal.php?id=ldo" target="">Lei de Diretriz Orçamentária (LDO)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=loa" target="">Lei Orçamentária Anual (LOA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=ppa" target="">Plano Plurianual (PPA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rgf" target="">Relatório de Gestão Fiscal (RGF)</a>     <a class="dropdown-item" href="downloads/d909fc94d0ad631dee5dbd602b1d1a6f.pdf" target="">RELATÓRIO RESUMIDO DE EXECUÇÃO ORÇAMENTÁRIA - 4º BIMESTRE 20</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rreo" target="">Relatório Resumido de Execução Orçamentária (RREO)</a>                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="detalhetable">
+                    <table id="transparenciagrid" class="table-transparencia">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th style="width: 12%;">Data</th>
+                                <th style="width: 12%;">Republicação</th>
+                                <th>Link</th>
+                                <th style="width: 12%;">Anexo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tranparenciaresult">
+                            <tr>  <td id="32">RREO - 4º QUADRIMESTRE -2026</td>  <td id="32">22/09/2026</td>  <td id="32">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=0D6AC72E287F1343468FD8929980875A&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=0D6AC72E287F1343468FD8929980875A&amp;type=edicao</a></td>  <td><a href="upload/1ed594bf276cd00c2347a449117883f6.pdf" id="1ed594bf276cd00c2347a449117883f6.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="31">RREO 3º BIMESTRE - 2026</td>  <td id="31">22/07/2026</td>  <td id="31">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5B814AA708EFACEFBDB6D0D2391C5939&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5B814AA708EFACEFBDB6D0D2391C5939&amp;type=edicao</a></td>  <td><a href="upload/f5914d9366efaf2a51b85fa6d673492b.pdf" id="f5914d9366efaf2a51b85fa6d673492b.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="30">RREO - 6º BIMESTRE - 2025 - REPUBLICAÇÃO</td>  <td id="30">12/06/2026</td>  <td id="30">sim</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="https://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=2315F8199396375EB1D539372E43D816&amp;type=edicao" target="_blank">https://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=2315F8199396375EB1D539372E43D816&amp;type=edicao</a></td>  <td><a href="upload/e613d29648d4d98bb26b8b26a119105d.pdf" id="e613d29648d4d98bb26b8b26a119105d.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="29">RREO 2º BIMESTRE - 2026</td>  <td id="29">26/05/2026</td>  <td id="29">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=673B647BC6DA41C0EBD2AE789C3F4462&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=673B647BC6DA41C0EBD2AE789C3F4462&amp;type=edicao</a></td>  <td><a href="upload/5e0698d42675f43f32b57efb05b72cfe.pdf" id="5e0698d42675f43f32b57efb05b72cfe.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="28">RREO 1º BIMESTRE - 2026</td>  <td id="28">27/03/2026</td>  <td id="28">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=F6D68B8DCC1CA01154B1B258FC050041&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=F6D68B8DCC1CA01154B1B258FC050041&amp;type=edicao</a></td>  <td><a href="upload/79c42464f6454e2cccd4d262b2d853fa.pdf" id="79c42464f6454e2cccd4d262b2d853fa.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="27">RREO 6º BIMESTRE - 2025</td>  <td id="27">26/01/2026</td>  <td id="27">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=212A4044CD8EC113CF885E465C9C82B5&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=212A4044CD8EC113CF885E465C9C82B5&amp;type=edicao</a></td>  <td><a href="upload/30c592d3c983d06f2b5d76b1dee8ab4a.pdf" id="30c592d3c983d06f2b5d76b1dee8ab4a.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="26">RREO 5 BIMESTRE - 2025</td>  <td id="26">27/11/2025</td>  <td id="26">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D05C99A0FE1F043C1A98EAD025338162&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D05C99A0FE1F043C1A98EAD025338162&amp;type=edicao</a></td>  <td><a href="upload/16c45aa164d74576256dd1f47156d8a8.pdf" id="16c45aa164d74576256dd1f47156d8a8.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="25">RREO 4º BIMESTRE - 2025</td>  <td id="25">26/09/2025</td>  <td id="25">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=9AB3C53A0F6979BA41A539073D7A3B8D&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=9AB3C53A0F6979BA41A539073D7A3B8D&amp;type=edicao</a></td>  <td><a href="upload/3132938ebece42ab002d6c5ae873cef6.pdf" id="3132938ebece42ab002d6c5ae873cef6.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="24">RREO 3º BIMESTRE - 2025</td>  <td id="24">24/07/2025</td>  <td id="24">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=C8390167C37D69162AF4F1AE8C30F8F6&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=C8390167C37D69162AF4F1AE8C30F8F6&amp;type=edicao</a></td>  <td><a href="upload/88832fe111cd1ef406fd4691b34ab964.pdf" id="88832fe111cd1ef406fd4691b34ab964.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="23">RREO - 2º BIMESTRE - 2025</td>  <td id="23">22/05/2025</td>  <td id="23">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=905523D04BB5AC474166E3D73156E381&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=905523D04BB5AC474166E3D73156E381&amp;type=edicao</a></td>  <td><a href="upload/8c16eb596b1e4917e87651642bea2957.pdf" id="8c16eb596b1e4917e87651642bea2957.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="22">RREO - 1º BIMESTRE - 2025</td>  <td id="22">26/03/2025</td>  <td id="22">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D5DFC32CEDE357793E0EA94A515E2533&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D5DFC32CEDE357793E0EA94A515E2533&amp;type=edicao</a></td>  <td><a href="upload/fb0c3d287268f0ca297f5ff8fb1c96f3.pdf" id="fb0c3d287268f0ca297f5ff8fb1c96f3.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="21">RREO - 6º BIMESTRE - 2024</td>  <td id="21">28/01/2025</td>  <td id="21">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5D683DE77779E17FC1F9F57A7BFDC21D&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5D683DE77779E17FC1F9F57A7BFDC21D&amp;type=edicao</a></td>  <td><a href="upload/bf0ab9eb0d8dc898e4ecae132ce15179.pdf" id="bf0ab9eb0d8dc898e4ecae132ce15179.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="20">RREO - 5º BIMESTRE - 2024</td>  <td id="20">21/11/2024</td>  <td id="20">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=04311E9BCA4C0DA94F60C83FB3B8A9E1&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=04311E9BCA4C0DA94F60C83FB3B8A9E1&amp;type=edicao</a></td>  <td><a href="upload/e65d562262d39ffce9ffc38576ecb24c.pdf" id="e65d562262d39ffce9ffc38576ecb24c.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="19">RREO - 4º BIMESTRE - 2024</td>  <td id="19">18/09/2024</td>  <td id="19">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5ACAEE23C0AA645997248341ED91ED3C&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=5ACAEE23C0AA645997248341ED91ED3C&amp;type=edicao</a></td>  <td><a href="upload/5e82b4d685a9c1667315028fffb4fabb.pdf" id="5e82b4d685a9c1667315028fffb4fabb.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="18">RREO - 3º BIMESTRE - 2024</td>  <td id="18">18/07/2024</td>  <td id="18">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8F6DD869D8FF6CFD57BC1E04291EF2F0&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8F6DD869D8FF6CFD57BC1E04291EF2F0&amp;type=edicao</a></td>  <td><a href="upload/ab1442e6401bcb7244e53bec0de3aa55.pdf" id="ab1442e6401bcb7244e53bec0de3aa55.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="17">RREO - 2º BIMESTRE - 2024</td>  <td id="17">20/05/2024</td>  <td id="17">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=432875E0C8F29C615D56B2B8B2CC27C4&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=432875E0C8F29C615D56B2B8B2CC27C4&amp;type=edicao</a></td>  <td><a href="upload/957aa3a49dde64011cb209651f141553.pdf" id="957aa3a49dde64011cb209651f141553.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="16">RREO - 1º BIMESTRE - 2024</td>  <td id="16">19/03/2024</td>  <td id="16">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=4C97D1E64D9A8A82570E998069380320&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=4C97D1E64D9A8A82570E998069380320&amp;type=edicao</a></td>  <td><a href="upload/2d8c97ee79177cfadddc49b73103fb13.pdf" id="2d8c97ee79177cfadddc49b73103fb13.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="15">RREO - 6º BIMESTRE - 2023</td>  <td id="15">22/01/2024</td>  <td id="15">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=68BF3897901A54A9E88C93CCE79F49BA&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=68BF3897901A54A9E88C93CCE79F49BA&amp;type=edicao</a></td>  <td><a href="upload/aa5acab4bdda938c4c5fb9c41207e3f4.pdf" id="aa5acab4bdda938c4c5fb9c41207e3f4.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="14">RREO - 5º BIMESTRE - 2023</td>  <td id="14">21/11/2023</td>  <td id="14">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=92023DDDF983ABDF1A98C1ECD9BFB968&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=92023DDDF983ABDF1A98C1ECD9BFB968&amp;type=edicao</a></td>  <td><a href="upload/ae2354dd81c38f2ff69690dbc83ba4d0.pdf" id="ae2354dd81c38f2ff69690dbc83ba4d0.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="13">RREO - 4º MIMESTRE -2023</td>  <td id="13">18/09/2023</td>  <td id="13">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=6C50ADF3DACD57BDAA8790DE6A14DA4C&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=6C50ADF3DACD57BDAA8790DE6A14DA4C&amp;type=edicao</a></td>  <td><a href="upload/c5c8e202c10b339c681afff1aa5b225c.pdf" id="c5c8e202c10b339c681afff1aa5b225c.pdf" target="_blank">Anexo</a></td></tr><tr>                        </tr></tbody>
+                    </table>
+                    <div class="pag-buttons">
+                        <a href="gestaofiscal.php?id=rreo"><button class="pag-button" id="primeira" style="width: 60px; max-width: none;">Primeira</button></a><a href="gestaofiscal.php?id=rreo"><button class="pag-button" id="i-9|f-30">Pág 1</button></a><a href="gestaofiscal.php?inicio=1&amp;final=9&amp;id=rreo"><button class="pag-button" id="i-1|f-9">Pág 2</button></a><a href="gestaofiscal.php?inicio=1&amp;final=29&amp;id=rreo"><button class="pag-button" id="ultima" style="width: 60px; max-width: none;">Última</button></a>                    </div>
+                </div>
+                
+            </div><!--MAIN CONTAINER-->
+        </div><!--MAIN CONTAINER FIRST-->
+    </div><!--BODY-->
+    <div class="footer">
+        <div class="footer-row">
+                    <div class="footer-column">
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/maps_icon.png" alt="maps-icon" class="footer-icon">
+                            AVENIDA JOSÉ SAMPAIO, Nº 8, CENTRO                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/tel_icon.png" alt="tel_icon" class="footer-icon">
+                            (75) 3339-2128 |                         </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/mail_icon.png" alt="mail-icon" class="footer-icon">
+                            gabinete@soutosoares.ba.gov.br                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/relogio_icon.png" alt="relogio-icon" class="footer-icon">
+                            Expediente das 08:00h ás 12:00h e das 14:00h ás  17:00h                        </div>
+                    </div>
+                    <div class="footer-column" id="right">
+                        <u>Telefones Úteis</u>
+                        Hospital Municipal Jonival Lucas: (75)33392106<br>Polícia Civil: (75) 3339 2156<br>Guarda Municipal  de Souto Soares: (75)981874023<br>Setor de Tributos PMSS: 75 983723548<br>                    </div>
+                </div>    </div>
+    
+
+
+
+<script src="../js/main.js"></script>
+<script src="../js/jquery-3.2.1.slim.min.js"></script>
+<script src="../js/popper.min.js"></script>
+<script src="../js/jquery-3.5.1.min.js"></script>
+<script src="../js/bootstrap.min.js"></script>
+</body><!--SCRIPTS--></html>
