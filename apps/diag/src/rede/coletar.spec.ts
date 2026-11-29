@@ -100,6 +100,37 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
     },
   );
 
+  it("junta as linhas de todas as páginas de uma listagem ngx-pagination (achado real: SAI)", async () => {
+    const url = escreverFixture(
+      "paginada.html",
+      `<!DOCTYPE html><html><body>
+        <table><tbody id="corpo"></tbody></table>
+        <ul class="ngx-pagination"><li id="prox" class="pagination-next"><a href="javascript:void(0)">Próximo</a></li></ul>
+        <script>
+          const paginas = [["5º BIMESTRE 2026"], ["6º BIMESTRE 2025"], ["1º BIMESTRE 2024"]];
+          let atual = 0;
+          function mostrar() {
+            document.getElementById("corpo").innerHTML =
+              paginas[atual].map((t) => "<tr><td>" + t + "</td></tr>").join("");
+            document.getElementById("prox").className =
+              "pagination-next" + (atual === paginas.length - 1 ? " disabled" : "");
+          }
+          document.querySelector("#prox a").addEventListener("click", () => {
+            if (atual < paginas.length - 1) { atual++; mostrar(); }
+          });
+          mostrar();
+        </script>
+      </body></html>`,
+    );
+
+    const pagina = await coletor.visitarPagina(url, { semCache: true });
+
+    expect(pagina.html).toContain("5º BIMESTRE 2026");
+    expect(pagina.html).toContain("6º BIMESTRE 2025");
+    expect(pagina.html).toContain("1º BIMESTRE 2024");
+    expect(pagina.conteudoEstavel).toBe(true);
+  });
+
   it("pagina sem menu nem tabela dinamica continua funcionando normalmente", async () => {
     const url = escreverFixture("simples.html", "<!DOCTYPE html><html><body>Ola</body></html>");
 

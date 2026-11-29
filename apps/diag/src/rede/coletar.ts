@@ -145,6 +145,73 @@ async function tentarExpandirMenu(pagina: Page): Promise<boolean> {
   return cliques > 0;
 }
 
+/**
+ * Botão "Próximo" de uma listagem paginada no próprio navegador (sem
+ * mudar de URL). Achado real: na SAI (Piatã, Aiquara) a listagem de RREO
+ * usa ngx-pagination com 10 linhas por página -- só a primeira página vinha
+ * no HTML, e a série histórica e o 6º bimestre ficavam de fora.
+ */
+export const SELETOR_PROXIMA_PAGINA = "ul.ngx-pagination li.pagination-next:not(.disabled) a";
+const MAX_PAGINAS_LISTAGEM = 15;
+
+/**
+ * Percorre as páginas seguintes de uma listagem paginada e devolve o HTML
+ * das tabelas de cada uma (não a página inteira, para não repetir menu e
+ * rodapé). Espera o intervalo mínimo entre cliques -- cada página dispara
+ * uma requisição ao mesmo servidor. Sem paginação reconhecida, não faz nada.
+ */
+async function coletarPaginasSeguintes(
+  pagina: Page,
+): Promise<{ tabelas: string[]; estavel: boolean }> {
+  const tabelas: string[] = [];
+  let estavel = true;
+
+  for (let n = 2; n <= MAX_PAGINAS_LISTAGEM + 1; n++) {
+    const proximo = pagina.locator(SELETOR_PROXIMA_PAGINA).first();
+    if ((await proximo.count().catch(() => 0)) === 0) break;
+    if (n > MAX_PAGINAS_LISTAGEM) {
+      // Ainda havia páginas: a listagem lida está incompleta.
+      estavel = false;
+      break;
+    }
+
+    await pagina.waitForTimeout(INTERVALO_MINIMO_MS);
+    // Clique pelo próprio elemento, não pelo mouse simulado: achado real --
+    // na SAI, com o menu lateral aberto, o Playwright espera para sempre o
+    // "Próximo" ficar "estável e visível". O link não tem href (o
+    // ngx-pagination troca a página por script), então não navega para fora.
+    const clicou = await proximo
+      .evaluate((el) => {
+        const href = el.getAttribute("href");
+        if (href && !/^(#|javascript:)/i.test(href)) return false;
+        const clicavel = el as unknown as { click?: () => void };
+        if (typeof clicavel.click !== "function") return false;
+        clicavel.click();
+        return true;
+      })
+      .catch(() => false);
+    if (!clicou) {
+      estavel = false;
+      break;
+    }
+
+    const conteudo = await aguardarConteudoEstavel(pagina);
+    estavel &&= conteudo.estavel;
+    const htmlTabelas = await pagina
+      .locator("table")
+      .evaluateAll((els) => els.map((el) => el.outerHTML).join("\n"))
+      .catch(() => "");
+    if (tabelas.some((t) => t.endsWith(`\n${htmlTabelas}`))) {
+      // O clique não trocou o conteúdo: para, sem repetir linhas.
+      estavel = false;
+      break;
+    }
+    tabelas.push(`<!-- página ${n} da listagem -->\n${htmlTabelas}`);
+  }
+
+  return { tabelas, estavel };
+}
+
 export interface PaginaColetada {
   /** URL final, depois de redirecionamentos -- base certa para resolver links relativos. */
   url: string;
@@ -241,6 +308,13 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
       const expandiu = await tentarExpandirMenu(pagina);
       if (expandiu) {
         conteudo = await aguardarConteudoEstavel(pagina);
+      }
+      const seguintes = await coletarPaginasSeguintes(pagina);
+      if (seguintes.tabelas.length > 0) {
+        conteudo = {
+          html: `${conteudo.html}\n${seguintes.tabelas.join("\n")}`,
+          estavel: conteudo.estavel && seguintes.estavel,
+        };
       }
 
       const urlFinal = pagina.url();
