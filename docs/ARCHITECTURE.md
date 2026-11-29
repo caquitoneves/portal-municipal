@@ -53,6 +53,8 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 | Observabilidade | pino (logs JSON), OpenTelemetry, Sentry, página pública de status | |
 | Testes | Vitest, Testcontainers (Postgres real), Playwright, axe-core, Lighthouse CI, JUnit 5 | |
 
+**Turborepo adiado:** entra junto com o segundo pacote do monorepo (a partir do M2, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
+
 **Fora, de propósito:**
 
 - Angular, porque teríamos dois frameworks de front;

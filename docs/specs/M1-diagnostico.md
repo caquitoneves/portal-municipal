@@ -1,6 +1,6 @@
 # M1 — Diagnóstico de venda (especificação)
 
-> Status: aprovada para início · 29/11/2026
+> Status: aprovada para início · 29/11/2026 · revisão 29/11/2026 (remove "seria selo", anexo do RREO ausente passa a "parcial", comparáveis por código IBGE, `--ibge` resolve a URL pelo CSV)
 > Marco: M1 do `docs/ARCHITECTURE.md` (§12). Nada de M2+ aqui.
 
 ## 1. Objetivo
@@ -11,8 +11,13 @@ Automatizar o diagnóstico que hoje é feito à mão: dado o portal de uma prefe
 
 ```bash
 pnpm --filter diag dev -- https://www.piata.ba.gov.br --ibge 2924306
+pnpm --filter diag dev -- --ibge 2924306            # URL vem do CSV oficial
 pnpm --filter diag dev -- --lote alvos.csv          # vários municípios
 ```
+
+Com `--ibge` sozinho, a URL do portal vem da coluna `site` do CSV oficial, normalizada (ex.: `WWW.PIATA.BA.GOV.BR` vira `https://www.piata.ba.gov.br`). Se a URL for passada explicitamente, ela tem prioridade sobre a do CSV.
+
+Flag `--sem-cache`: força uma nova coleta, ignorando o cache em `.cache/` (chaveado por URL, com a data da coleta).
 
 Saída em `out/<ibge>-<aaaa-mm-dd>/`:
 
@@ -26,14 +31,13 @@ Saída em `out/<ibge>-<aaaa-mm-dd>/`:
 ### 3.1 Resultado oficial (sem rede)
 
 - Ler `rules/pntp/resultados/2026.csv` (separador `;`, UTF-8 com BOM). Colunas: `codigo;entidade;uf;municipio;ibge;poder;esfera;indice_2022..2026;nivel_2022..2026;essenciais_2022..2026;site`.
-- Filtrar a **prefeitura** (`poder = Executivo`, `entidade` começa com "Prefeitura") pelo `ibge`.
-- Calcular: índice 2026, nível, % de essenciais e **quantidade de essenciais pendentes** (em 2026 o executivo municipal tem 38 essenciais; validar esse número contra a Cartilha e deixar configurável).
-- Calcular **"seria selo"**: qual selo o índice daria se todos os essenciais estivessem atendidos.
+- Filtrar a **prefeitura** (`poder = Executivo`, `entidade` começa com "Prefeitura") pelo `ibge`. Se `--ibge` vier sem URL, resolver a URL pela coluna `site`, normalizada.
+- Calcular: índice 2026, nível e **quantidade de essenciais pendentes**, a partir do percentual de essenciais sobre o total configurável (38 em 2026). Teste dedicado: falha se o percentual de essenciais de alguma prefeitura do CSV não corresponder a um número inteiro de essenciais sobre esse total.
 - Histórico 2022–2026 e tendência.
 
 ### 3.2 Comparáveis
 
-- Mesmo Território de Identidade (BA) a partir de `rules/territorios/ba.json`. Hoje o arquivo tem 2 territórios; completar os 27 é tarefa separada (fonte: SEI-BA).
+- Mesmo Território de Identidade (BA), identificado pelo **código IBGE** (não pelo nome do município) a partir de `rules/territorios/ba.json`. Hoje o arquivo tem 2 territórios; completar os 27 é tarefa separada (fonte: SEI-BA). Prefeitura fora dos territórios cadastrados: o relatório diz "comparáveis não disponíveis", nunca aproxima ou inventa.
 - Listar os comparáveis com índice e selo, a média do território e quem ganhou selo com índice menor (o argumento mais forte encontrado em campo).
 
 ### 3.3 Verificações no portal (Playwright)
@@ -49,7 +53,7 @@ Para cada verificação: resultado `atende | parcial | nao_atende | nao_verifica
    - listar os relatórios por ano e bimestre/quadrimestre;
    - atualidade: o último período exigível foi publicado em até 30 dias após o fim do período;
    - série histórica: os 3 anos anteriores completos;
-   - **anexos:** baixar o PDF, extrair texto (pdf.js) e detectar "Anexo N"; se o PDF não tiver texto, aplicar OCR (tesseract.js, português); comparar com `rules/lrf/rreo-anexos.yaml`;
+   - **anexos:** baixar o PDF, extrair texto (pdf.js) e detectar "Anexo N"; se o PDF não tiver texto, renderizar as páginas no Chromium do próprio Playwright (sem canvas nativo) e aplicar OCR (tesseract.js, português), guardando o resultado em cache e medindo o tempo; comparar com `rules/lrf/rreo-anexos.yaml`. **Enquanto `rreo-anexos.yaml` não for validado contra o Manual de Demonstrativos Fiscais da STN, anexo ausente resulta em `parcial`, nunca em `nao_atende`;**
    - achado real: em Piatã o RREO do 6º bimestre de 2025 é a edição do Diário Oficial (35 páginas, sem texto pesquisável), não o relatório do sistema contábil — hipótese principal para a reprovação no 11.6.
 
 ### 3.4 Adaptadores por plataforma
@@ -63,7 +67,7 @@ O HTML de cada fornecedor é diferente. Criar `apps/diag/src/platforms/<nome>.ts
 
 Estrutura do `relatorio.md`:
 
-1. **Resumo em 3 linhas:** índice 2026, selo, essenciais pendentes e "seria [selo] sem as pendências".
+1. **Resumo em 3 linhas:** "índice X%, acima da faixa do [nível] (Y%); o selo não veio por N critério(s) essencial(is) pendente(s) ([lista])."
 2. **Comparação** com o território (só mostrar se os vizinhos estiverem melhores).
 3. **Até 3 achados principais**, cada um com evidência e link.
 4. **Lista completa** (seção separada, para enviar só quando o controlador pedir).
