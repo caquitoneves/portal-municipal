@@ -2,6 +2,8 @@
 
 Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sessões do Claude Code neste repositório.
 
+> Este arquivo espelha o `AGENTS.md` (usado pelo Codex). Ao mudar uma regra em um, mude no outro no mesmo commit.
+
 ## O que é este projeto
 
 - **Empresa:** Mencer Tecnologia Ltda. (marca: Mencer).

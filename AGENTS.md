@@ -1,0 +1,65 @@
+# AGENTS.md — Portal Municipal (Mencer Tecnologia)
+
+Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sessões do Codex neste repositório.
+
+> Este arquivo espelha o `CLAUDE.md`. Ao mudar uma regra em um, mude no outro no mesmo commit.
+
+## O que é este projeto
+
+- **Empresa:** Mencer Tecnologia Ltda. (marca: Mencer).
+- **Produto:** Portal Municipal — site oficial, transparência, e-SIC, ouvidoria, Diário Oficial e o **Radar PNTP** para prefeituras pequenas (até ~50 mil habitantes), vendido por contratação pública.
+- **Estratégia:** o documento "Plano Norte" (fora deste repositório) é a fonte de verdade de negócio. Aqui ficam o código e a documentação técnica.
+- **Fundador:** desenvolvedor solo. Toda comunicação é escrita; nada de recursos baseados em voz ou ligação.
+
+## Onde está cada coisa
+
+| Arquivo | Para quê |
+| --- | --- |
+| `docs/ARCHITECTURE.md` | Arquitetura completa, stack, módulos, marcos M1–M6, riscos técnicos. **Fonte de verdade técnica.** |
+| `docs/PROJECT_STRUCTURE.md` | Árvore de pastas e regras de dependência. |
+| `docs/specs/M1-diagnostico.md` | Especificação do marco atual. |
+| `docs/research/` | Pesquisa de campo (Cartilha PNTP 2026, achados nos portais reais). |
+| `rules/pntp/resultados/2026.csv` | Resultado oficial do PNTP 2026 de todos os órgãos do país (dados abertos do Radar da Transparência). |
+| `rules/lrf/rreo-anexos.yaml` | Anexos obrigatórios do RREO por bimestre (a validar). |
+
+## Marco atual: M1 — diagnóstico de venda
+
+- Construa **somente** o que está em `docs/specs/M1-diagnostico.md`.
+- **Não** crie site, painel, API, banco de dados, autenticação nem infraestrutura de nuvem. Isso é M2 em diante e só começa quando o fundador pedir.
+- O M1 é uma ferramenta de linha de comando que roda na máquina do fundador (Windows 11 + Node 24).
+
+## Regras de trabalho
+
+1. **Leia antes de escrever.** Antes de mudar algo, leia a spec e os arquivos envolvidos.
+2. **Passos pequenos.** Uma funcionalidade por vez, com teste, e um commit por passo concluído. Mensagens de commit em português, no imperativo ("Adiciona leitura do CSV do PNTP").
+3. **Pergunte antes de** adicionar dependência fora da stack do ARCHITECTURE.md, mudar a estrutura de pastas ou alterar uma decisão registrada nos docs.
+4. **Nada inventado.** Nunca invente nota, critério ou dado de prefeitura. Todo achado do diagnóstico carrega fonte (URL), data da coleta e evidência. Se não deu para verificar, o resultado é "não verificado", nunca "atende".
+5. **Linguagem do produto:** sempre "nota estimada", nunca prometer nota ou selo. Nada de linguagem alarmista nos relatórios.
+6. **Segredos:** nada de senha, token ou certificado no repositório. Variáveis de ambiente validadas por Zod, com `.env.example`.
+7. **Dados pessoais:** o diagnóstico lê só dados públicos de portais públicos. Não guarde dados pessoais de cidadãos.
+8. **Rede:** respeite os portais das prefeituras: uma requisição por vez por domínio, intervalo mínimo de 1 s, user-agent identificado ("MencerDiag/0.1 (+contato)"), cache local das respostas.
+9. **Documentação viva:** se uma decisão técnica mudar, atualize `docs/ARCHITECTURE.md` no mesmo commit e diga o que mudou.
+
+## Convenções de código
+
+- TypeScript `strict`, ESM, Node 24. Gerenciador: **pnpm** (monorepo com workspaces).
+- Nomes de código em inglês; textos para o usuário (relatórios, mensagens da CLI) em português do Brasil.
+- Textos em português devem preservar acentos e usar vírgula decimal em percentuais (por exemplo, `75,95%`).
+- Validação com Zod em toda entrada externa (CSV, HTML, PDF extraído, argumentos da CLI).
+- Testes com Vitest, ao lado do código (`*.spec.ts`). Fixtures reais em `apps/diag/test/fixtures/` (HTML e PDFs salvos dos portais).
+- Lint e formatação: ESLint + Prettier.
+
+## Comandos (atualize esta seção quando existirem)
+
+```bash
+pnpm install
+pnpm --filter diag dev -- <url-do-portal> --ibge <codigo>
+pnpm test
+pnpm lint
+```
+
+## Contexto que ajuda a decidir
+
+- O PNTP avalia 96 critérios / 275 itens. Cada critério tem itens de verificação: D (disponibilidade), A (atualidade), S (série histórica), G (gravação de relatórios), F (filtro de pesquisa). A Cartilha 2026 em `docs/research/` diz o que o avaliador procura em cada um.
+- Selo: Prata (índice ≥ 75%), Ouro (≥ 85%), Diamante (≥ 95%), sempre com **100% dos critérios essenciais**.
+- Achado de campo: as falhas se repetem **por plataforma do fornecedor** (ex.: SAI em Piatã e Jitaúna falharam no RREO; Fator Sistemas em Ibitiara e Aiquara falharam em receitas). Por isso o diagnóstico identifica a plataforma do portal.
