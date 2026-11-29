@@ -281,7 +281,7 @@ function paginaFalsa(url: string, statusHttp: number, coletadoEm = COLETADO_EM):
 
 function resultadoValido(url: string): ResultadoVisitaCandidatos {
   return {
-    valido: { candidato: candidatoFalso(url), pagina: paginaFalsa(url, 200) },
+    valido: { candidato: candidatoFalso(url), pagina: paginaFalsa(url, 200), confirmado: true },
     quebrados: [],
   };
 }
@@ -337,6 +337,7 @@ describe("verificarPaginasChave", () => {
             valido: {
               candidato: candidatoFalso("https://x/receitas-novo"),
               pagina: paginaFalsa("https://x/receitas-novo", 200),
+              confirmado: true,
             },
             quebrados: [
               {
@@ -373,6 +374,7 @@ describe("verificarPaginasChave", () => {
             {
               candidato: candidatoFalso("https://x/rreo"),
               pagina: paginaFalsa("https://x/rreo", 0),
+              confirmado: false,
               motivo: "a pagina nao respondeu",
             },
           ],
