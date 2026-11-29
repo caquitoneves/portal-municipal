@@ -5,8 +5,13 @@ import { REPO_ROOT } from "../util/repo-root.ts";
 import type { Evidencia } from "./evidencia.ts";
 import { extrairLinks } from "./html.ts";
 import { encontrarLinksTransparencia } from "./menu-transparencia.ts";
-import { classificarPaginasChave, resolverPaginasChave } from "./paginas-chave.ts";
-import { carregarPlataformas } from "./plataformas.ts";
+import {
+  classificarPaginasChave,
+  resolverPaginasChave,
+  type ChavePaginaChave,
+} from "./paginas-chave.ts";
+import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
+import type { StatusLink } from "./verificacoes.ts";
 import {
   verificarLinksMenu,
   verificarPaginasChave,
@@ -38,26 +43,60 @@ export async function coletarAchados(
     const regrasPlataforma = carregarPlataformas(
       readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8"),
     );
-    const evidenciaPlataforma = verificarPlataforma(
+    const sinaisPlataforma = identificarSinaisPlataforma(
       pagina.dominiosRequisicoes,
       pagina.html,
       regrasPlataforma,
+      pagina.url,
+    );
+    const evidenciaPlataforma = verificarPlataforma(
+      sinaisPlataforma,
       pagina.url,
       pagina.coletadoEm,
     );
 
     const links = extrairLinks(pagina.html);
+
     const linksTransparencia = encontrarLinksTransparencia(links, pagina.url);
-    const statusLinksTransparencia = await coletor.verificarStatusLinks(linksTransparencia, opcoes);
+
+    const paginasChave = resolverPaginasChave(classificarPaginasChave(links), pagina.url);
+    const urlRepresentantePorCategoria = new Map<ChavePaginaChave, string>();
+    for (const [chave, urls] of paginasChave) {
+      if (urls[0]) {
+        urlRepresentantePorCategoria.set(chave, urls[0]);
+      }
+    }
+
+    // Uma unica verificacao por URL unica nesta execucao, mesmo que ela
+    // apareca no menu de transparencia E como representante de uma
+    // pagina-chave -- evita bater duas vezes no mesmo link (CLAUDE.md
+    // regra 8) e evidencias contraditorias sobre a mesma URL no relatorio.
+    const todasUrls = [
+      ...new Set([...linksTransparencia, ...urlRepresentantePorCategoria.values()]),
+    ];
+    const statusPorUrl = new Map(
+      (await coletor.verificarStatusLinks(todasUrls, opcoes)).map((s) => [s.url, s] as const),
+    );
+
+    const statusLinksTransparencia = linksTransparencia
+      .map((url) => statusPorUrl.get(url))
+      .filter((status): status is StatusLink => status !== undefined);
     const evidenciaMenu = verificarLinksMenu(
       statusLinksTransparencia,
       pagina.url,
       pagina.coletadoEm,
     );
 
-    const paginasChave = resolverPaginasChave(classificarPaginasChave(links), pagina.url);
+    const statusPorCategoria = new Map<ChavePaginaChave, StatusLink>();
+    for (const [chave, url] of urlRepresentantePorCategoria) {
+      const status = statusPorUrl.get(url);
+      if (status) {
+        statusPorCategoria.set(chave, status);
+      }
+    }
+
     const evidenciasPaginasChave = verificarPaginasChave(
-      paginasChave,
+      statusPorCategoria,
       pagina.url,
       pagina.coletadoEm,
     );

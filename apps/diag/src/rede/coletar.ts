@@ -1,4 +1,5 @@
 import { chromium, type Browser, type BrowserContext } from "playwright";
+import type { StatusLink } from "../portal/verificacoes.ts";
 import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
 
@@ -14,7 +15,9 @@ const TIMEOUT_NAVEGACAO_MS = 30_000;
 const TIMEOUT_REQUISICAO_MS = 15_000;
 
 export interface PaginaColetada {
+  /** URL final, depois de redirecionamentos -- base certa para resolver links relativos. */
   url: string;
+  urlSolicitada: string;
   statusHttp: number | null;
   tempoRespostaMs: number;
   html: string;
@@ -22,17 +25,9 @@ export interface PaginaColetada {
   coletadoEm: string;
 }
 
-export interface StatusLinkColetado {
-  url: string;
-  statusHttp: number | null;
-}
-
 export interface Coletor {
   visitarPagina(url: string, opcoes: { semCache: boolean }): Promise<PaginaColetada>;
-  verificarStatusLinks(
-    urls: string[],
-    opcoes: { semCache: boolean },
-  ): Promise<StatusLinkColetado[]>;
+  verificarStatusLinks(urls: string[], opcoes: { semCache: boolean }): Promise<StatusLink[]>;
   encerrar(): Promise<void>;
 }
 
@@ -42,10 +37,17 @@ function dataAtualIso(): string {
 
 /**
  * Cria um coletor com um unico browser/contexto Playwright, cache em disco
- * e limite de 1 requisicao por vez por dominio (CLAUDE.md regra 8). Nao tem
- * teste automatizado: depende de rede e de um browser real, o que violaria
- * "testes passam sem rede" (spec M1 secao 5) -- e verificado manualmente,
- * rodando `pnpm dev` contra as prefeituras do piloto.
+ * e limite de 1 requisicao por vez por dominio (CLAUDE.md regra 8). As
+ * sub-requisicoes que o Chromium dispara sozinho ao renderizar a pagina
+ * (CSS, fontes, scripts de terceiros) nao passam pelo limitador -- so a
+ * navegacao em si e os GETs explicitos de `verificarStatusLinks`. Para uma
+ * prefeitura por vez isso nao e problema; antes do modo `--lote` (passo 6),
+ * que crawleia muitas prefeituras, essas sub-requisicoes tambem devem
+ * respeitar o limite por dominio.
+ *
+ * Nao tem teste automatizado: depende de rede e de um browser real, o que
+ * violaria "testes passam sem rede" (spec M1 secao 5) -- e verificado
+ * manualmente, rodando `pnpm dev` contra as prefeituras do piloto.
  */
 export async function criarColetor(diretorioCache: string): Promise<Coletor> {
   const browser: Browser = await chromium.launch({ headless: true });
@@ -83,11 +85,13 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
         .catch(() => null);
       const tempoRespostaMs = Date.now() - inicio;
       const html = await pagina.content().catch(() => "");
+      const urlFinal = pagina.url();
       await pagina.close();
 
       const coletadoEm = dataAtualIso();
       const resultado: PaginaColetada = {
-        url,
+        url: urlFinal || url,
+        urlSolicitada: url,
         statusHttp,
         tempoRespostaMs,
         html,
@@ -102,29 +106,30 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
   async function verificarStatusLinks(
     urls: string[],
     opcoes: { semCache: boolean },
-  ): Promise<StatusLinkColetado[]> {
-    const resultados: StatusLinkColetado[] = [];
+  ): Promise<StatusLink[]> {
+    const resultados: StatusLink[] = [];
 
     for (const url of urls) {
       if (!opcoes.semCache) {
-        const emCache = cacheLinks.ler<{ statusHttp: number | null }>(url);
+        const emCache = cacheLinks.ler<StatusLink>(url);
         if (emCache) {
-          resultados.push({ url, statusHttp: emCache.dados.statusHttp });
+          resultados.push(emCache.dados);
           continue;
         }
       }
 
-      const statusHttp = await limitador.executar(url, async () => {
+      const coletadoEm = dataAtualIso();
+      const status: StatusLink = await limitador.executar(url, async () => {
         try {
           const resposta = await contexto.request.get(url, { timeout: TIMEOUT_REQUISICAO_MS });
-          return resposta.status();
+          return { url, tipo: "respondeu" as const, statusHttp: resposta.status(), coletadoEm };
         } catch {
-          return null;
+          return { url, tipo: "falha_coleta" as const, coletadoEm };
         }
       });
 
-      cacheLinks.gravar(url, { statusHttp }, dataAtualIso());
-      resultados.push({ url, statusHttp });
+      cacheLinks.gravar(url, status, coletadoEm);
+      resultados.push(status);
     }
 
     return resultados;

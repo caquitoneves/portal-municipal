@@ -25,25 +25,49 @@ export function carregarPlataformas(textoYaml: string): RegraPlataforma[] {
   }));
 }
 
+export interface SinalPlataforma {
+  chave: string;
+  nome: string;
+  sinal: string;
+  origem: "dominio" | "html";
+  pagina: string;
+}
+
 /**
- * Identifica a plataforma do portal por sinais em `rules/plataformas.yaml`:
- * um sinal pode ser um dominio visto nas requisicoes de rede durante o
- * carregamento da pagina, ou um trecho literal do HTML renderizado.
- * Retorna `null` quando nenhum sinal bate -- nunca chuta uma plataforma.
+ * Acha sinais de plataforma (`rules/plataformas.yaml`) na pagina dada: um
+ * sinal pode ser um dominio visto nas requisicoes de rede durante o
+ * carregamento, ou um trecho literal do HTML renderizado. Retorna TODOS os
+ * sinais encontrados, nao so o primeiro -- uma pagina pode usar mais de um
+ * fornecedor (achado real: a homepage de Aiquara carrega algo da SAI, mas a
+ * consulta de receitas e da Fator Sistemas; sao observacoes compativeis,
+ * com escopos (paginas) diferentes). Lista vazia = nenhum sinal conhecido,
+ * nunca chuta uma plataforma.
  */
-export function identificarPlataforma(
+export function identificarSinaisPlataforma(
   dominiosRequisicoes: string[],
   html: string,
   regras: RegraPlataforma[],
-): RegraPlataforma | null {
+  pagina: string,
+): SinalPlataforma[] {
+  const encontrados: SinalPlataforma[] = [];
+
   for (const regra of regras) {
-    const bateu = regra.sinais.some(
-      (sinal) =>
-        dominiosRequisicoes.some((dominio) => dominio.includes(sinal)) || html.includes(sinal),
-    );
-    if (bateu) {
-      return regra;
+    for (const sinal of regra.sinais) {
+      if (dominiosRequisicoes.some((dominio) => dominio.includes(sinal))) {
+        encontrados.push({
+          chave: regra.chave,
+          nome: regra.nome,
+          sinal,
+          origem: "dominio",
+          pagina,
+        });
+        continue;
+      }
+      if (html.includes(sinal)) {
+        encontrados.push({ chave: regra.chave, nome: regra.nome, sinal, origem: "html", pagina });
+      }
     }
   }
-  return null;
+
+  return encontrados;
 }

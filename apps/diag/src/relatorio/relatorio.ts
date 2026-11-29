@@ -79,36 +79,56 @@ export function montarComparacao(comparaveis: ResultadoComparaveis): string | nu
   return linhas.join("\n");
 }
 
-const PESO_SEVERIDADE: Record<Evidencia["resultado"], number> = {
+const PESO_SEVERIDADE_CONFIRMADA: Record<"nao_atende" | "parcial", number> = {
   nao_atende: 0,
   parcial: 1,
-  nao_verificado: 2,
-  atende: 3,
 };
 
 const MAX_ACHADOS = 3;
 
 /**
- * Ate 3 achados principais (spec M1 secao 4.3), priorizando nao_atende,
- * depois parcial, depois nao_verificado. Retorna `null` quando tudo atende
- * -- a secao e omitida, nunca mostrada vazia.
+ * Ate 3 achados principais (spec M1 secao 4.3): so problemas CONFIRMADOS
+ * (nao_atende, depois parcial). "nao_verificado" nao e um achado -- e
+ * incerteza nossa, nao um problema do portal; fica em `montarNaoVerificados`,
+ * numa secao separada, para o relatorio nao misturar "achamos um problema"
+ * com "nao conseguimos confirmar" (CLAUDE.md regra 4).
  */
 export function montarAchados(evidencias: Evidencia[]): string | null {
-  const pendentes = evidencias
-    .filter((e) => e.resultado !== "atende")
-    .sort((a, b) => PESO_SEVERIDADE[a.resultado] - PESO_SEVERIDADE[b.resultado])
+  const confirmados = evidencias
+    .filter(
+      (e): e is Evidencia & { resultado: "nao_atende" | "parcial" } =>
+        e.resultado === "nao_atende" || e.resultado === "parcial",
+    )
+    .sort(
+      (a, b) => PESO_SEVERIDADE_CONFIRMADA[a.resultado] - PESO_SEVERIDADE_CONFIRMADA[b.resultado],
+    )
     .slice(0, MAX_ACHADOS);
 
-  if (pendentes.length === 0) {
+  if (confirmados.length === 0) {
     return null;
   }
 
-  return pendentes
+  return confirmados
     .map(
       (e) =>
         `- **${e.item}** (${e.resultado}): ${e.trecho} — evidência: ${e.url}, coletado em ${e.coletadoEm}.`,
     )
     .join("\n");
+}
+
+/**
+ * Itens que a coleta automatica nao conseguiu confirmar (nem "atende" nem
+ * problema confirmado) -- lista separada dos achados, para ficar claro que
+ * e algo a conferir, nao uma falha encontrada.
+ */
+export function montarNaoVerificados(evidencias: Evidencia[]): string | null {
+  const pendentes = evidencias.filter((e) => e.resultado === "nao_verificado");
+
+  if (pendentes.length === 0) {
+    return null;
+  }
+
+  return pendentes.map((e) => `- **${e.item}**: ${e.trecho}`).join("\n");
 }
 
 const RODAPE =
@@ -124,6 +144,7 @@ export function montarRelatorio(
 ): string {
   const comparacao = montarComparacao(comparaveis);
   const achados = evidencias ? montarAchados(evidencias) : null;
+  const naoVerificados = evidencias ? montarNaoVerificados(evidencias) : null;
 
   const blocos = [
     `# Diagnóstico — ${resultado.municipio}/${resultado.uf}`,
@@ -140,6 +161,10 @@ export function montarRelatorio(
 
   if (achados !== null) {
     blocos.push("## Até 3 achados principais", "", achados, "");
+  }
+
+  if (naoVerificados !== null) {
+    blocos.push("## Itens não verificados automaticamente", "", naoVerificados, "");
   }
 
   blocos.push("---", "", RODAPE.replace("{data}", dataColeta), "");

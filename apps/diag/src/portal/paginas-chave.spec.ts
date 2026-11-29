@@ -48,6 +48,17 @@ describe("classificarPaginasChave", () => {
 
     expect(encontradas.map((p) => p.chave).sort()).toEqual(["despesas", "receitas"]);
   });
+
+  it("nao classifica como 'receitas' um link para a Receita Federal (achado real: Ibitiara)", () => {
+    const encontradas = classificarPaginasChave([
+      {
+        href: "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PF/Emitir",
+        texto: "Emitir certidão",
+      },
+    ]);
+
+    expect(encontradas).toEqual([]);
+  });
 });
 
 describe("resolverPaginasChave", () => {

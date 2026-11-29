@@ -19,6 +19,15 @@ export const CATEGORIAS_PAGINA_CHAVE = [
 
 export type ChavePaginaChave = (typeof CATEGORIAS_PAGINA_CHAVE)[number]["chave"];
 
+/**
+ * Dominios externos e conhecidos que nao tem nada a ver com transparencia
+ * municipal, mas cujo nome colide com palavras-chave genericas (achado
+ * real: um link para emissao de certidao em receita.fazenda.gov.br, da
+ * Receita Federal, foi classificado como a pagina de "receitas" do
+ * municipio por conter a palavra "receita" na URL).
+ */
+const DOMINIOS_EXCLUIDOS = ["fazenda.gov.br"];
+
 export interface PaginaChaveEncontrada {
   chave: ChavePaginaChave;
   href: string;
@@ -36,6 +45,10 @@ export function classificarPaginasChave(links: LinkEncontrado[]): PaginaChaveEnc
   const encontradas: PaginaChaveEncontrada[] = [];
 
   for (const link of links) {
+    if (DOMINIOS_EXCLUIDOS.some((dominio) => link.href.toLowerCase().includes(dominio))) {
+      continue;
+    }
+
     const alvo = `${link.texto} ${link.href}`;
     for (const categoria of CATEGORIAS_PAGINA_CHAVE) {
       if (categoria.padroes.some((padrao) => padrao.test(alvo))) {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { montarAchados, montarComparacao, montarRelatorio, montarResumo } from "./relatorio.ts";
+import {
+  montarAchados,
+  montarComparacao,
+  montarNaoVerificados,
+  montarRelatorio,
+  montarResumo,
+} from "./relatorio.ts";
 import type { ResultadoOficial } from "../pntp/resultado-oficial.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
 import type { Evidencia } from "../portal/evidencia.ts";
@@ -143,28 +149,25 @@ describe("montarAchados", () => {
     expect(montarAchados([evidencia({ resultado: "atende" })])).toBeNull();
   });
 
-  it("prioriza nao_atende, depois parcial, depois nao_verificado", () => {
-    const texto = montarAchados([
-      evidencia({ item: "c", resultado: "nao_verificado", trecho: "c" }),
-      evidencia({ item: "a", resultado: "nao_atende", trecho: "a" }),
-      evidencia({ item: "b", resultado: "parcial", trecho: "b" }),
-    ]);
-
-    const posicaoA = texto!.indexOf("**a**");
-    const posicaoB = texto!.indexOf("**b**");
-    const posicaoC = texto!.indexOf("**c**");
-
-    expect(posicaoA).toBeGreaterThanOrEqual(0);
-    expect(posicaoA).toBeLessThan(posicaoB);
-    expect(posicaoB).toBeLessThan(posicaoC);
+  it("nao trata nao_verificado como achado (incerteza nao e problema confirmado)", () => {
+    expect(montarAchados([evidencia({ resultado: "nao_verificado" })])).toBeNull();
   });
 
-  it("limita a 3 achados e inclui a evidencia (url e data)", () => {
+  it("prioriza nao_atende antes de parcial", () => {
     const texto = montarAchados([
-      evidencia({ item: "pagina:ldo", resultado: "nao_verificado" }),
-      evidencia({ item: "pagina:loa", resultado: "nao_verificado" }),
-      evidencia({ item: "pagina:ppa", resultado: "nao_verificado" }),
-      evidencia({ item: "pagina:rreo", resultado: "nao_verificado" }),
+      evidencia({ item: "b", resultado: "parcial", trecho: "b" }),
+      evidencia({ item: "a", resultado: "nao_atende", trecho: "a" }),
+    ]);
+
+    expect(texto!.indexOf("**a**")).toBeLessThan(texto!.indexOf("**b**"));
+  });
+
+  it("limita a 3 achados confirmados e inclui a evidencia (url e data)", () => {
+    const texto = montarAchados([
+      evidencia({ item: "pagina:ldo", resultado: "nao_atende" }),
+      evidencia({ item: "pagina:loa", resultado: "nao_atende" }),
+      evidencia({ item: "pagina:ppa", resultado: "parcial" }),
+      evidencia({ item: "pagina:rreo", resultado: "parcial" }),
     ]);
 
     const linhas = texto!.split("\n");
@@ -172,6 +175,22 @@ describe("montarAchados", () => {
     expect(texto).toContain(
       "evidência: https://www.piata.ba.gov.br, coletado em 2026-11-29T12:00:00.000Z",
     );
+  });
+});
+
+describe("montarNaoVerificados", () => {
+  it("retorna null quando nao ha itens nao verificados", () => {
+    expect(montarNaoVerificados([evidencia({ resultado: "atende" })])).toBeNull();
+  });
+
+  it("lista os itens nao verificados, separados dos achados confirmados", () => {
+    const texto = montarNaoVerificados([
+      evidencia({ item: "pagina:lgpd", resultado: "nao_verificado", trecho: "sem link no menu" }),
+      evidencia({ item: "pagina:rgf", resultado: "nao_atende" }),
+    ]);
+
+    expect(texto).toContain("pagina:lgpd");
+    expect(texto).not.toContain("pagina:rgf");
   });
 });
 
@@ -204,13 +223,23 @@ describe("montarRelatorio", () => {
     expect(texto).not.toContain("## Comparação com o território");
   });
 
-  it("inclui a secao de achados quando ha evidencias pendentes", () => {
+  it("inclui a secao de achados quando ha problema confirmado", () => {
     const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
-      evidencia({ item: "pagina:ldo", resultado: "nao_verificado", trecho: "sem link no menu" }),
+      evidencia({ item: "pagina:ldo", resultado: "nao_atende", trecho: "HTTP 404" }),
     ]);
 
     expect(texto).toContain("## Até 3 achados principais");
     expect(texto).toContain("pagina:ldo");
+  });
+
+  it("inclui a secao de nao verificados, separada dos achados, quando so ha incerteza", () => {
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+      evidencia({ item: "pagina:lgpd", resultado: "nao_verificado", trecho: "sem link no menu" }),
+    ]);
+
+    expect(texto).not.toContain("## Até 3 achados principais");
+    expect(texto).toContain("## Itens não verificados automaticamente");
+    expect(texto).toContain("pagina:lgpd");
   });
 
   it("omite a secao de achados quando nao ha evidencias ou tudo atende", () => {
