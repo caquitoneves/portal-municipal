@@ -1,0 +1,93 @@
+# M1 — Diagnóstico de venda (especificação)
+
+> Status: aprovada para início · 29/11/2026
+> Marco: M1 do `docs/ARCHITECTURE.md` (§12). Nada de M2+ aqui.
+
+## 1. Objetivo
+
+Automatizar o diagnóstico que hoje é feito à mão: dado o portal de uma prefeitura, produzir em poucos minutos um relatório com o resultado oficial do PNTP 2026, o que continua pendente hoje (com evidência) e a comparação com municípios parecidos. O relatório vira o primeiro e-mail ao controlador interno.
+
+## 2. Uso
+
+```bash
+pnpm --filter diag dev -- https://www.piata.ba.gov.br --ibge 2924306
+pnpm --filter diag dev -- --lote alvos.csv          # vários municípios
+```
+
+Saída em `out/<ibge>-<aaaa-mm-dd>/`:
+
+- `relatorio.md` — para leitura e para colar no corpo do e-mail;
+- `relatorio.pdf` — gerado pela impressão do próprio Playwright (sem serviço Java);
+- `evidencias.json` — cada verificação com URL, data/hora, resultado e trecho de prova;
+- `capturas/` — capturas de tela das páginas citadas.
+
+## 3. Etapas
+
+### 3.1 Resultado oficial (sem rede)
+
+- Ler `rules/pntp/resultados/2026.csv` (separador `;`, UTF-8 com BOM). Colunas: `codigo;entidade;uf;municipio;ibge;poder;esfera;indice_2022..2026;nivel_2022..2026;essenciais_2022..2026;site`.
+- Filtrar a **prefeitura** (`poder = Executivo`, `entidade` começa com "Prefeitura") pelo `ibge`.
+- Calcular: índice 2026, nível, % de essenciais e **quantidade de essenciais pendentes** (em 2026 o executivo municipal tem 38 essenciais; validar esse número contra a Cartilha e deixar configurável).
+- Calcular **"seria selo"**: qual selo o índice daria se todos os essenciais estivessem atendidos.
+- Histórico 2022–2026 e tendência.
+
+### 3.2 Comparáveis
+
+- Mesmo Território de Identidade (BA) a partir de `rules/territorios/ba.json`. Hoje o arquivo tem 2 territórios; completar os 27 é tarefa separada (fonte: SEI-BA).
+- Listar os comparáveis com índice e selo, a média do território e quem ganhou selo com índice menor (o argumento mais forte encontrado em campo).
+
+### 3.3 Verificações no portal (Playwright)
+
+Para cada verificação: resultado `atende | parcial | nao_atende | nao_verificado`, URL, data/hora, trecho de prova.
+
+1. **Site:** abre? HTTPS válido? Tempo de resposta.
+2. **Plataforma:** identificar o fornecedor pelo HTML, domínios de assets e chamadas de rede (ex.: `sai2.io.org.br` = SAI; `transparencia.fatorsistemas.com.br` = Fator Sistemas; `ipmbrasil.org.br`; `sgouve.com.br`). Lista em `rules/plataformas.yaml`.
+3. **Links do menu de transparência:** quantos respondem com erro (4xx/5xx) ou não abrem.
+4. **Páginas-chave** (heurística por texto do link + URL): receitas, despesas, RREO, RGF, LDO, LOA, PPA, e-SIC, ouvidoria, LGPD/encarregado. Para cada uma: existe? data da última atualização mostrada?
+5. **LDO/LOA/PPA:** o exercício vigente está listado? (achado real: Souto Soares lista LDO 2022, 2023, 2024 e 2027, mas não a de 2026.)
+6. **RREO e RGF — verificação de conteúdo:**
+   - listar os relatórios por ano e bimestre/quadrimestre;
+   - atualidade: o último período exigível foi publicado em até 30 dias após o fim do período;
+   - série histórica: os 3 anos anteriores completos;
+   - **anexos:** baixar o PDF, extrair texto (pdf.js) e detectar "Anexo N"; se o PDF não tiver texto, aplicar OCR (tesseract.js, português); comparar com `rules/lrf/rreo-anexos.yaml`;
+   - achado real: em Piatã o RREO do 6º bimestre de 2025 é a edição do Diário Oficial (35 páginas, sem texto pesquisável), não o relatório do sistema contábil — hipótese principal para a reprovação no 11.6.
+
+### 3.4 Adaptadores por plataforma
+
+O HTML de cada fornecedor é diferente. Criar `apps/diag/src/platforms/<nome>.ts` com uma interface comum (`listRreo()`, `listLdo()`, `findPages()`...) e um adaptador genérico de fallback.
+
+- **SAI:** app Angular; a lista de RREO fica em `transparencia.<municipio>.ba.gov.br/rreo`, paginada; o PDF só é requisitado ao clicar em "Visualizar arquivo" (abre um modal com pdf.js), em `https://sai2.io.org.br/Handler.ashx?f=f&query=<guid>.pdf`. Capturar a URL pelas requisições de rede do Playwright.
+- **Fator Sistemas:** consultas em `transparencia.fatorsistemas.com.br/dados/<consulta>.php?id=pm_<municipio>` (ex.: `receita.php`, `diarias.php`). Os dados carregam por script depois da página.
+
+## 4. Relatório
+
+Estrutura do `relatorio.md`:
+
+1. **Resumo em 3 linhas:** índice 2026, selo, essenciais pendentes e "seria [selo] sem as pendências".
+2. **Comparação** com o território (só mostrar se os vizinhos estiverem melhores).
+3. **Até 3 achados principais**, cada um com evidência e link.
+4. **Lista completa** (seção separada, para enviar só quando o controlador pedir).
+5. **Rodapé fixo:** "Conferência automática em [data]. Não é a avaliação oficial do Tribunal de Contas nem do PNTP. Nota estimada, sem promessa de nota ou selo."
+
+Regra: o relatório diz **o quê** (público), nunca **como resolver** (isso é produto pago).
+
+## 5. Critérios de aceite
+
+- [ ] Roda nas 5 prefeituras do piloto e reproduz os achados manuais de `docs/research/achados-piloto.md`.
+- [ ] Menos de 10 minutos por prefeitura, com cache.
+- [ ] Toda linha do relatório tem fonte e data; nada marcado "atende" sem prova.
+- [ ] Testes com fixtures salvos (HTML e PDFs) passam sem rede.
+- [ ] `pnpm lint` e `pnpm test` verdes.
+
+## 6. Fora de escopo
+
+Banco de dados, servidor, interface web, login, envio de e-mail, monitor do PNCP (vem depois do M1), qualquer módulo do M2+.
+
+## 7. Ordem sugerida de implementação
+
+1. Monorepo pnpm + `apps/diag` + Vitest + ESLint/Prettier.
+2. Leitura do CSV do PNTP + resumo oficial + comparáveis (sem rede) — já gera um relatório útil.
+3. Playwright: site, plataforma, links do menu, páginas-chave.
+4. LDO/LOA/PPA.
+5. RREO/RGF com extração de anexos (texto, depois OCR).
+6. Relatório em PDF e modo lote.

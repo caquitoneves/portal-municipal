@@ -1,0 +1,461 @@
+# ARCHITECTURE.md — Portal Municipal
+
+> Status: v0.5 · 29/11/2026 · alinhado ao Plano Norte 2.2 · congelado até os resultados dos 5 primeiros e-mails · nome do produto provisório
+> Produto: pacote para prefeituras e câmaras pequenas com site oficial, Diário Oficial eletrônico, Portal da Transparência, e-SIC e ouvidoria, e Painel PNTP, num único sistema multi-órgão.
+> Documento de produto: "Definição do Produto — Portal Municipal" (doc no Claude).
+
+---
+
+## 1. Objetivo técnico
+
+Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público elogiam:
+
+- **O cidadão encontra o que procura:**
+  - toda página pública fica dentro das metas de Core Web Vitals para visitantes reais (§7);
+  - a busca entende português sem acento;
+  - os dados baixam em formato aberto.
+- **O avaliador marca "atende":**
+  - cada critério do PNTP tem um lugar fixo e previsível no portal;
+  - o Radar mostra a nota estimada e o que falta antes da avaliação, sem prometer nota ou selo.
+- **O servidor publica sem ajuda:** o painel é simples, com rascunho, revisão e histórico.
+- **O tribunal confia:**
+  - o Diário é PDF/A assinado em ICP-Brasil e não muda depois de publicado;
+  - tudo tem trilha de auditoria.
+
+## 2. Princípios
+
+1. **Um código, muitos órgãos.** Cada prefeitura ou câmara é um `org` isolado no banco por RLS. Nada é customizado por cliente no código; o que varia é configuração (tema, menus, módulos ativos).
+2. **Publicado é imutável.**
+   - Edições do Diário nunca mudam: correção é errata, que é outra matéria numa nova edição.
+   - Páginas e atos guardam todas as versões.
+3. **Regras são dados.** Critérios do PNTP, prazos da LAI e da Lei 13.460, feriados e tipos de ato ficam em `rules/`, versionados por ano ou norma. Mudou a regra, nasce uma versão nova, e a antiga continua valendo para o que foi feito com ela.
+4. **Acessibilidade e desempenho barram entrega.** WCAG 2.2 AA e eMAG 3.1 são requisitos, não melhorias: o CI bloqueia o que piorar.
+5. **Dados no Brasil e mínimo de dados pessoais.** LGPD desde a primeira tabela.
+6. **Sem dependência de serviço pago para funcionar.** Carimbo do tempo, SMS e similares entram por adaptadores. O sistema funciona sem eles.
+
+## 3. Stack
+
+| Parte | Tecnologia | Por quê |
+| --- | --- | --- |
+| Linguagens | TypeScript (strict, ESM) e Java 21 | TS em tudo que é web e regra; Java só onde as melhores bibliotecas de PDF e assinatura estão |
+| Monorepo | pnpm workspaces e Turborepo | Builds e testes incrementais com cache |
+| Sites públicos | Next.js (App Router), React, Tailwind CSS | Páginas pré-renderizadas por órgão e revalidadas por tag quando algo é publicado |
+| Painel administrativo | React com Vite, TanStack Router e TanStack Query | SPA atrás de login, sem SEO; build estática servida pela CDN |
+| Componentes | `packages/ui`: shadcn/ui sobre Radix | Acessíveis de fábrica e compartilhados entre site e painel |
+| API | NestJS (Fastify), Zod nos contratos | Tipos compartilhados com os fronts via `packages/contracts` |
+| Banco | PostgreSQL 16, Drizzle ORM, RLS por `org_id` | Isolamento no próprio banco; busca full-text em português com `unaccent` |
+| Filas | pg-boss (no mesmo Postgres) | Importações, PDF, e-mails, prazos e revalidação sem mais uma infraestrutura |
+| Documentos | Spring Boot 3, OpenHTMLtoPDF e PDFBox (PDF/A), veraPDF (validação), EU DSS (assinatura PAdES) | O melhor ecossistema aberto de PDF/A e assinatura avançada. Entra só com o Diário (M6, ou antes se o primeiro cliente precisar); até lá tudo roda em Node |
+| Arquivos | S3 (MinIO no desenvolvimento) | Anexos, PDFs do Diário, arquivos importados |
+| E-mail | SES (Mailpit no desenvolvimento) por adaptador | Notificações do e-SIC e da ouvidoria |
+| Borda | Cloudflare: CDN, WAF, DDoS e domínios dos clientes (Cloudflare for SaaS) | O domínio `.gov.br` do órgão aponta para nós com HTTPS automático |
+| Hospedagem | AWS São Paulo (`sa-east-1`): ECS Fargate, RDS PostgreSQL com PITR | Dados no Brasil, backup com restauração para qualquer ponto no tempo |
+| Observabilidade | pino (logs JSON), OpenTelemetry, Sentry, página pública de status | |
+| Testes | Vitest, Testcontainers (Postgres real), Playwright, axe-core, Lighthouse CI, JUnit 5 | |
+
+**Fora, de propósito:**
+
+- Angular, porque teríamos dois frameworks de front;
+- Python, porque a assinatura vai para o Java;
+- Elasticsearch, porque o Postgres basta até centenas de órgãos;
+- microsserviços além do de documentos;
+- Kubernetes.
+
+## 4. Visão geral
+
+```
+            cidadão / avaliador                      servidor público
+                    │                                        │
+          ┌─────────▼─────────┐                    ┌─────────▼─────────┐
+          │ Cloudflare (CDN,  │                    │ Cloudflare (CDN)  │
+          │ WAF, domínios)    │                    │                   │
+          └─────────┬─────────┘                    └─────────┬─────────┘
+          ┌─────────▼─────────┐                    ┌─────────▼─────────┐
+          │ apps/site         │                    │ apps/admin        │
+          │ Next.js           │                    │ React + Vite      │
+          │ (resolve o órgão  │                    │ (estático)        │
+          │  pelo Host)       │                    │                   │
+          └─────────┬─────────┘                    └─────────┬─────────┘
+                    │ GET /public/*                          │ /admin/*  (sessão)
+                    └──────────────────┬─────────────────────┘
+                             ┌─────────▼─────────┐        ┌──────────────────────┐
+                             │ apps/api          │ HTTP   │ services/documentos  │
+                             │ NestJS            ├───────►│ Spring Boot          │
+                             │ API + worker      │ interno│ PDF/A, validação,    │
+                             └───┬─────────┬─────┘        │ assinatura, verific. │
+                                 │         │              └──────────────────────┘
+                       ┌─────────▼──┐  ┌───▼──────┐
+                       │ PostgreSQL │  │ S3       │
+                       │ RLS, filas │  │ arquivos │
+                       └────────────┘  └──────────┘
+```
+
+- O **site** só lê, pela API pública com cache; não fala direto com o banco.
+- O **painel** escreve pela API administrativa, com sessão e papel.
+- Ao publicar, a API enfileira a revalidação, e o worker chama `POST /api/revalidate` do site com as tags afetadas.
+- O **serviço de documentos** não tem banco nem acesso à internet. Recebe bytes e devolve bytes ou um laudo, autenticado por token interno.
+
+## 5. Multi-órgão
+
+### 5.1 Modelo
+
+- **`orgs`:** cada órgão, com tipo (`prefeitura`, `camara`, `autarquia`, `consorcio`), nome oficial, CNPJ, município (código IBGE), UF, brasão, tema, módulos ativos e plano.
+- **`org_domains`:** domínios do órgão, com status de verificação e de certificado. Um é o principal; os outros redirecionam para ele com 301.
+- **`users`:** contas, globais. Cada `membership` liga um usuário a um órgão com um papel:
+
+| Papel | Pode |
+| --- | --- |
+| `admin` | tudo no órgão, inclusive usuários e módulos |
+| `editor` | criar e editar conteúdo; enviar para revisão |
+| `publicador` | aprovar e publicar conteúdo e matérias do Diário |
+| `diario_responsavel` | fechar e assinar edições do Diário |
+| `sic` | atender pedidos do e-SIC |
+| `ouvidor` | atender manifestações da ouvidoria |
+| `transparencia` | importar e conferir dados financeiros |
+
+  A equipe da plataforma tem um papel global `platform_staff`, que só funciona com sessão de suporte registrada em auditoria.
+
+- **Módulos por plano:** `org_modules` guarda os módulos ativos de cada órgão. Na API, um guard `@RequiresModule('transparency')` devolve 404 para módulo inativo; no site, a rota do módulo inativo não existe (404) e o menu não mostra o link; no Radar, critério de módulo inativo aparece como "fora do contrato", nunca como atendido. Um cliente só site não vê `/transparencia` nossa: se ele usa a de outro fornecedor, entra o modo link (§6.5).
+
+### 5.2 Isolamento
+
+1. Toda tabela de negócio tem `org_id`, `ENABLE` e `FORCE ROW LEVEL SECURITY` e a política `org_id = current_setting('app.org_id')::uuid`.
+2. A aplicação conecta com o papel `portal_app`, sem `BYPASSRLS`. Migrações rodam com `portal_owner`.
+3. Todo acesso passa por `withOrg(orgId, tx => ...)`, que abre a transação e faz `set_config('app.org_id', orgId, true)`. O pool cru não é exportado.
+4. Na API pública, o `orgId` vem do domínio. Na administrativa, vem da sessão e do órgão escolhido, conferido contra a `membership`. Nunca vem do corpo da requisição.
+5. O teste de isolamento cria dois órgãos e, para cada tabela registrada, prova que um não lê nem escreve no outro. Um segundo teste varre o `information_schema` e falha se existir tabela com `org_id` fora da lista, sem `FORCE ROW LEVEL SECURITY` ou sem política: tabela nova não passa no CI sem entrar no isolamento.
+6. As tabelas `orgs`, `org_domains` e `users` são globais. Leitura pública só por função `SECURITY DEFINER` com `search_path` fixo: `resolve_org_by_host(host)` devolve o mínimo.
+
+### 5.3 Resolução do órgão no site
+
+O `middleware` do Next lê o `Host`, consulta `GET /public/orgs/by-host/:host` com cache de 5 minutos e reescreve a rota para `/[org]/...` internamente. Domínio desconhecido devolve 404 estático. Em desenvolvimento, `*.localhost` (ex.: `demo.localhost:3000`) resolve pelo slug.
+
+## 6. Módulos
+
+Cada módulo da API é uma pasta em `apps/api/src/modules/<nome>` com `index.ts` público. Um módulo só importa o `index.ts` de outro.
+
+### 6.1 `identity` e `orgs`
+
+Login por e-mail e senha (Argon2id) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Lax` e é guardada no banco, com revogação. Convites por e-mail. Rate limit de login por IP e por conta.
+
+### 6.2 `site` (site oficial)
+
+- **Páginas:** árvore com slug, rascunho, revisão, publicação e versões.
+- **Notícias:** categorias, imagem com texto alternativo obrigatório.
+- **Agenda e eventos.**
+- **Carta de Serviços (Lei 13.460):** cada serviço com requisitos, etapas, prazo, canal e custo.
+- **Estrutura organizacional:** secretarias, responsáveis, endereço, horário e contato.
+- **Menus, banners e links rápidos,** com mapa do site gerado automaticamente.
+- **Busca global** em páginas, notícias, atos, Diário e serviços.
+
+Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizado no site com HTML semântico. Isso garante cabeçalhos em ordem, `alt` obrigatório e tabelas com cabeçalho.
+
+### 6.3 `acts` (legislação e atos)
+
+Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
+
+- número, ano, data, ementa, texto e anexos;
+- situação (vigente, revogada, alterada) e relações entre atos (altera, revoga, regulamenta);
+- vínculo com a edição do Diário em que foi publicado.
+
+### 6.4 `gazette` (Diário Oficial eletrônico)
+
+**Pré-requisito legal:** lei municipal que institui o Diário eletrônico como meio oficial. O produto oferece um modelo de minuta, que não é parecer jurídico: a procuradoria do município revisa. O módulo só fica ativo depois que a lei é cadastrada.
+
+**Fluxo:**
+
+1. O `editor` cria matérias (tipo, órgão emissor, título, texto, anexos) e envia; o `publicador` aprova.
+2. O `diario_responsavel` monta a edição (ordinária, extra ou suplementar) com as matérias aprovadas. Numeração sequencial por ano, sem buracos, garantida por constraint.
+3. **Fechamento** (job, idempotente por edição):
+   1. a API gera o HTML da edição com o modelo do órgão;
+   2. `documentos /render` devolve PDF/A-2b (fontes embutidas, tags de acessibilidade);
+   3. `documentos /validate` roda o veraPDF; se falhar, a edição não segue;
+   4. `documentos /sign` aplica a assinatura PAdES com o certificado A1 do órgão (e-CNPJ ou e-CPF do responsável);
+   5. a API grava o PDF no S3 com Object Lock (WORM), o SHA-256, o laudo do veraPDF e o da assinatura;
+   6. a edição vira `publicada` e as matérias viram atos, quando for o caso.
+4. **Errata:** nova matéria que referencia a original, numa edição posterior. A edição original nunca muda.
+
+**Certificado:**
+
+- **v1, A1:** arquivo PFX enviado pelo órgão, cifrado com envelope por KMS e senha separada.
+  - A API guarda e repassa só o envelope cifrado; quem decifra é o serviço de documentos, pelo endpoint de VPC do KMS. O certificado nunca trafega decifrado na rede.
+  - O serviço roda em subnet privada sem NAT (sem internet), só aceita conexões da API, com mTLS entre os dois.
+  - O certificado decifrado fica só em memória durante a assinatura e é descartado; nada vai para disco.
+  - Logs do serviço têm só o hash do PDF e o resultado da validação, nunca certificado nem senha.
+- **A3:** assinador local, previsto para depois.
+
+**Carimbo do tempo:** a assinatura sai em PAdES-B-B. O nível B-T, com carimbo de uma ACT ICP-Brasil, entra por adaptador quando contratarmos uma, porque é serviço pago.
+
+**Verificação pública:** qualquer pessoa envia um PDF ou informa o código da edição e vê se é íntegro e quem assinou. O teste de aceitação também passa o PDF pelo validador do ITI.
+
+**Exportação:** se o estado tem diário associativo forte, o módulo pode só organizar o acervo e publicar no diário da associação (modo `externo`).
+
+### 6.5 `transparency` (Portal da Transparência)
+
+**Modelo canônico,** independente do fornecedor do Siafic:
+
+- receitas: prevista, arrecadada, por natureza;
+- despesas: empenho, liquidação e pagamento, com credor, processo, elemento e fonte;
+- restos a pagar;
+- contratos, aditivos, licitações e dispensas;
+- convênios e transferências;
+- diárias e passagens;
+- servidores e remuneração;
+- renúncia de receita, emendas parlamentares, obras;
+- relatórios fiscais (RREO, RGF) e prestações de contas.
+
+**Ingestão** (`modules/transparency/importers/`):
+
+- adaptador por fornecedor do Siafic, mais um leiaute padrão nosso em CSV ou JSON, documentado, para quem não tem adaptador;
+- staging, validação, conciliação de totais (empenhado ≥ liquidado ≥ pago) e publicação;
+- cada carga guarda a origem e o relatório de inconsistências;
+- frequência: diária, ou quando o fornecedor oferecer API, a cada hora. O Decreto 10.540 pede até o primeiro dia útil seguinte.
+
+**Modo link:** se o órgão continuar com o portal do fornecedor, o módulo apenas organiza links por critério, e o Painel PNTP confere cada um.
+
+**Saída:**
+
+- filtros mínimos do PNTP 2026 (exercício, período, órgão, credor, elemento, fonte);
+- exportação em CSV, JSON e XLSX de qualquer consulta;
+- API aberta `GET /public/v1/transparency/*`, com OpenAPI gerado dos esquemas Zod de `packages/contracts` (`@asteasolutions/zod-to-openapi`), com limite de requisições (§8);
+- data e hora da última atualização em cada página.
+
+**LGPD:** CPF de pessoa física aparece mascarado (`***.456.789-**`). A remuneração é nominal, como exigem a jurisprudência e o PNTP.
+
+### 6.6 `foi` (e-SIC) e `ombudsman` (ouvidoria)
+
+**e-SIC (LAI):**
+
+- pedido com ou sem cadastro, conforme a regra do órgão, sempre com protocolo e acompanhamento por link;
+- prazo de 20 dias corridos, prorrogável por mais 10 com justificativa, contado pelas regras em `rules/`;
+- recursos em até duas instâncias;
+- respostas públicas opcionais, com anonimização;
+- relatório estatístico anual automático (pedidos, atendidos, negados e motivos).
+
+**Ouvidoria (Lei 13.460):** manifestações (reclamação, denúncia, sugestão, elogio, solicitação, simplifique), com prazo de 30 dias prorrogável por mais 30, e relatório de gestão.
+
+**Canais:** só formulário web e e-mail. Telefone não é canal do produto.
+
+**Login do cidadão:** opcional pelo Login Único gov.br, depois da adesão do órgão, por adaptador OIDC.
+
+### 6.7 `pntp` (Painel PNTP)
+
+- `rules/pntp/2026.yaml`: as 19 dimensões, 96 critérios e 275 itens, com peso, se o critério é essencial e o tipo de verificação:
+  - `auto_data`: o módulo X tem dados atualizados até o último exercício encerrado;
+  - `auto_page`: a página com a função Y está publicada e acessível;
+  - `auto_filter`: a consulta tem os filtros exigidos;
+  - `evidence`: o responsável anexa uma evidência ou um link.
+- **Três níveis de verificação,** porque nem todo critério pode ser conferido por máquina:
+  - **automático** (`auto_data`, `auto_page`, `auto_filter`): o robô confere sozinho;
+  - **assistido** (`assisted`): o Radar aponta a página ou o trecho, e uma pessoa confere o conteúdo;
+  - **documental** (`evidence`): a prefeitura envia ou confirma a evidência.
+- **Nota estimada a cada mudança,** calculada só sobre o que foi verificado, com o nível de cada item à mostra e a lista ordenada do que falta, essenciais primeiro. Nunca mostra selo previsto nem promete nota.
+- **Comparação com municípios parecidos:** usa o resultado oficial do PNTP (índice, selo e percentual de essenciais de cada órgão), importado dos dados abertos do Radar pelo adaptador `pntp` do `sources`. Não raspamos portais de vizinhos para inventar uma nota deles. Os parecidos são os do mesmo Território de Identidade e faixa de população.
+- **Diagnóstico de venda** (M1, o primeiro código do projeto, rodando como CLI local `pnpm diag <url>`, sem servidor): a parte automática do robô roda sobre o portal público de qualquer prefeitura, cliente ou não, compara com municípios parecidos e gera o relatório usado na prospecção. Ele é o embrião do Radar: as mesmas regras de `rules/pntp/` e o mesmo robô, sem painel nem login.
+- **Robô de conferência** (job semanal, ou sob demanda), com Playwright:
+  - percorre o portal público como o avaliador;
+  - testa links, filtros e exportações;
+  - roda o axe;
+  - grava evidências (captura e URL) por item.
+- **Relatório em PDF** para o prefeito ou o presidente da câmara.
+
+### 6.8 `audit`
+
+Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` nem `DELETE` nela. Registra quem, quando, o quê, antes e depois (resumido) e IP. A trilha aparece no painel por objeto.
+
+- **Encadeamento:** cada evento guarda o SHA-256 do anterior do mesmo órgão. Alterar ou apagar um registro quebra a cadeia. O job diário verifica só os eventos desde o último ponto conferido (guardado com seu hash); a verificação completa roda uma vez por semana.
+- **Cópia imutável:** um job diário exporta os eventos do dia (JSON Lines, com o último hash) para o S3 com Object Lock em modo compliance. Nem a conta de administração apaga antes do prazo de retenção.
+- **Superusuário do banco:** fica fora da aplicação, com acesso registrado; a cópia no S3 é a prova independente do que o banco diz.
+
+### 6.9 `search`
+
+- Coluna `tsvector` gerada com `unaccent` e configuração `portuguese` em cada tabela pesquisável, com índice GIN.
+- Uma visão unificada por órgão, com ranking e destaque do trecho.
+- Sinônimos simples em `rules/search/`.
+
+### 6.10 `support` (chamados e central de ajuda)
+
+- **Central de ajuda** (M2): artigos e tutoriais curtos em `rules/help/` (Markdown versionado), com link contextual em cada tela do painel.
+- **Chamados** (M5): abertos no próprio painel, já com usuário, órgão e tela de origem. Prioridade, status, histórico e avisos por e-mail.
+- **Prazos (SLA):** contados só em dias úteis, das 8h às 18h de Brasília, sem feriados nacionais (calendário em `rules/`). Primeira resposta: crítica 4 h (site, Diário ou transparência fora do ar para todos), alta 8 h (função com prazo legal travada e sem alternativa), normal 1 dia útil, baixa 3 dias úteis. Primeira resposta não é resolução. Parâmetros a validar no piloto. Fora do horário, quedas são detectadas pelo monitoramento e tratadas no melhor esforço.
+- **Relatório mensal** (M5): disponibilidade, chamados e pendências do PNTP de cada órgão, gerado e enviado pelo worker.
+- **Fora do lançamento:** chat, relatório de SLA por cliente e base de conhecimento ligada aos chamados.
+- Atendimento só por escrito; telefone não é canal do produto.
+
+### 6.11 `sources` (fontes externas e inteligência interna)
+
+- **Uma fonte, um adaptador** (`modules/sources/adapters/<fonte>`): PNCP, Siconfi, Radar da Transparência e os importadores de Siafic. Uma mudança ou queda numa fonte para só o adaptador dela.
+- **Cada importação registrada:** início, fim, quantidade, falhas e a versão do adaptador, com reprocessamento por período.
+- **Todo dado consolidado carrega** a fonte original, a data da última atualização e um indicador de qualidade (completo, parcial ou divergente entre fontes).
+- **Disponibilidade das fontes monitorada,** com alerta quando uma falha ou atrasa.
+- **Critérios do PNTP versionados por ciclo** em `rules/pntp/`.
+- **Monitor do PNCP:** uso exclusivamente interno, para prospecção. Fica fora da API pública e de qualquer produto vendido a terceiros (política de inteligência comercial proprietária do Plano Norte).
+  - **Versão mínima, depois do M1, com limite de uma semana:** consulta diária à API do PNCP, filtros por objeto, estado e valor, armazenamento dos resultados e resumo diário por e-mail.
+  - **Depois, só quando o uso pedir:** preços praticados, fornecedores vencedores, contratos perto do vencimento e análise do histórico.
+  - Vem depois do diagnóstico: o diagnóstico cria demanda, o monitor acha demanda já aberta. Pode economizar tempo de prospecção, mas não pode atrasar o produto.
+- **Escopo dos dados:** coleta nacional só para o diagnóstico simples; qualidade e normalização aprofundadas nos estados prioritários e nos municípios do funil.
+
+## 7. Site público: desempenho e acessibilidade
+
+**Metas no celular, Lighthouse:**
+
+- desempenho ≥ 95;
+- acessibilidade = 100;
+- boas práticas ≥ 95;
+- SEO = 100.
+
+**Orçamentos:**
+
+- até 100 KB de JavaScript comprimido na página inicial;
+- LCP abaixo de 1,8 s em 4G simulado;
+- CLS abaixo de 0,05.
+
+**Em campo** (medição dos visitantes reais no próprio servidor, percentil 75, por órgão):
+
+- LCP abaixo de 2,5 s;
+- INP abaixo de 200 ms;
+- CLS abaixo de 0,1.
+
+O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no relatório mensal.
+
+**Como chegar lá:**
+
+- React Server Components por padrão; JavaScript no cliente só em componentes interativos (busca, filtros, barra de acessibilidade);
+- `next/image` com AVIF/WebP, tamanhos responsivos e imagens servidas pela CDN;
+- fontes do sistema, ou uma fonte variável auto-hospedada;
+- ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`), com revalidação na publicação.
+
+**Acessibilidade:**
+
+- barra no topo com atalhos de teclado do eMAG (1 conteúdo, 2 menu, 3 busca, 4 rodapé), alto contraste, tamanho de fonte e link para a página de acessibilidade;
+- VLibras, o widget oficial gratuito;
+- HTML semântico, foco visível, links de pular conteúdo, contraste AA no tema de cada órgão (o painel recusa cores que não passam);
+- PDFs do Diário com tags e documentos anexados com aviso de formato e tamanho.
+
+**Ferramenta não comprova conformidade:** axe e Lighthouse pegam parte dos problemas. Antes de cada marco, há teste manual do roteiro só com teclado e com leitor de tela (NVDA no Windows, TalkBack no Android), registrado num checklist WCAG 2.2 AA e eMAG.
+
+**Estrutura fixa:** todo portal tem as mesmas rotas para os itens do PNTP (`/transparencia/...`, `/acesso-a-informacao/...`, `/diario-oficial`, `/legislacao`, `/servicos`, `/ouvidoria`, `/e-sic`). O avaliador aprende o caminho uma vez e acha em todos os nossos clientes.
+
+## 8. Segurança e LGPD
+
+- **Navegador:**
+  - cabeçalhos: CSP estrita com nonce, HSTS com preload, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`;
+  - CSRF por `SameSite` mais token de origem nas rotas administrativas.
+- **Entradas:**
+  - todas validadas com Zod na borda; o HTML do editor é gerado por nós a partir do JSON, nunca HTML livre;
+  - uploads: tipo verificado pelo conteúdo, tamanho máximo, antivírus (ClamAV) antes de ficar público, nomes reescritos.
+- **Credenciais e segredos:**
+  - senhas com Argon2id, MFA obrigatório para papéis sensíveis, bloqueio progressivo;
+  - segredos só em variáveis de ambiente validadas (AWS Secrets Manager em produção); o certificado A1 é cifrado por envelope.
+- **LGPD:**
+  - página do encarregado, política de privacidade por órgão, registro das operações de tratamento;
+  - nada de rastreadores de terceiros; métricas de acesso agregadas no próprio servidor;
+  - minimização: e-SIC e ouvidoria pedem só o necessário, e os dados do cidadão não aparecem em logs.
+- **Limite de requisições:** a API pública e as exportações têm limite por IP e por órgão na aplicação, além do WAF do Cloudflare, para que um raspador não derrube o portal de um cliente.
+- **Retenção de dados pessoais:** pedidos do e-SIC e manifestações da ouvidoria ficam guardados pelo prazo definido no termo de tratamento de dados com cada órgão (padrão proposto: 5 anos após o encerramento) e depois são anonimizados. O prazo final segue a tabela de temporalidade do órgão.
+- **Backups:**
+  - RDS com PITR de 35 dias e snapshot diário copiado para outra região brasileira, quando houver, ou para outra conta;
+  - metas de recuperação: perda máxima de 5 minutos de dados (RPO, pelo PITR) e serviço restaurado em até 4 horas (RTO);
+  - S3 com versionamento e Object Lock nos PDFs do Diário.
+- **Contrato:** o órgão é controlador e nós somos operador. Há minuta de termo de tratamento de dados no contrato.
+
+## 9. Infraestrutura e entrega
+
+- **Ambientes:** `local` (docker compose), `staging` e `production`, ambos em `sa-east-1`.
+- **Contêineres:** cada app tem `Dockerfile`, com imagem distroless ou slim. As imagens são publicadas no ECR pelo CI na `main`, com tag do commit.
+- **Execução:**
+  - ECS Fargate roda `api` (com o worker no mesmo processo no início), `site` e, a partir do Diário, `documentos`;
+  - o `admin` é estático em S3 com Cloudflare na frente.
+- **Banco:** RDS PostgreSQL 16, uma zona no início; Multi-AZ quando um contrato exigir disponibilidade maior ou a base de clientes justificar.
+- **Domínios dos clientes:** Cloudflare for SaaS (custom hostnames).
+  - O órgão cria um CNAME `www.<municipio>.<uf>.gov.br → clientes.<nosso-dominio>`.
+  - A verificação e o certificado são automáticos, e o painel mostra o passo a passo e o status.
+  - Os primeiros 100 domínios personalizados são gratuitos; acima disso há custo por domínio. Conferir o preço vigente antes de o contrato prometer HTTPS automático.
+- **Infraestrutura como código:** Terraform em `infra/terraform`, entrando com o primeiro órgão em produção (M2).
+- **Migrações:** SQL versionado, aplicado no deploy antes de subir a nova versão. Uma migração aplicada nunca é editada.
+
+**Custo de infraestrutura por fase** (estimativa, a conferir na calculadora da AWS):
+
+| Fase | O que roda | Custo por mês |
+| --- | --- | --- |
+| M1 | CLI do diagnóstico na máquina do fundador | quase zero |
+| M2, primeiro cliente | 1 tarefa ECS, RDS pequeno numa zona, S3, Cloudflare | cerca de R$ 300 a 600 |
+| Alguns clientes | 2 tarefas, RDS maior, Multi-AZ se o contrato pedir | cerca de R$ 800 a 1.200 |
+
+Nada de infraestrutura de produção antes do primeiro cliente.
+
+## 10. Observabilidade
+
+- Logs JSON com `requestId`, `orgId` e `userId`, nunca dados pessoais.
+- Traces com OpenTelemetry; erros no Sentry com o PII removido.
+- Métricas e alertas:
+  - latência p95 da API pública;
+  - fila do pg-boss parada;
+  - importação do Siafic atrasada;
+  - edição do Diário com falha no fechamento;
+  - certificado do órgão vencendo em 30 dias;
+  - prazo do e-SIC a 3 dias;
+  - quebra na cadeia da auditoria;
+  - Core Web Vitals de campo fora da meta em algum órgão.
+- Página pública de status com o uptime mensal, que entra na proposta comercial.
+
+## 11. Qualidade
+
+`pnpm check` roda em cada PR:
+
+- lint (ESLint e Prettier) e `tsc` em todos os pacotes;
+- regras de dependência (dependency-cruiser): fronteiras de módulo e camadas;
+- testes unitários (Vitest) e do Java (`mvn verify`).
+
+`pnpm test:integration` roda com Postgres real (Testcontainers ou o compose):
+
+- isolamento por RLS (§5.2);
+- fluxos de publicação, Diário e e-SIC.
+
+`pnpm test:e2e` roda com Playwright no site e no painel, sobre o seed de demonstração:
+
+- axe em todas as páginas do roteiro, com zero violações;
+- Lighthouse CI com os orçamentos do §7;
+- validação de PDF/A e de assinatura no fechamento do Diário.
+
+Antes de cada marco: teste manual de acessibilidade (§7).
+
+## 12. Marcos
+
+Cada marco termina com demonstração gravada e critério de aceitação verificável.
+
+**Antes do M1:** diagnóstico manual de 5 prefeituras e os primeiros e-mails, escritos à mão. Nenhum código antes disso.
+
+**Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
+
+**Regra de construção:** a partir do M2, cada marco é construído com pelo menos uma prefeitura interessada à frente; a ordem de M3 a M6 pode mudar conforme os primeiros clientes e TRs.
+
+**Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.
+
+| Marco | Entrega | Critério de aceitação |
+| --- | --- | --- |
+| **M1** Diagnóstico de venda | CLI ou job que recebe a URL do portal, percorre com Playwright, aplica as verificações automáticas de `rules/pntp/`, compara com municípios parecidos (dados do `sources`) e gera o relatório em PDF (pela impressão do próprio Playwright, sem o serviço Java) e em texto para o corpo do e-mail | Diagnóstico das 5 prefeituras feitas à mão reproduz os achados manuais; relatório gerado em menos de 10 minutos por prefeitura |
+| **M2** Base, site oficial e produção | Monorepo, órgãos, domínios, usuários e papéis, auditoria encadeada, páginas, notícias, menus, estrutura organizacional, Carta de Serviços, busca, barra de acessibilidade e VLibras, tema por órgão, central de ajuda; Terraform, staging e produção, domínio do cliente, backups testados, LGPD documentada | Isolamento entre órgãos comprovado por teste; Lighthouse ≥ 95/100/95/100, axe sem violações e teste manual de acessibilidade; publicar uma notícia revalida a home em menos de 5 s; restauração de backup testada; primeiro órgão real no ar com domínio próprio |
+| **M3** Transparência | Modelo canônico, leiaute padrão, primeiro adaptador de Siafic, consultas com filtros, exportações, API aberta | Carga de demonstração conciliada; todas as consultas com os filtros mínimos do PNTP e exportação em três formatos |
+| **M4** e-SIC e ouvidoria | Pedidos, prazos, recursos, notificações por e-mail, relatórios estatísticos | Prazos calculados certo em casos com feriado e prorrogação; relatório anual gerado |
+| **M5** Radar PNTP e operação | Regras 2026, três níveis de verificação, nota estimada, pendências com explicação de como resolver (sem prometer nota ou selo), robô de conferência, relatório em PDF; chamados com prazo de primeira resposta, relatório mensal automático, checklist de implantação, página de status | Portal de demonstração com nota ≥ 95% e 100% dos essenciais no Radar, confirmada pelo robô; chamado de teste com prazo calculado certo em horário útil |
+| **M6** Diário Oficial | Entrada do serviço de documentos em Java; matérias, edições, fechamento com PDF/A, veraPDF e PAdES, verificação pública, erratas, atos ligados à edição. Antecipado se o primeiro cliente precisar | Edição de demonstração aprovada no veraPDF e no validador do ITI; tentativa de alterar uma edição publicada falha no banco |
+
+## 13. Riscos técnicos conhecidos
+
+- **Diário (PDF/A + PAdES + ICP-Brasil):** é a parte mais arriscada, e o problema costuma ser de especificação, não de código.
+  - Antes de escrever o serviço, um teste de 3 dias: gerar um PDF/A de exemplo, validar no veraPDF, assinar em PAdES com um certificado A1 de teste e validar no validador do ITI.
+  - O validador do ITI é usado desde o primeiro dia do M6, não no fim: a cadeia ICP-Brasil precisa estar configurada como fonte confiável no EU DSS.
+  - Reservar 2 semanas para o ciclo gerar, validar e ajustar do PDF/A.
+- **A1 ou A3:** com A3 (token), quem assina é o computador do servidor, não o nosso servidor, e o fluxo muda. Confirmar com o primeiro cliente antes de desenhar a assinatura.
+- **Carimbo do tempo:** PAdES sem carimbo (B-B) atende muitos casos; se um TR exigir carimbo (B-T), a autoridade de carimbo do tempo é serviço pago. Orçar antes de prometer em contrato.
+- **Migração do primeiro cliente:** anos de atos em PDF podem levar semanas. Importação em lote: os PDFs mais uma planilha com número, data, tipo e ementa; o que não vier com metadados entra como "a revisar". Estimar por cliente antes de prometer prazo.
+- **Regras do PNTP:** `rules/pntp/` é editado por nós, em YAML validado por Zod, uma vez por ciclo. Um editor no painel só se a frequência de mudança justificar.
+
+## 14. Decisões em aberto
+
+- **A1 e A3:** confirmar com os primeiros clientes qual certificado o responsável usa.
+- **Carimbo do tempo:** qual ACT contratar, e quando.
+- **Primeiro fornecedor de Siafic** com adaptador: depende do primeiro cliente.
+- **Nuvem:** AWS ou Magalu Cloud, se algum edital exigir nuvem nacional.
+- **Nome definitivo** do produto e domínio.

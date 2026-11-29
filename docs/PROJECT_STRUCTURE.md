@@ -1,0 +1,113 @@
+# PROJECT_STRUCTURE.md — Portal Municipal
+
+> Status: v0.1 · 28/11/2026 · deriva do `ARCHITECTURE.md` v0.1
+> Diz onde cada coisa fica e quais dependências são permitidas.
+
+## 1. Árvore
+
+```
+portal/
+├─ apps/
+│  ├─ diag/                         M1: CLI do diagnóstico de venda (pnpm diag <url>), Playwright + rules/pntp
+│  ├─ site/                         Next.js: sites públicos de todos os órgãos
+│  │  ├─ src/middleware.ts          Host → órgão; reescreve para /[org]/...
+│  │  ├─ src/app/[org]/             rotas públicas (fixas para os itens do PNTP)
+│  │  │  ├─ page.tsx                home
+│  │  │  ├─ paginas/[...slug]/      páginas institucionais
+│  │  │  ├─ noticias/               lista e [slug]
+│  │  │  ├─ servicos/               Carta de Serviços
+│  │  │  ├─ legislacao/             atos (M2)
+│  │  │  ├─ diario-oficial/         edições e verificação (M2)
+│  │  │  ├─ transparencia/          consultas e exportações (M3)
+│  │  │  ├─ acesso-a-informacao/    itens da LAI, e-SIC (M4)
+│  │  │  ├─ ouvidoria/              (M4)
+│  │  │  ├─ busca/
+│  │  │  └─ acessibilidade/
+│  │  ├─ src/app/api/revalidate/    recebe tags do worker
+│  │  ├─ src/components/            layout, barra de acessibilidade, blocos de conteúdo
+│  │  └─ src/lib/api.ts             cliente da API pública (tipado por @portal/contracts)
+│  │
+│  ├─ admin/                        React + Vite: painel do servidor público
+│  │  └─ src/
+│  │     ├─ routes/                 TanStack Router (arquivo por rota)
+│  │     ├─ features/<modulo>/      telas por módulo da API
+│  │     └─ lib/api.ts              cliente da API administrativa
+│  │
+│  └─ api/                          NestJS: API pública, administrativa e worker
+│     ├─ src/
+│     │  ├─ main.ts                 sobe API e worker (separáveis depois)
+│     │  ├─ app.module.ts
+│     │  ├─ platform/               infraestrutura, sem regra de negócio
+│     │  │  ├─ config/              ambiente validado por Zod
+│     │  │  ├─ db/
+│     │  │  │  ├─ client.ts         pool; NÃO exportado para os módulos
+│     │  │  │  ├─ with-org.ts       withOrg(orgId, fn): única porta de acesso
+│     │  │  │  ├─ schema/           Drizzle, um arquivo por módulo
+│     │  │  │  └─ migrations/       SQL versionado (tabelas, RLS, papéis, funções)
+│     │  │  ├─ queue/               pg-boss
+│     │  │  ├─ storage/             S3
+│     │  │  ├─ mail/                adaptador de e-mail
+│     │  │  ├─ documents/           cliente HTTP do services/documentos
+│     │  │  └─ auth/                sessão, MFA, guardas, contexto (usuário, órgão, papel)
+│     │  └─ modules/
+│     │     ├─ orgs/  identity/  audit/  search/  site/   M2
+│     │     ├─ support/  (central de ajuda M2, chamados M5)
+│     │     ├─ transparency/ (importers/<fornecedor>/)    M3
+│     │     ├─ foi/  ombudsman/                           M4
+│     │     ├─ pntp/                                      M5
+│     │     ├─ acts/  gazette/                            M6 (ou antes, se o cliente precisar)
+│     │     └─ sources/  (adaptadores: pntp, pncp, siconfi)
+│     └─ test/
+│        ├─ integration/            Postgres real
+│        └─ isolation/              RLS por tabela
+│
+├─ services/
+│  └─ documentos/                   Spring Boot (Java 21, Maven), entra com o Diário (M6)
+│     └─ src/main/java/br/portal/documentos/
+│        ├─ render/                 HTML → PDF/A (OpenHTMLtoPDF + PDFBox)
+│        ├─ validate/               veraPDF
+│        ├─ sign/                   PAdES (EU DSS)
+│        └─ verify/                 verificação de assinatura
+│
+├─ packages/
+│  ├─ contracts/                    Zod: esquemas e tipos da API (fonte única)
+│  └─ ui/                           componentes React acessíveis + preset Tailwind
+│
+├─ rules/                           dados versionados
+│  ├─ pntp/2026.yaml                critérios do ciclo, validados por Zod
+│  ├─ pntp/resultados/2026.csv      resultado oficial de todos os órgãos (dados abertos do Radar)
+│  ├─ deadlines/                    prazos LAI e Lei 13.460
+│  └─ holidays/                     feriados nacionais (municipais por órgão no banco)
+│
+├─ infra/
+│  ├─ compose.yml                   Postgres, MinIO, Mailpit
+│  ├─ db/init.sql                   papéis portal_owner e portal_app
+│  └─ terraform/                    (M2)
+│
+├─ docs/  ARCHITECTURE.md  PROJECT_STRUCTURE.md  EXECUTION_PLAN.md  adr/  specs/  milestones/
+├─ .claude/                         skills e revisores do Claude Code
+└─ .github/workflows/ci.yml
+```
+
+## 2. Regras de dependência
+
+| De | Pode importar | Não pode importar |
+| --- | --- | --- |
+| `apps/site` | `@portal/contracts`, `@portal/ui` | `apps/api`, banco, segredos |
+| `apps/admin` | `@portal/contracts`, `@portal/ui` | `apps/api`, banco |
+| `apps/api/modules/X` | `platform/*` (exceto `db/client.ts`), o `index.ts` de outro módulo, `@portal/contracts` | arquivos internos de outro módulo, `@portal/ui` |
+| `apps/api/platform` | `@portal/contracts` | `modules/*` |
+| `packages/contracts` | `zod` | qualquer outro pacote do repositório |
+| `packages/ui` | React, Radix, Tailwind | `@portal/contracts`, apps |
+| `services/documentos` | nada do repositório TS; contrato HTTP descrito em `docs/api/documentos.md` | |
+
+As regras são verificadas por `dependency-cruiser` em `pnpm check`.
+
+## 3. Convenções
+
+- **Idioma:** código e identificadores em inglês; interface, rotas públicas e documentação em português.
+- **Arquivos:** `kebab-case.ts`. Componentes React em `kebab-case.tsx` com export nomeado.
+- **Testes:** `*.spec.ts` ao lado do código; integração em `apps/api/test/`.
+- **Datas:** `timestamptz` no banco, ISO 8601 na API, fuso do órgão (`America/Sao_Paulo` por padrão) na exibição.
+- **Erros:** exceções de domínio tipadas, traduzidas para HTTP num filtro global com corpo `{ code, message }`.
+- **Ids:** UUID v7 gerado no banco.

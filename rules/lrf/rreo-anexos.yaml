@@ -1,0 +1,18 @@
+# Anexos do RREO por período — municípios.
+# STATUS: rascunho a validar contra o Manual de Demonstrativos Fiscais (MDF) da STN vigente.
+# "condicional" = só quando se aplica (ex.: RPPS próprio, PPP contratada).
+versao: rascunho-2026-11-29
+fonte_pendente: "Manual de Demonstrativos Fiscais (STN), edição vigente"
+bimestres_1_a_5:
+  obrigatorios: [1, 2, 3, 6, 7, 8, 12, 14]
+  condicionais:
+    4: "RPPS próprio"
+    13: "Parcerias público-privadas"
+bimestre_6:
+  obrigatorios: [1, 2, 3, 6, 7, 8, 9, 11, 12, 14]
+  condicionais:
+    4: "RPPS próprio"
+    10: "RPPS próprio (projeção atuarial)"
+    13: "Parcerias público-privadas"
+observado_em_campo:
+  piata_1bim_2026: [1, 2, 3, 4, 6, 7, 8, 12, 13, 14]   # relatório do sistema contábil (Betha), 32 páginas
