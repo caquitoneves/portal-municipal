@@ -1,0 +1,116 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-29T19:58:54.480Z",
+    "trecho": "HTTPS, HTTP 200 em 1381ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-29T19:58:54.480Z",
+    "trecho": "Mais de um fornecedor observado: Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/); SGOuve (ouvidoria) (sinal \"sgouve.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php)"
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "parcial",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-29T20:03:33.062Z",
+    "trecho": "1 destino(s) com atalho(s) quebrado(s) (HTTP 404): \"Patrimônio Municipal\" (origem https://www.soutosoares.ba.gov.br/, destino http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Patrimônio Municipal",
+        "origem": "https://www.soutosoares.ba.gov.br/",
+        "destino": "http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares",
+    "coletadoEm": "2026-11-29T20:00:00.610Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares",
+    "coletadoEm": "2026-11-29T20:00:00.610Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo",
+    "coletadoEm": "2026-11-29T19:59:43.277Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf",
+    "coletadoEm": "2026-11-29T19:59:39.098Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "atende",
+    "url": "https://www.gov.br/acessoainformacao/pt-br",
+    "coletadoEm": "2026-11-29T20:00:07.159Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "http://www.sgouve.com.br/",
+    "coletadoEm": "2026-11-29T20:00:07.165Z",
+    "trecho": "falha de coleta em https://www.soutosoares.ba.gov.br/: sem resposta na coleta",
+    "atalhos": [
+      {
+        "categoria": "ouvidoria",
+        "rotulo": "Acessar a Ouvidoria",
+        "origem": "https://www.soutosoares.ba.gov.br/",
+        "destino": "http://www.sgouve.com.br/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-29T19:58:54.480Z",
+    "trecho": "Nenhum dos 1 candidato(s) pôde ser confirmado."
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-29T19:58:54.480Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ldo",
+    "coletadoEm": "2026-11-29T20:00:13.679Z",
+    "trecho": "A listagem de LDO não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=loa",
+    "coletadoEm": "2026-11-29T20:00:17.785Z",
+    "trecho": "A listagem de LOA não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ppa",
+    "coletadoEm": "2026-11-29T20:00:22.002Z",
+    "trecho": "A listagem de PPA não terminou de carregar a tempo. Tente novamente."
+  }
+]

@@ -47,7 +47,7 @@ describe("gerarDiagnostico (dados reais)", () => {
     expect(diagnostico.urlPortal).toBe("https://www.piata.ba.gov.br");
     expect(diagnostico.comparaveis.disponivel).toBe(true);
     expect(diagnostico.relatorioMarkdown).toContain("# Diagnóstico — Piatã/BA");
-    expect(diagnostico.outDir.replace(/\\/g, "/")).toMatch(/out\/2924306-\d{4}-\d{2}-\d{2}$/);
+    expect(diagnostico.outDir.replace(/\\/g, "/")).toMatch(/out\/piata-2924306-\d{4}-\d{2}-\d{2}$/);
   });
 
   it("usa a URL explicita quando ela e passada, em vez da do CSV", () => {

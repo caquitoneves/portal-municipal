@@ -4,7 +4,9 @@ import {
   contemExercicioVigente,
   extrairAnosMencionados,
   extrairIntervalos,
+  paginaConfirmaCategoria,
   pareceErroSuave,
+  removerCitacoesDeLei,
 } from "./exercicio-vigente.ts";
 
 const PADROES_LDO = [/\bldo\b/i, /lei\s+de\s+diretrizes\s+or[cç]ament[aá]rias/i];
@@ -17,6 +19,24 @@ describe("extrairAnosMencionados", () => {
 
   it("retorna lista vazia quando nao ha ano no texto", () => {
     expect(extrairAnosMencionados("nenhum documento disponivel")).toEqual([]);
+  });
+});
+
+describe("removerCitacoesDeLei", () => {
+  it(
+    "remove 'Lei NNN/AAAA' antes da extracao de ano (achado real: " +
+      "'LDO - 2022 Lei 598/2021' tem dois anos, so 2022 e o exercicio)",
+    () => {
+      expect(extrairAnosMencionados(removerCitacoesDeLei("LDO - 2022 Lei 598/2021"))).toEqual([
+        2022,
+      ]);
+    },
+  );
+
+  it("remove tambem a grafia 'Lei nº NNN/AAAA'", () => {
+    expect(extrairAnosMencionados(removerCitacoesDeLei("LDO - 2026 Lei nº 670/2025"))).toEqual([
+      2026,
+    ]);
   });
 });
 
@@ -78,6 +98,17 @@ describe("contemExercicioVigente", () => {
     expect(contemExercicioVigente("ppa", "PPA 2026", PADROES_PPA, 2026)).toBe(false);
   });
 
+  it(
+    "teste de regressao (achado real: 'LDO - 2022 Lei 598/2021') -- o ano da citacao da " +
+      "lei nao conta como o exercicio vigente",
+    () => {
+      const html = "<table><tr><td>LDO - 2022 Lei 598/2021</td></tr></table>";
+
+      expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2021)).toBe(false);
+      expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2022)).toBe(true);
+    },
+  );
+
   it("sem estrutura de tabela, trata a pagina inteira como uma linha so", () => {
     expect(
       contemExercicioVigente("ldo", "Lei de Diretrizes Orçamentárias 2026", PADROES_LDO, 2026),
@@ -96,6 +127,31 @@ describe("anosNasLinhasDoInstrumento", () => {
     `;
 
     expect(anosNasLinhasDoInstrumento(html, PADROES_LDO)).toEqual([2024, 2027]);
+  });
+
+  it("nao lista o ano da citacao da lei junto com o exercicio", () => {
+    const html = "<table><tr><td>LDO - 2022 Lei 598/2021</td></tr></table>";
+    expect(anosNasLinhasDoInstrumento(html, PADROES_LDO)).toEqual([2022]);
+  });
+});
+
+describe("paginaConfirmaCategoria", () => {
+  it("confirma pelo titulo da pagina", () => {
+    expect(
+      paginaConfirmaCategoria("<title>Receitas | Portal da Transparência</title>", [/receita/i]),
+    ).toBe(true);
+  });
+
+  it("sem titulo descritivo, confirma pelo conteudo da pagina (fallback para fornecedores como Fator Sistemas)", () => {
+    expect(
+      paginaConfirmaCategoria("<table><tr><td>Receita Prevista</td></tr></table>", [/receita/i]),
+    ).toBe(true);
+  });
+
+  it("nao confirma uma pagina generica, sem titulo nem conteudo pertinente", () => {
+    expect(paginaConfirmaCategoria("<title>Início</title><p>Bem-vindo</p>", [/receita/i])).toBe(
+      false,
+    );
   });
 });
 

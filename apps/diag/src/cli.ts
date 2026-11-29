@@ -73,6 +73,15 @@ function dataColetaAtual(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }
 
+function slugMunicipio(nome: string): string {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 /** Le os `rules/territorios/<uf>.json`; se ainda nao existir para a UF, comparaveis ficam indisponiveis. */
 function carregarTerritoriosDaUf(uf: string) {
   try {
@@ -109,7 +118,11 @@ export function gerarDiagnostico(args: Pick<CliArgs, "ibge" | "url">): Diagnosti
 
   const dataColeta = dataColetaAtual();
   const relatorioMarkdown = montarRelatorio(resultado, comparaveis, dataColeta);
-  const outDir = join(REPO_ROOT, "out", `${args.ibge}-${dataColeta}`);
+  const outDir = join(
+    REPO_ROOT,
+    "out",
+    `${slugMunicipio(resultado.municipio)}-${args.ibge}-${dataColeta}`,
+  );
 
   return { resultado, comparaveis, urlPortal, relatorioMarkdown, outDir };
 }

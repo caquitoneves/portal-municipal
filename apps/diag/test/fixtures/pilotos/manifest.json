@@ -1,0 +1,15 @@
+{
+  "fonte": ".cache/paginas em 2026-11-29",
+  "capturas": {
+    "Aiquara": ["homepage", "ldo", "loa", "ppa"],
+    "Ibitiara": ["home", "mapa-do-site", "404"],
+    "Jitaúna": ["loa", "ppa"],
+    "Piatã": [],
+    "Souto Soares": ["home", "gestaofiscal-ldo", "gestaofiscal-ppa"]
+  },
+  "lacunas": {
+    "Piatã": "Nenhuma página HTML deste município foi encontrada no .cache.",
+    "Jitaúna": "O .cache contém apenas as páginas de LOA e PPA; a homepage não foi encontrada."
+  },
+  "observacao": "As capturas são respostas reais encontradas no cache local. Os municípios sem página disponível não foram preenchidos com conteúdo inventado."
+}

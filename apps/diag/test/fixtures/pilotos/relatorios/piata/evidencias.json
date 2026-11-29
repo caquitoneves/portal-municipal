@@ -1,0 +1,114 @@
+[
+  {
+    "item": "site",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "o portal não respondeu; disponibilidade não confirmada"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A plataforma não pôde ser identificada. A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "O menu não pôde ser examinado. A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:ldo",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:loa",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:ppa",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.piata.ba.gov.br",
+    "coletadoEm": "2026-11-29T20:58:41.150Z",
+    "trecho": "A homepage não respondeu; as categorias não foram verificadas."
+  }
+]

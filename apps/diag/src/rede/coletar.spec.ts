@@ -87,7 +87,7 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
           <script>
             setTimeout(() => {
               document.getElementById("corpo").innerHTML = "<tr><td>LDO - 2026</td></tr>";
-            }, 700);
+            }, 1800);
           </script>
         </body></html>`,
       );
@@ -96,6 +96,7 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
 
       expect(pagina.html).toContain("LDO - 2026");
       expect(pagina.html).not.toContain("Nenhum dado cadastrado");
+      expect(pagina.conteudoEstavel).toBe(true);
     },
   );
 

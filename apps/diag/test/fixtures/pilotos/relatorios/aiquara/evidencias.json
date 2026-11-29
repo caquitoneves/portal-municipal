@@ -1,0 +1,93 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/homepage",
+    "coletadoEm": "2026-11-29T20:03:17.441Z",
+    "trecho": "HTTPS, HTTP 200 em 2432ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/homepage",
+    "coletadoEm": "2026-11-29T20:03:17.441Z",
+    "trecho": "Mais de um fornecedor observado: SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/homepage); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://transparencia.aiquara.ba.gov.br/homepage); SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/transparencia-operacional)"
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/homepage",
+    "coletadoEm": "2026-11-29T20:04:20.877Z",
+    "trecho": "11 link(s) verificado(s), nenhum com erro."
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_aiquara",
+    "coletadoEm": "2026-11-29T20:04:19.697Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/dados/despesa.php?id=pm_aiquara",
+    "coletadoEm": "2026-11-29T20:04:36.985Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/rreo",
+    "coletadoEm": "2026-11-29T20:05:31.632Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/rgf",
+    "coletadoEm": "2026-11-29T20:05:22.841Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/lei-acesso-informacao",
+    "coletadoEm": "2026-11-29T20:04:47.391Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/ouvidoria",
+    "coletadoEm": "2026-11-29T20:03:56.450Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "atende",
+    "url": "https://transparencia.aiquara.ba.gov.br/responsavel-lgpd",
+    "coletadoEm": "2026-11-29T20:05:40.196Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://transparencia.aiquara.ba.gov.br/ldo",
+    "coletadoEm": "2026-11-29T20:05:48.912Z",
+    "trecho": "A listagem de LDO não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://transparencia.aiquara.ba.gov.br/loa",
+    "coletadoEm": "2026-11-29T20:05:57.990Z",
+    "trecho": "A listagem de LOA não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://transparencia.aiquara.ba.gov.br/ppa",
+    "coletadoEm": "2026-11-29T20:06:07.374Z",
+    "trecho": "A listagem de PPA não terminou de carregar a tempo. Tente novamente."
+  }
+]

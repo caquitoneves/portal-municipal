@@ -19,7 +19,7 @@ Com `--ibge` sozinho, a URL do portal vem da coluna `site` do CSV oficial, norma
 
 Flag `--sem-cache`: força uma nova coleta, ignorando o cache em `.cache/` (chaveado por URL, com a data da coleta).
 
-Saída em `out/<ibge>-<aaaa-mm-dd>/`:
+Saída em `out/<cidade>-<ibge>-<aaaa-mm-dd>/`, com o nome da cidade normalizado em minúsculas e sem acentos (ex.: `piata-2924306-2026-11-29`):
 
 - `relatorio.md` — para leitura e para colar no corpo do e-mail;
 - `relatorio.pdf` — gerado pela impressão do próprio Playwright (sem serviço Java);

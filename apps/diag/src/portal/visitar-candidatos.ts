@@ -4,31 +4,63 @@ import { pareceErroSuave } from "./exercicio-vigente.ts";
 
 export interface MotivoQuebra {
   quebrado: boolean;
+  /**
+   * So true para um erro de navegacao CONFIRMADO (HTTP 404, real ou suave).
+   * Timeout, sem resposta, 403, 500, 502 etc. ficam com `confirmado: false`
+   * -- sao incertos, nao uma prova de que o atalho esta quebrado (achado
+   * real: o Radar da Atricon devolveu 403 na nossa coleta, mas uma
+   * conferencia externa mostrou que o link redireciona normalmente; um 502
+   * pode ser uma instabilidade passageira do servidor, nao do atalho).
+   */
+  confirmado: boolean;
   motivo?: string;
 }
 
 /**
- * Um candidato "quebrado" cobre tanto erro de navegacao confirmado (HTTP
- * 4xx/5xx, sem resposta) quanto 404 suave (HTTP 200 que uma SPA renderiza
- * como pagina de erro). Os dois contam como falha de navegacao -- nao como
- * "pagina da categoria confirmada ausente".
+ * Classifica um status HTTP (sem olhar o HTML -- usado tambem pela checagem
+ * leve de `verificarStatusLinks`, que nao tem o conteudo da pagina). So
+ * HTTP 404 e um erro de navegacao confirmado; qualquer outro codigo de erro
+ * ou a falta de resposta e registrado com o codigo observado, mas fica
+ * "nao confirmado" -- a disponibilidade da categoria continua em aberto.
+ */
+export function classificarStatusHttp(statusHttp: number | null): MotivoQuebra {
+  if (statusHttp === null) {
+    return { quebrado: true, confirmado: false, motivo: "sem resposta na coleta" };
+  }
+  if (statusHttp === 404) {
+    return { quebrado: true, confirmado: true, motivo: "retornou HTTP 404" };
+  }
+  if (statusHttp >= 400) {
+    return { quebrado: true, confirmado: false, motivo: `retornou HTTP ${statusHttp}` };
+  }
+  return { quebrado: false, confirmado: false };
+}
+
+/**
+ * Um candidato "quebrado" cobre erro de navegacao confirmado (HTTP 404,
+ * real ou suave) e tambem resultados incertos (timeout, 403, 500, 502...),
+ * mas so o primeiro conta como prova de atalho quebrado -- ver
+ * `classificarStatusHttp`.
  */
 export function candidatoEstaQuebrado(pagina: PaginaColetada): MotivoQuebra {
-  if (pagina.statusHttp === null) {
-    return { quebrado: true, motivo: "a pagina nao respondeu" };
-  }
-  if (pagina.statusHttp >= 400) {
-    return { quebrado: true, motivo: `retornou HTTP ${pagina.statusHttp}` };
+  const classificacao = classificarStatusHttp(pagina.statusHttp);
+  if (classificacao.quebrado) {
+    return classificacao;
   }
   if (pareceErroSuave(pagina.url, pagina.html)) {
-    return { quebrado: true, motivo: `leva a um erro 404 (rota ${pagina.url})` };
+    return {
+      quebrado: true,
+      confirmado: true,
+      motivo: `leva a uma página de erro 404 (rota ${pagina.url})`,
+    };
   }
-  return { quebrado: false };
+  return { quebrado: false, confirmado: false };
 }
 
 export interface CandidatoVisitado {
   candidato: CandidatoPaginaChave;
   pagina: PaginaColetada;
+  confirmado: boolean;
   motivo?: string;
 }
 
@@ -39,6 +71,7 @@ function paginaMinimaQuebrada(candidato: CandidatoPaginaChave, coletadoEm: strin
     statusHttp: null,
     tempoRespostaMs: 0,
     html: "",
+    conteudoEstavel: true,
     dominiosRequisicoes: [],
     coletadoEm,
   };
@@ -76,24 +109,18 @@ export async function filtrarCandidatosViaveis(
 
   for (const candidato of candidatos) {
     const status = statusPorUrl.get(candidato.url);
+    const statusHttp = status?.tipo === "respondeu" ? status.statusHttp : null;
+    const classificacao = classificarStatusHttp(statusHttp);
 
-    if (status?.tipo === "falha_coleta") {
-      quebrados.push({
-        candidato,
-        pagina: paginaMinimaQuebrada(candidato, status.coletadoEm),
-        motivo: "a pagina nao respondeu",
-      });
-      continue;
-    }
-
-    if (status?.tipo === "respondeu" && status.statusHttp >= 400) {
+    if (classificacao.quebrado) {
       quebrados.push({
         candidato,
         pagina: {
-          ...paginaMinimaQuebrada(candidato, status.coletadoEm),
-          statusHttp: status.statusHttp,
+          ...paginaMinimaQuebrada(candidato, status?.coletadoEm ?? new Date().toISOString()),
+          statusHttp,
         },
-        motivo: `retornou HTTP ${status.statusHttp}`,
+        confirmado: classificacao.confirmado,
+        motivo: classificacao.motivo,
       });
       continue;
     }
@@ -111,29 +138,35 @@ export interface ResultadoVisitaCandidatos {
 
 /**
  * Visita os candidatos de uma categoria em ordem de prioridade e para no
- * primeiro que responde sem erro (nem 404 suave). Candidatos quebrados
- * antes dele ficam registrados -- um 404 num link continua sendo achado
- * de navegacao mesmo quando outro candidato leva a pagina certa. Reaproveita
- * o cache por URL do coletor (mesma URL visitada em mais de uma categoria
- * na mesma execucao nao gera uma segunda requisicao de rede).
+ * primeiro que responde sem erro confirmado nem 404 suave E (quando
+ * `confirmaConteudo` e passado) cujo conteudo de fato confirma a categoria
+ * -- uma pagina generica (que abriu bem, mas nao fala da categoria) nao
+ * conta como valida, e o proximo candidato e tentado. Candidatos quebrados
+ * antes dele ficam registrados -- um erro num link continua sendo achado
+ * de navegacao mesmo quando outro candidato leva a pagina certa.
  */
 export async function visitarCandidatos(
   coletor: Coletor,
   candidatos: CandidatoPaginaChave[],
   opcoes: { semCache: boolean },
+  confirmaConteudo?: (pagina: PaginaColetada) => boolean,
 ): Promise<ResultadoVisitaCandidatos> {
   const { viaveis, quebrados } = await filtrarCandidatosViaveis(coletor, candidatos, opcoes);
 
   for (const candidato of viaveis) {
     const pagina = await coletor.visitarPagina(candidato.url, opcoes);
-    const { quebrado, motivo } = candidatoEstaQuebrado(pagina);
+    const { quebrado, confirmado, motivo } = candidatoEstaQuebrado(pagina);
 
     if (quebrado) {
-      quebrados.push({ candidato, pagina, motivo });
+      quebrados.push({ candidato, pagina, confirmado, motivo });
       continue;
     }
 
-    return { valido: { candidato, pagina }, quebrados };
+    if (confirmaConteudo && !confirmaConteudo(pagina)) {
+      continue;
+    }
+
+    return { valido: { candidato, pagina, confirmado: true }, quebrados };
   }
 
   return { valido: null, quebrados };

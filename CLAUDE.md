@@ -42,6 +42,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 
 - TypeScript `strict`, ESM, Node 24. Gerenciador: **pnpm** (monorepo com workspaces).
 - Nomes de código em inglês; textos para o usuário (relatórios, mensagens da CLI) em português do Brasil.
+- Textos em português devem preservar acentos e usar vírgula decimal em percentuais (por exemplo, `75,95%`).
 - Validação com Zod em toda entrada externa (CSV, HTML, PDF extraído, argumentos da CLI).
 - Testes com Vitest, ao lado do código (`*.spec.ts`). Fixtures reais em `apps/diag/test/fixtures/` (HTML e PDFs salvos dos portais).
 - Lint e formatação: ESLint + Prettier.

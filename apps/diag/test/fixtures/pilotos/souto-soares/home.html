@@ -1,0 +1,535 @@
+<!DOCTYPE html><html lang="pt"><head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+    body {
+        background-color: #F2F2F2;
+        ;
+    }
+    </style>
+
+    <!--BANCO DE DADOS-->
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Portal de Transparência de Souto Soares">
+    <meta property="og:description" content="O portal com todas as informações de interesse público do município.">
+    <meta property="og:image" content="https://www.soutosoares.ba.gov.br/images/981bd8560a5a278d4e4ee9cfd9a265ac.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/jpg">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:url" content="www.soutosoares.ba.gov.br/">
+    <meta property="og:site_name" content="Diario de Souto Soares">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <meta name="theme-color" content="#578FD9">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#578FD9">
+    <title>Diario de Souto Soares</title>
+    <link class="" rel="icon" href="images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" sizes="any">
+    </head><body><input type="hidden" name="pageid" id="pageid" value="index">
+
+    <style>
+    .normal-button,
+        .normal-button:hover,
+        .wellcome-text,
+        .dropdown button,
+        .title-text,
+        .menu-bar,
+        .footer,
+        input[type="submit"] {
+            background-color: #578FD9;
+        }
+
+        .main-container button.btn-primary {
+            background-color: #578FD9;
+            border-color: #578FD9;
+        }
+
+        .main-container button.btn-primary:focus,
+        .main-container button.btn-primary.focus {
+            box-shadow: 0 0 0 0.2rem #578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active,
+        .btn-primary:not(:disabled):not(.disabled):active,
+        .show>.btn-primary.dropdown-toggle {
+            background-color:#578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active:focus,
+        .btn-primary:not(:disabled):not(.disabled):active:focus,
+        .show>.btn-primary.dropdown-toggle:focus {
+            box-shadow:0 0 0 .2rem #578FD9;
+        }    </style>
+
+
+<header style="background-image: url(http://www.diariomunicipio.com.br/images/header_bar_blue.png);">
+
+    <div class="header-itens">
+
+        <div class="header-img">
+
+            <img src="https://www.soutosoares.ba.gov.br//images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" class="header-logo" alt="7ee9347d161e0f8a8fc9377662eb6cf8.jpg">
+
+            <h1>Prefeitura Municipal de <br>
+                <b>Souto Soares</b>
+            </h1>
+
+        </div>
+
+        <div class="header-rigth-items-column">
+
+            <div class="header-right-itens">
+
+                <div class="quicksearch">
+
+                    <input type="text" name="quicksearch-input" id="quicksearch-input" class="quicksearch-input" placeholder="Pesquisar" oninput="resetPesquisaAll(this)">
+
+                    <img src="http://www.diariomunicipio.com.br/images/quicksearch.png" class="quicksearch-icon" alt="quicksearch" onclick="pesquisaAll()">
+
+                </div>
+
+                <button class="normal-button" onclick="window.open('http://www.ipmbrasil.org.br/SEP/Home')">Acessar o
+                    SEP</button>
+
+            </div>
+
+            <div class="header-right-itens" id="acessibilidade">
+
+                <button class="menubar-button" id="altocontraste" onclick="altoContraste(this)">Alto Contraste</button>
+
+                <button class="menubar-button" id="aumenta" onclick="tamanhoFonte(this)">Aumentar Letra (+)</button>
+
+                <button class="menubar-button" id="diminui" onclick="tamanhoFonte(this)">Diminuir Letra (-)</button>
+
+                <button class="menubar-button" onclick="document.location.reload(true)">Letra Normal</button>
+
+                <button class="menubar-button" onclick="window.open('https://www.soutosoares.ba.gov.br/JSON', '_blank')">Json</button>
+
+            </div>
+
+        </div>
+
+    </div></header>
+
+
+    <div class="body">
+        <div class="wellcome-text">
+            Bem-vindo ao portal
+            do Prefeitura Municipal de Souto Soares.<br>
+            Aqui você encontra o conjunto de informações funcionais e administrativas de interesse da sociedade.
+        </div>
+        <div class="banner" style="background: url(images/981bd8560a5a278d4e4ee9cfd9a265ac.jpg) no-repeat center center; background-size: cover;">
+        </div>
+        <div class="menu-bar">
+            <button type="button" class="menubar-button" data-url="index" onclick="window.location.href=this.getAttribute('data-url');">Home</button><button type="button" class="menubar-button" data-url="cidade" onclick="window.location.href=this.getAttribute('data-url');">A Cidade</button><button type="button" class="menubar-button" data-url="http://www.ipmbrasil.org.br/diariooficial/SIC/ba/pmsoutosoares/home" onclick="window.open(this.getAttribute('data-url'), '_blank');">SIC</button><button type="button" class="menubar-button" data-url="noticias" onclick="window.location.href=this.getAttribute('data-url');">Notícias</button><button type="button" class="menubar-button" data-url="organizacional" onclick="window.location.href=this.getAttribute('data-url');">Estrutura Organizacional</button><button type="button" class="menubar-button" data-url="contato" onclick="window.location.href=this.getAttribute('data-url');">Fale Conosco</button><button type="button" class="menubar-button" data-url="perguntas" onclick="window.location.href=this.getAttribute('data-url');">Perguntas Frequentes</button><button type="button" class="menubar-button" data-url="paineladm" onclick="window.location.href=this.getAttribute('data-url');">Painel Administrativo</button>        </div>
+        <div class="main-container-first">
+            <!--DROPDOWN-->
+            <div class="dropdown-div">
+                <div class="dropdown-column">
+                    <div class="dropdown-row">
+                        <div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/saude_icon.png" alt="saude_icon.png"><br><div>Fundo de Saúde<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/artigo?codArtigo=6814" target="_blank">Central de Regulação e Marcação</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/artigo?codArtigo=6821" target="_blank">Centro de Apoio Psicossocial - CAPS</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=9B36273A68B33CAA499BF1CC784379FB&amp;type=edicao" target="_blank">Comitê de Coordenação do Microplanejamento para as Atividades de Vacinação de Alta Qualidade (AVAQ</a> <a class="dropdown-item" href="transparencia/conselhosaude.php" target="">Conselho Municipal de Saúde</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php" target="">CONSELHO MUNICIPAL DE SÁUDE - CMS</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/artigo?codArtigo=6815" target="_blank">Coordenação da Atenção Básica - AB</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/artigo?codArtigo=6817" target="_blank">Coordenação da Vigilância Epidemiológica</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6818" target="_blank">Coordenação da Vigilância Saúde do Trabalhador</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6819" target="_blank">Coordenação de Vigilância Sanitária</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/noticia/143" target="">Estoque de Medicamentos</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6822" target="_blank">Hospital Municipal Jonival Lucas - HMJL</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6816" target="_blank">NASF-AB</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6813" target="_blank">Secretaria Municipal de Saúde - SMS</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/educacao_icon.png" alt="educacao_icon.png"><br><div>Fundo de Educação<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="transparencia/conselhoeducacao.php" target="">Conselho Municipal de Educação</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=A0F7BA5AD422DD58F198C6E7F30B9FC2&amp;type=edicao" target="_blank">Conselho Municipal de Segurança Alimentar e Nutricional do Município de Souto Soares- COMSEA</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/conselhoeducacao.php" target="">CONSELHOS MUNICIPAIS - FUNDO DE EDUCAÇÃO</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/artigo?codArtigo=6852" target="">Programa - Formação Continuada</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6847" target="_blank">Programa - Projeto ICEP</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6840" target="_blank">Programa Brasil na Escola</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6841" target="_blank">Programa Educação Conectada</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6844" target="_blank">Programa Educação e Família</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6846" target="_blank">Programa Formação Continuada</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6842" target="_blank">Programa Formação em Novas Tecnologias</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6839" target="_blank">Programa Formação pela Escola</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6859" target="_blank">PROGRAMA IFA (INSTITUTO FAZER E ACONTECER)</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6855" target="_blank">PROGRAMA NACIONAL DE ALIMENTAÇÃO ESCOLAR (PNAE)</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6857" target="_blank">PROGRAMA NACIONAL DO LIVRO</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6848" target="_blank">Programa PDDE Campo</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6856" target="_blank">PROGRAMA PNATE</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6858" target="_blank">PROGRAMA SELO UNICEF</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6843" target="_blank">Programa SIMEC PAR</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6838" target="_blank">PROGRAMA TEMPO DE APRENDER</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6853" target="_blank">Progrma - Censo Escolar</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6845" target="_blank">Projeto Institut. São João Literário</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6837" target="_blank">Secretaria de Educação</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/social_icon.png" alt="social_icon.png"><br><div>Fundo de Ação Social<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6803" target="_blank">Cadastro Único</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6805" target="_blank">Centro de Ref. Espec. da Assist. Social – CREAS</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6804" target="_blank">Centro de Referência da Assistência Social - CRAS</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6809" target="_blank">Conselho Mun. da Criança e do Adoles. - CMDCA</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6810" target="_blank">Conselho Municipal da Pessoa Idosa- CMPI</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6808" target="_blank">Conselho Municipal De Assistência Social - CMAS</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=CBBE2E03DC94040E191C41A4311BC0B8&amp;type=edicao" target="_blank">Conselho Municipal dos Direitos da Mulher de Souto Soares - CMDDM</a> <a class="dropdown-item" href="transparencia/conselhosocial.php" target="">Conselho Municipal Social</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/DIARIOOFICIAL/ba/pmsoutosoares/artigo?codArtigo=6807" target="_blank">Conselho Tutelar de Souto Soares Bahia</a> <a class="dropdown-item" href="https://www.diariomunicipio.com.br/pmbasoutosoares/transparencia/conselhosocial.php" target="">CONSELHOS MUNICIPAIS - AÇÃO SOCIAL</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/artigo?codArtigo=6802" target="">Secretaria Municipal de Ação Social - SMAS</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/artigo?codArtigo=6806" target="">Vigilância Socioassistencial</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/diario_icon.png" alt="diario_icon.png"><br><div>Diário Oficial<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/diario" target="_blank">Acessar o Diário</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/gestao_icon.png" alt="gestao_icon.png"><br><div>Gestão Fiscal<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="transparencia/gestaofiscal.php?id=ldo" target="">Lei de Diretriz Orçamentária (LDO)</a> <a class="dropdown-item" href="transparencia/gestaofiscal.php?id=loa" target="">Lei Orçamentária Anual (LOA)</a> <a class="dropdown-item" href="transparencia/gestaofiscal.php?id=ppa" target="">Plano Plurianual (PPA)</a> <a class="dropdown-item" href="transparencia/gestaofiscal.php?id=rgf" target="">Relatório de Gestão Fiscal (RGF)</a> <a class="dropdown-item" href="transparencia/gestaofiscal.php?id=rreo" target="">Relatório Resumido de Execução Orçamentária (RREO)</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/sic_icon.png" alt="sic_icon.png"><br><div>Receitas e Despesas - Lei 131/2009<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares" target="_blank">Receitas e Despesas</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/transparencia_icon.png" alt="transparencia_icon.png"><br><div>Transparência<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="transparencia/acoes.php" target="">Acompanhamento de Ações</a> <a class="dropdown-item" href="transparencia/contratos.php" target="">Acompanhamento de Contratos</a> <a class="dropdown-item" href="transparencia/convenios.php" target="">Acompanhamento de Convênios</a> <a class="dropdown-item" href="transparencia/editais.php" target="">Acompanhamento de Editais</a> <a class="dropdown-item" href="transparencia/licitacoes.php" target="">Acompanhamento de Licitações</a> <a class="dropdown-item" href="transparencia/obras.php" target="">Acompanhamento de Obras</a> <a class="dropdown-item" href="transparencia/projetos.php" target="">Acompanhamento de Projetos</a> <a class="dropdown-item" href="transparencia/atosadm.php" target="">Atos Administrativos</a> <a class="dropdown-item" href="transparencia/copel.php" target="">Composição da COPEL</a> <a class="dropdown-item" href="transparencia/contasanuais.php" target="">Contas Anuais</a> <a class="dropdown-item" href="transparencia/frotas.php" target="">Dados da Frota</a> <a class="dropdown-item" href="transparencia/diarias.php" target="">Diárias</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/noticia/143" target="">Estoque de Medicamentos</a> <a class="dropdown-item" href="transparencia/patrimoniopublico.php" target="">Patrimônio Público</a> <a class="dropdown-item" href="https://radardatransparencia.atricon.org.br/" target="_blank">Radar da Transparência</a> <a class="dropdown-item" href="https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares" target="_blank">Receitas e Despesas</a> <a class="dropdown-item" href="transparencia/rotastransportes.php" target="">Rotas de Transportes</a> <a class="dropdown-item" href="transparencia/servidores.php" target="">Servidores</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/SIC/ba/pmsoutosoares/home" target="_blank">SIC</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/legislacoes_icon.png" alt="legislacoes_icon.png"><br><div>Legislação Federal<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm" target="_blank">Constituição Federal</a> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/leis/lcp/lcp131.htm" target="_blank">Lei Complementar N. 131</a> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm" target="_blank">Lei N. 12.527</a> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/leis/l5172compilado.htm" target="_blank">Lei N. 5.172</a> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/leis/l8069.htm" target="_blank">Lei N. 8.069</a> <a class="dropdown-item" href="http://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank">Lei N. 8.078</a>    </div></div></div><div class="dropdown-row"><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/legislacaomunicipal_icon.png" alt="legislacaomunicipal_icon.png"><br><div>Legislação Municipal<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/diario?codSubcategoria=2&amp;codCategoria=1" target="_blank">Decretos Municipais</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=21C0C8E282D606766EDA6BB0967215D5&amp;type=contaspublica" target="_blank">Estatuto do Servidor</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=E04DA711C58C42C2905105A7F22E17EC&amp;type=edicao" target="_blank">Lei de Diária do Município</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=AEBD4A66327597095F93EF9872F0EA30&amp;type=edicao" target="_blank">Lei Orgânica do Município</a> <a class="dropdown-item" href="https://www.diariomunicipio.com.br/pmbasoutosoares/transparencia/contasanuais.php" target="">Parecer de Contas</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/diario?codSubcategoria=4&amp;codCategoria=1" target="_blank">Portarias Municipais</a> <a class="dropdown-item" href="https://www.gov.br/acessoainformacao/pt-br" target="_blank">Regulamentação da Lei de Acesso à Informação</a> <a class="dropdown-item" href="http://" target="_blank">Resoluções Municipais</a> <a class="dropdown-item" href="http://" target="_blank">Todas as Leis</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/legislacaoestadual_icon.png" alt="legislacaoestadual_icon.png"><br><div>Outros Serviços Serviços Essenciais PMSS<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/conselhoeducacao.php" target="">Conselhos Fundo de Educação</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php" target="">Conselhos Fundo de Saúde</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/conselhosocial.php" target="">Conselhos Sec. de Ação Social</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/convenios.php" target="">Convênios Adquiridos </a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/diarias.php" target="">Diárias (Servidores)</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/frotas.php" target="">Frota Municipal</a> <a class="dropdown-item" href="http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/" target="_blank">Patrimônio Municipal </a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/ouvidoria_icon.png" alt="ouvidoria_icon.png"><br><div>Ouvidoria<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://www.sgouve.com.br" target="_blank">Acessar a Ouvidoria</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/servicos_icon.png" alt="servicos_icon.png"><br><div>Notas Fiscais e Certidões<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://servicos.sefaz.ba.gov.br/sistemas/DSCRE/Modulos/Publico/EmissaoCertidao.aspx" target="_blank">Certidão Estadual - Sefaz Ba</a> <a class="dropdown-item" href="https://servicos.receitafederal.gov.br/servico/certidoes/#/home" target="_blank">Certidão Federal </a> <a class="dropdown-item" href="https://cndt-certidao.tst.jus.br/inicio.faces" target="_blank">Certidão Negativa de Débitos Trabalhistas</a> <a class="dropdown-item" href="https://sicon.grupofasitec.com.br/Login.aspx" target="_blank">Contra-Cheque Prefeitura </a> <a class="dropdown-item" href="https://soutosoares.saatri.com.br/DocumentoFiscal" target="_blank">Nota Fiscal Eletrônica</a> <a class="dropdown-item" href="https://soutosoares.saatri.com.br/Contribuinte" target="_blank">Portal do Contribuinte - Certidões CNPJ e CPF</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/interacaosocial_icon.png" alt="interacaosocial_icon.png"><br><div>Estoque de Medicamentos e Rede Sociais<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/noticia/250" target=""><img src="http://www.diariomunicipio.com.br/images/icons/13_estoquedemedicamentos_icon.png" style="width: 20px; margin-right: 8px;">Estoque de Medicamentos</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/noticia/247" target=""><img src="http://www.diariomunicipio.com.br/images/icons/13_redessociaispmss_icon.png" style="width: 20px; margin-right: 8px;">REDES SOCIAIS PMSS</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/editais_icon.png" alt="editais_icon.png"><br><div>Informações Licitações - PMSS<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/editais.php" target="">Acesso aos Editais</a> <a class="dropdown-item" href="http://www.ipmbrasil.org.br/diariooficial/ba/pmsoutosoares/diario" target="_blank">Avisos, Aditivos, Extratos de Contrato e Outros Serviços</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/contratos.php" target="">Contratos - Prefeitura e Fundos</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/licitacoes.php" target="">Dispensas, Pregões, Inexigibilidades e Outros Serviços </a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="background-color: #bf3636;">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/covid_icon.png" alt="covid_icon.png"><br><div>Ações Covid-19<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="http://" target="_blank">Comunicação</a> <a class="dropdown-item" href="http://" target="_blank">Concorrência</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=84" target="">Contratos</a> <a class="dropdown-item" href="http://" target="_blank">Convite</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=66" target="">Decreto</a> <a class="dropdown-item" href="http://" target="_blank">Deliberações do Conselho</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=80" target="">Dispensa</a> <a class="dropdown-item" href="http://" target="_blank">Lei</a> <a class="dropdown-item" href="noticiascovid.php" target="">Plantão Covid-19</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=68" target="">Portaria</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=57" target="">Pregão Presencial</a> <a class="dropdown-item" href="http://" target="_blank">Receitas e Despesas do Covid</a> <a class="dropdown-item" href="http://www.soutosoares.ba.gov.br/covid-19?codSubcategoria=69" target="">Resolução</a>    </div></div><div class="dropdown">    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">              <img class="dropdown-icon" src="http://www.diariomunicipio.com.br/images/icons/links_icon.png" alt="links_icon.png"><br><div>RH - Folhas de Pagamento<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>    </button>    <div class="dropdown-menu" aria-labelledby="dropdownMenuButton"> <a class="dropdown-item" href="https://sicon.grupofasitec.com.br/Login.aspx" target="_blank">Contra-Cheque PMSS</a> <a class="dropdown-item" href="https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares#" target="_blank">Diárias Servidores</a> <a class="dropdown-item" href="https://www.soutosoares.ba.gov.br/transparencia/servidores.php" target="">Folhas de Pagamento Servidores</a>    </div></div></div><div class="dropdown-row">
+                    </div>
+                </div>
+            </div>
+            <div class="main-container" id="index">
+                <div class="title-text">
+                    Fique por dentro de tudo acompanhando
+                    o nosso Plantão de Notícias abaixo
+                </div>
+                <div class="noticia-row">
+                    <div class="noticia-column">    <div class="noticia-banner-p" style="background: url(images/6b80ebae1693a2ff0ceaeb7360e44ed4.jpg) no-repeat center center; background-size: cover;">    </div>    <div class="noticia-prev-title">        <a href="noticia/251" style="color:grey;"><b><u><h2>ATENÇÃO, POPULAÇÃO DE SOUTO SOARES!</h2></u></b></a>    </div>    <div class="noticia-prev-text">A Câmara Municipal de Souto Soares informa que nesta quinta-feira, 19 de novembro, às 18h, será realizada Sessão Ordinária, com votação para a escolha da nova Mesa Diretora para o biênio 2027–2028.
+
+A participação da população é importante para acompanhar de perto os trabalhos do Poder Legislativo e as decisões que fazem parte da vida do nosso município.
+
+Acompanhe também a transmissão ao vivo pelo canal oficial da Câmara no YouTube.
+
+Câmara Municipal de Souto Soares — A Casa do Povo!
+
+#CamaraMunicipal #SoutoSoares #SessãoOrdinária #MesaDiretora #PoderLegislativo    </div><i><a href="noticia/251">Continuar lendo...</a></i></div><div class="noticia-column">    <div class="noticia-banner-p" style="background: url(images/dcf749d53d0c01e86817e971ac4b3e96.jpg) no-repeat center center; background-size: cover;">    </div>    <div class="noticia-prev-title">        <a href="noticia/250" style="color:grey;"><b><u><h2>ESTOQUE DE MEDICAMENTOS - FMS 10/11/2026</h2></u></b></a>    </div>    <div class="noticia-prev-text">ESTOQUE DE MEDICAMENTOS DA CENTRAL DE ABASTECIMENTO FARMACÊUTICO (CAF) - 10/11/2026
+
+DESCRIÇÃO DO PRODUTO......................................ESTOQUE
+
+Ácido Valpróico 500 mg cpr..................................................................50
+Ácido Valpróico 50 mg/mL xarope.....................................................636
+Alprazolam 2 mg cpr.............................................................................30
+Alprazolam 1 mg cpr...........................................................................720
+Amitriptilina 25 mg cpr..................................................................55.600
+Biperideno 2 mg cpr.........................................................................2.000
+Bromazepam 3 mg cpr........................................................................270
+Bromazepam 6 mg cpr........................................................................420
+Bupropiona 150mg cpr.........................................................................60
+Carbamazepina 200 mg cpr.............................................................5.400
+Carbamazepina 20 mg/mL xarope........................................................83
+Carbonato de Lítio 300 mg cpr..............................................................60
+Citalopram 20 mg cpr..........................................................................600
+Clomipramina 25 mg cpr.......................................................................60
+Clonazepam 2 mg cpr.......................................................................4.200
+Clonazepam 0,5 mg cpr.......................................................................450
+Clonazepam 2,5 mg/mL gts.....................................................................3
+Clorpromazina 100 mg cpr..............................................................12.400
+Diazepam 10 mg cpr..........................................................................9.240
+Diazepam 5 mg cpr............................................................................2.000
+Fenitoína 100 mg cpr ......................................................................14.000
+Fenobarbital 100 mg cpr....................................................................2.430
+Fenobarbital 4 % 40 mg/mL gts................................................................7
+Fluoxetina 20 mg cpr........................................................................30.600
+Haloperidol 5 mg cpr.........................................................................3.400
+Haloperidol 1 mg cpr............................................................................400
+Haloperidol Decanoato 50 mg/mL inj..................................................250
+Haloperidol 0,2 % 2 mg/mL gts..............................................................20
+Levomepromazina 100 mg cpr..........................................................1.200
+Levomepromazina 25 mg cpr...............................................................200
+Levomepromazina 40 mg/ml solução oral...............................................4
+Nortriptilina 25 mg cpr....................................................................12.500
+Nortriptilina 50 mg cpr...........................................................................60
+Paracetamol + Codeína 500 mg + 30 mg cpr.....................................1.980
+Paroxetina 20 mg cpr............................................................................600
+Periciazina 40 mg/mL gts.........................................................................2
+Prometazina 25 mg cpr....................................................................22.200
+Risperidona 1 mg cpr.........................................................................4.650
+Risperidona 2 mg cpr.........................................................................3.000
+Risperidona 3 mg cpr............................................................................600
+Sertralina 100 mg cpr.........................................................................2.900
+Sertralina 50 mg cpr...............................................................................60
+Sulpirida 50 mg cpr.................................................................................40
+Tioridazina 100 mg cpr..........................................................................600
+Tioridazina 50 mg cpr.........................................................................1.700
+Amoxicilina 500 mg cpr....................................................................17.640
+Amoxicilina 50 mg/mL pó p/ suspensão oral..........................................05
+Amoxicilina + Clavulonato de Potássio 500 mg + 125 mg cpr.................18
+Amoxicilina + Clavulonato de Potássio 50 mg/mL + 12,5 mg/mL pó p/ suspensão oral...........6
+Azitromicina 40 mg/mL suspensão Oral...................................................5
+Azitromicina 500 mg cpr....................................................................6.520
+Benzilpenicilina 1.200.000 U. I. inj..........................................................30
+Benzilpenicilina 600.000 U. I. inj...........................................................123
+Cefalexina 500 mg cpr.........................................................................7.810
+Cefalexina 50 mg/mL pó p/ suspensão oral...........................................450
+Ceftriaxona 1.000mg inj	...........................................................................70
+Ciprofloxacino 500 mg cpr........................................................................60
+Metronidazol 250 mg cpr.........................................................................600
+Metronidazol 100mg/g geléia vaginal.......................................................45
+Benzoilmetronidazol 40 mg/mL suspensão oral........................................10
+Neomicina Sulfato + Bacitracina Zíncica mg/g + 250 UI/g pomada...........80
+Sulfadiazina de Prata 10mg/g creme.........................................................12
+Sulfametoxazol + Trimetoprima 40 mg/mL + 8 mg/mL suspensão oral............15
+Sulfametoxazol + Trimetoprima 400 mg + 80 mg cpr............................1.120
+Ácido Acetilsalicílico 100 mg cpr...........................................................4.530
+Ácido Fólico 5 mg cpr ...........................................................................3.500
+Ácido Fólico 0,2 mg/mL gts .....................................................................265
+Albendazol 400 mg cpr.........................................................................1.104
+Albendazol 40 mg/mL suspensão oral......................................................15
+Alendronato de Sódico 70 mg cpr.............................................................30
+Ambroxol 6 mg/mL xpe adulto.................................................................44
+Ambroxol 3 mg/mL xpe pediátrico  ..........................................................83
+Amiodarona 200 mg cpr..........................................................................600
+Anlodipino Bensilato 5 mg cpr...........................................................26.100
+Atenolol 100 mg cpr..................................................................................60
+Atenolol 50 mg cpr.............................................................................12.800
+Atenolol 25 mg cpr..................................................................................600
+Captopril 25 mg cpr..............................................................................2.500
+Carbonato de Cálcio 500 mg cpr...........................................................3.720
+Carbonato de Cálcio 500 mg + Colecalciferol 400 UI cpr......................2.360
+Complexo B cpr	.........................................................................................60
+Dexametasona 1 mg/g creme...................................................................80
+Dexametasona 0,1 mg/mL elixir................................................................90
+Dexclorfeniramina 0,4 mg/mL solução oral............................................200
+Dexclorfeniramina 2 mg cpr......................................................................60
+Digoxina 0,25 mg cpr.................................................................................30
+Dipirona 500 mg cpr............................................................................10.030
+Dipirona Sódica 500 mg/mL gts...............................................................122
+Enalapril 20 mg cpr...........................................................................83.500
+Enalapril 5 mg cpr...............................................................................3.180
+Espironolactona 25 mg cpr.................................................................5.040
+Fluconazol 150 mg cpr.............................................................................16
+Furosemida 40 mg cpr.......................................................................24.500
+Glibenclamida 5 mg cpr.......................................................................9.000
+Gliclazida 30 mg cpr...........................................................................67.680
+Gliclazida 60 mg cpr...........................................................................14.400
+Guaco Solução oral...................................................................................50
+Hidroclorotiazida 25 mg cpr.............................................................156.500
+Hidróxido de Alumínio suspensão oral...................................................143
+Ibuprofeno 50 mg/mL suspensão oral...................................................614
+Ibuprofeno 600 mg cpr.......................................................................7.350
+Ipratróprio Brometo 0,25 mg/mL gts.........................................................1
+Levotiroxina 25 mg cpr...........................................................................720
+Levotiroxina 50 mg cpr...........................................................................450
+Levotiroxina 100 mg cpr...........................................................................60
+Lidocaina pomada....................................................................................18
+Loratadina 10 mg cpr................................................................................60
+Loratadina 1 mg/mL xpe...........................................................................46
+Losartana Potássica 50 mg cpr..........................................................228.600
+Metformina 850 mg cpr.......................................................................62.400
+Metildopa 250 mg cpr................................................................................30
+Metoprolol 100 mg cpr...............................................................................60
+Metoprolol 50 mg cpr.............................................................................4.320
+Metoprolol 25 mg cpr.................................................................................60
+Miconazol Nitrato 20 mg/g creme vaginal................................................450
+Nifedipino retard 20 mg cpr....................................................................1.800
+Nimesulida 100 mg cpr...........................................................................9.350
+Nistatina 100.000 U.I./mL suspensão oral...................................................12
+Omeprazol 20 mg cpr..............................................................................7.840
+Paracetamol 500 mg cpr...............................................................................200
+Paracetamol 200 mg/mL gts.........................................................................200
+Prednisona 20 mg cpr................................................................................2.400
+Prednisona 5 mg cpr..................................................................................4.500
+Propranolol 40 mg cpr.............................................................................13.800
+Sais p/ reidratação oral................................................................................428
+Salbutamol 100 mcg/dose aerossol.............................................................450
+Sinvastatina 20 mg cpr............................................................................52.500
+Sulfato Ferroso 40 mg cpr...............................................................................60
+Sulfato Ferroso Xpe.........................................................................................85
+Sulfato Ferroso Gts........................................................................................143
+Varfarina 5 mg cpr...........................................................................................30
+Ácido Ascórbico 100 mg/mL inj.....................................................................838
+Ácido Tranexâmico inj.....................................................................................28
+Água p/ injeção 10 mL................................................................................1.100
+Aminofilina 24 mg/mL inj................................................................................15
+Atropina 0,25 mg/mL inj...................................................................................3
+Cetoprofeno 50 mg/mL inj..............................................................................25
+Cimetidina 150 mg/mL inj...............................................................................25
+Cloreto de Sódio 0,9 % 500 mL......................................................................549
+Cloreto de Sódio 0,9 % 250 mL........................................................................71
+Cloreto de Sódio 0,9 % 100 mL..........................................................................5
+Cloreto de Sódio 0,9 % + Glicose 5 % 500 mL....................................................8
+Complexo B inj...............................................................................................350
+Dexametasona 4 mg/mL inj.............................................................................88
+Diclofenaco Sódico 25mg/mL inj....................................................................175
+Dipirona 500 mg/mL inj..................................................................................430
+Epinefrina 1 mg/mL inj.....................................................................................80
+Escopolamina 20 mg/mL inj.............................................................................40
+Escopolamina + Dipirona Sódica 4 mg/mL + 500 mg/mL inj  .........................178
+Furosemida 10 mg/ml inj...................................................................................36
+Glicose 5 % 500 mL inj..........................................................................................35
+Glicose 50 % inj.....................................................................................................98
+Glicose 25 % inj....................................................................................................105
+Hidrocortisona 500 mg inj....................................................................................145
+Hidrocortisona 100 mg inj.......................................................................................37
+Insulina NPH 100 UI/mL inj 3 mL........................................................................1.813
+Insulina NPH 100 UI/mL inj 10 mL.........................................................................178
+Insulina Regular 100 UI/mL inj 3 mL......................................................................156
+Insulina Regular 100 UI/mL inj 10 mL......................................................................26
+Lidocaina 20 mg/mL s/ vaso inj.................................................................................2
+Metoclopramida 5mg/mL inj...................................................................................95
+Ondansetrona 2mg/mL inj.....................................................................................162
+Prometazina 25 mg/mL inj.......................................................................................15
+Ringer 500 mL inj......................................................................................................24
+Algestona Acetofenida + Enantato de Estradiol 150 mg/mL + 10 mg/mL inj..............2
+Levonorgestrel + Etinilestradiol 0,15 mg + 0,03 mg cpr.....................................19.635
+Levonorgestrel 0,75 mg cpr......................................................................................16
+Medroxiprogesterona Acetato 150mg inj...............................................................458
+Medroxiptogesterona Acetato + Estradiol Cipionato 25 mg + 5 mg inj...................224
+Noretisterona 0,35 mg cpr.....................................................................................3.885
+Noretisterona + Estradiol 50 mg + 5 mg inj.............................................................251
+
+
+
+
+
+
+
+
+
+
+ESTOQUE DE MEDICAMENTOS DA FARMÁCIA BÁSICA JOSÉ PEREIRA SAMPAIO - 10/11/2026
+
+DESCRIÇÃO DO PRODUTO...................................................................ESTOQUE
+Ácido Valpróico 500 mg cpr................................................................................50
+Ácido Valpróico 50 mg/mL susp. Oral................................................................04
+Alprazolam 1 mg cpr.........................................................................................420
+Alprazolam 2 mg cpr.........................................................................................390
+Amitriptilina 25 mg cpr..................................................................................1.520
+Biperideno 2 mg cpr..........................................................................................880
+Bromazepam 3 mg cpr......................................................................................300
+Bromazepam 6 mg cpr......................................................................................120
+Bupropiona 150 mg cpr.......................................................................................60
+Carbamazepina 200 mg cpr............................................................................2.120
+Carbamazepina 20 mg/mL xpe...........................................................................17
+Carbonato de Lítio 300 mg cpr............................................................................60
+Citalopram 20 mg cpr........................................................................................465
+Clomipramina 25 mg cpr.....................................................................................20
+Clonazepam 2 mg cpr........................................................................................330
+Clonazepam 0,5 mg cpr.....................................................................................150
+Clonazepam 2,5 mg/mL gts................................................................................02
+Clorpromazina 100 mg cpr................................................................................710
+Codeína + Paracetamol 30 mg + 500 mg cpr....................................................336
+Diazepam 5 mg cpr...........................................................................................340
+Diazepam 10 mg cpr..........................................................................................90
+Fenitoína 100 mg cpr .................................................................................12.000
+Fenobarbital 100 mg cpr.....................................................................................60
+Fenobarbital 40 mg/mL gts .................................................................................4
+Fluoxetina 20 mg cpr.....................................................................................2.130
+Haloperidol 1 mg cpr........................................................................................260
+Haloperidol 5 mg cpr........................................................................................330
+Haloperidol 0,2 mg/mL gts...................................................................................2
+Levomepromazina 100 mg cpr......................................................................200
+Levomepromazina 25 mg cpr........................................................................280
+Levomepromazina 40 mg/mL gts......................................................................5
+Nortriptilina 50 mg cpr...................................................................................120
+Nortriptilina 25 mg cpr...................................................................................410
+Paroxetina 20 mg cpr......................................................................................210
+Periciazina 40 mg/ml gts....................................................................................2
+Prometazina 25 mg cpr...................................................................................840
+Risperidona 1 mg cpr......................................................................................450
+Risperidona 2 mg cpr......................................................................................475
+Risperidona 3 mg cpr......................................................................................570
+Sertralina 100 mg cpr......................................................................................160
+Sertralina 50 mg cpr........................................................................................180
+Sulpirida 50 mg cpr.........................................................................................180
+Tioridazina 100 mg cpr...................................................................................240
+Tioridazina 50 mg cpr.......................................................................................40
+Amoxicilina 500 mg cpr...................................................................................752
+Amoxicilina 50 mg/ml suspensão oral................................................................3
+Amoxicilina + Clavulonato de Potássio 500 mg + 125 mg cpr..........................126
+Amoxicilina + Clavulonato de Potássio 50 mg/mL + 12,5 mg/mL pó p/ suspensão oral.................13
+Azitromicina 500 mg cpr..................................................................................120
+Azitromicina 40 mg/mL suspensão oral..............................................................3
+Cefalexina 500 mg cpr.....................................................................................460
+Cefalexina 50 mg/mL pó p/ suspensão oral......................................................10
+Ciprofloxacino 500 mg cpr.................................................................................30
+Metronidazol 250 mg cpr ...............................................................................700
+Metronidazol 40 mg/mL suspensão Oral............................................................3
+Sulfametoxazol + Trimetoprima 400 mg + 80 mg cpr.......................................400
+Sulfametoxazol + Trimetoprima 40 mg/mL + 8 mg/mL suspensão oral.............14
+Ácido Acetilsalicílico 100 mg cpr....................................................................1.021
+Ácido Fólico 5 mg cpr.....................................................................................1.040
+Ácido Fólico 0,2 mg/mL gts...............................................................................15
+Albendazol 400 mg cpr....................................................................................299
+Albendazol 40 mg/mL suspensão oral................................................................5
+Alendronato de Sódio 70 mg cpr.......................................................................28
+Ambroxol 6 mg/mL xpe adulto............................................................................9
+Ambroxol 3 mg/mL xpe pediátrico......................................................................8
+Amiodarona 200 mg cpr..................................................................................160
+Anlodipino Bensilato 5 mg cpr......................................................................1.240
+Atenolol 100 mg cpr...........................................................................................15
+Atenolol 50 mg cpr...........................................................................................225
+Atenolol 25 mg cpr...........................................................................................690
+Captopril 25 mg cpr.......................................................................................1.725
+Carbonato de Cálcio 500 mg cpr......................................................................540
+Carbonato de Cálcio 500 mg + Coleclaciferol 400 U.I cpr.................................240
+Complexo B cpr..................................................................................................30
+Dexametasona 0,1 mg/mL elixir..........................................................................8
+Dexclorfeniramina 0,4 mg/mL solução oral.........................................................2
+Dexclorfeniramina 2 mg cpr.............................................................................400
+Digoxina 0,25 mg cpr........................................................................................180
+Dipirona Sódica 500 mg cpr...........................................................................3.000
+Dipirona Sódica 500 mg/mL gts............................................................................9
+Enalapril 20 mg cpr.........................................................................................1.780
+Enalapril 5 mg cpr..............................................................................................360
+Espironolactona 25 mg cpr.............................................................................1.800
+Fluconazol 150 mg cpr..........................................................................................28
+Furosemida 40 mg cpr ....................................................................................3.360
+Glibenclamida 5 mg cpr......................................................................................120
+Gliclazida 30 mg cpr.........................................................................................2.670
+Gliclazida 60 mg cpr.........................................................................................1.170
+Guaco xpe...............................................................................................................4
+Hidroclorotiazida 25 mg cpr.............................................................................2.440
+Hidróxido de Alumínio suspensão oral....................................................................1
+Ibuprofeno 600 mg cpr.........................................................................................410
+Ibuprofeno 50 mg/mL suspensão oral...................................................................17
+Levotiroxina Sódica 25 mcg cpr............................................................................270
+Levotiroxina Sódica 50 mcg cpr...............................................................................90
+Levotiroxina Sódica 100 mcg cpr.............................................................................60
+Loratadina 10 mg cpr.............................................................................................122
+Loratadina 1 mg/mL xpe..........................................................................................17
+Losartana Potássica 50 mg cpr.............................................................................1.860
+Metformina 850 mg cpr.......................................................................................4.460
+Metildopa 250 mg cpr...............................................................................................30
+Metoprolol 100 mg cpr...........................................................................................180
+Metoprolol 50 mg cpr.............................................................................................240
+Metoprolol 25 mg cpr...............................................................................................30
+Nifedipino Retard 20 mg cpr...................................................................................300
+Nimesulida 100 mg cpr.........................................................................................1.000
+Nistatina 100.000 UI/mL susp. Oral.............................................................................7
+Omeprazol 20 mg cpr................................................................................................152
+Paracetamol 500 mg cpr............................................................................................170
+Paracetamol 200 mg/mL gts........................................................................................14
+Prednisona 20 mg cpr................................................................................................340
+Prednisona 5 mg cpr .................................................................................................110
+Propranolol 40 mg cpr................................................................................................340
+Salbutamol 100 mcg/dose aerossol................................................................................3
+Sais p/ Reidratação Oral................................................................................................44
+Sinvastatina 20 mg cpr..............................................................................................1.300
+Sulfato Ferroso 40 mg cpr..........................................................................................1.010
+Sulfato Ferroso Xpe..........................................................................................................9
+Sulfato Ferroso gts............................................................................................................5
+Varfarina 5 mg cpr.........................................................................................................300
+Nicotina 21 mg adesivo...................................................................................................49
+
+Nicotina 14 mg adesivo..................................................................................................63
+Nicotina 7 mg adesivo..................................................................................................217
+Nicotina 2 mg goma.....................................................................................................180
+
+    </div><i><a href="noticia/250">Continuar lendo...</a></i></div><div class="noticia-column">    <div class="noticia-banner-p" style="background: url(images/93465b299f6610393844cb83bd798640.jpg) no-repeat center center; background-size: cover;">    </div>    <div class="noticia-prev-title">        <a href="noticia/249" style="color:grey;"><b><u><h2>EM CASO DE EMERGÊNCIA, ACIONE A DEFESA CIVIL DO MUNICÍPIO</h2></u></b></a>    </div>    <div class="noticia-prev-text">EM CASO DE EMERGÊNCIA, ACIONE A DEFESA CIVIL DO MUNICÍPIO    </div><i><a href="noticia/249">Continuar lendo...</a></i></div></div><div class="noticia-row">                </div>
+                <div class="noticias-link">
+                    <a href="https://www.soutosoares.ba.gov.br/noticias">Ver todas</a>
+                </div>
+
+            </div>
+            <!--MAIN CONTAINER-->
+        </div>
+        <!--MAIN CONTAINER FIRST-->
+    </div>
+    <!--BODY-->
+    <div class="footer">
+        <style>
+    #acessibilidade-div {
+        display: flex;
+        justify-content: center;
+        width: 20%;
+        height: fit-content;
+    }
+
+    #acessibilidade-div img {
+        width: 80px;
+    }
+</style>
+<div class="footer-row">
+    <div class="footer-column" style="width: 40%">
+        <div class="footer-contact-row">
+            <img src="http://www.diariomunicipio.com.br/images/maps_icon.png" alt="maps-icon" class="footer-icon">
+            AVENIDA JOSÉ SAMPAIO, Nº 8, CENTRO        </div>
+        <div class="footer-contact-row">
+            <img src="http://www.diariomunicipio.com.br/images/tel_icon.png" alt="tel_icon" class="footer-icon">
+            (75) 3339-2128 |         </div>
+        <div class="footer-contact-row">
+            <img src="http://www.diariomunicipio.com.br/images/mail_icon.png" alt="mail-icon" class="footer-icon">
+            gabinete@soutosoares.ba.gov.br        </div>
+        <div class="footer-contact-row">
+            <img src="http://www.diariomunicipio.com.br/images/relogio_icon.png" alt="relogio-icon" class="footer-icon">
+            Expediente das 08:00h ás 12:00h e das 14:00h ás  17:00h        </div>
+    </div>
+    <div id="acessibilidade-div" style="width: 20%"><img src="http://www.diariomunicipio.com.br/images/acessibilidade.png" alt="acessibilidade.png"></div>
+    <div class="footer-column" id="right" style="width: 40%">
+        <u>Telefones Úteis</u>
+        Hospital Municipal Jonival Lucas: (75)33392106<br>Polícia Civil: (75) 3339 2156<br>Guarda Municipal  de Souto Soares: (75)981874023<br>Setor de Tributos PMSS: 75 983723548<br>    </div>
+</div>    </div>
+
+    <!--MODAL INICIAL-->
+
+
+
+<script src="js/main.js"></script>
+<script src="js/jquery-3.2.1.slim.min.js"></script>
+<script src="js/popper.min.js"></script>
+<script src="js/jquery-3.5.1.min.js"></script>
+<script src="js/bootstrap.min.js"></script>
+<!--MODAL INICIAL-->
+<script type="text/javascript">
+if ("none" == "pass") {
+    $(document).ready(function() {
+        $('#myModalInicial').modal('show');
+    })
+}
+</script>
+<script>
+$(document).ready(function() {
+    var autStatus = "1";
+    blockUsuario(autStatus);
+})
+</script>
+
+</body><!--SCRIPTS--></html>

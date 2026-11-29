@@ -32,19 +32,46 @@ const ESTABILIDADE_REPETICOES_MINIMAS = 2;
  * revelou). Duas seguidas reduz bastante essa chance, ao custo de um
  * pouco mais de espera.
  */
-async function aguardarConteudoEstavel(pagina: Page): Promise<string> {
-  let anterior = await pagina.content().catch(() => "");
+export interface ConteudoEstavel {
+  html: string;
+  /**
+   * Falso quando o tempo esgotou sem confirmar estabilidade -- quem usa o
+   * HTML nesse caso nao deve concluir "vazio de verdade" a partir dele, so
+   * "nao verificado, tempo esgotado esperando a pagina carregar" (nenhuma
+   * quantidade finita de leituras prova que nada vai mudar depois; isto so
+   * reduz a chance de pegar um estado transitorio, nao elimina).
+   */
+  estavel: boolean;
+}
+
+function estadoPermiteConclusao(html: string): boolean {
+  const texto = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const estadoVazio =
+    /nenhum\s+(?:dado|registro|documento)s?\s+(?:cadastrado|encontrado|dispon[ií]vel)/i.test(texto);
+  const carregamentoConcluido =
+    /(?:aria-busy\s*=\s*["']false|data-(?:loaded|carregado)\s*=\s*["']true|data-state\s*=\s*["']complete)/i.test(
+      html,
+    );
+  return !estadoVazio || carregamentoConcluido;
+}
+
+export async function aguardarHtmlEstavel(
+  ler: () => Promise<string>,
+  aguardar: (intervaloMs: number) => Promise<void>,
+  timeoutMs = ESTABILIDADE_TIMEOUT_MS,
+): Promise<ConteudoEstavel> {
+  let anterior = await ler().catch(() => "");
   let repeticoes = 0;
   const inicio = Date.now();
 
-  while (Date.now() - inicio < ESTABILIDADE_TIMEOUT_MS) {
-    await pagina.waitForTimeout(ESTABILIDADE_INTERVALO_MS);
-    const atual = await pagina.content().catch(() => anterior);
+  while (Date.now() - inicio < timeoutMs) {
+    await aguardar(ESTABILIDADE_INTERVALO_MS);
+    const atual = await ler().catch(() => anterior);
 
-    if (atual === anterior) {
+    if (atual === anterior && estadoPermiteConclusao(atual)) {
       repeticoes++;
       if (repeticoes >= ESTABILIDADE_REPETICOES_MINIMAS) {
-        return atual;
+        return { html: atual, estavel: true };
       }
     } else {
       repeticoes = 0;
@@ -52,7 +79,14 @@ async function aguardarConteudoEstavel(pagina: Page): Promise<string> {
     }
   }
 
-  return anterior;
+  return { html: anterior, estavel: false };
+}
+
+async function aguardarConteudoEstavel(pagina: Page): Promise<ConteudoEstavel> {
+  return aguardarHtmlEstavel(
+    () => pagina.content(),
+    (intervalo) => pagina.waitForTimeout(intervalo),
+  );
 }
 
 const SELETOR_CANDIDATOS_MENU = 'button:not([type="submit"]), [role="button"]:not([type="submit"])';
@@ -118,6 +152,8 @@ export interface PaginaColetada {
   statusHttp: number | null;
   tempoRespostaMs: number;
   html: string;
+  /** Falso quando o conteudo nao foi confirmado estavel (tempo esgotado). */
+  conteudoEstavel: boolean;
   dominiosRequisicoes: string[];
   coletadoEm: string;
 }
@@ -182,10 +218,10 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
         .catch(() => null);
       const tempoRespostaMs = Date.now() - inicio;
 
-      let html = await aguardarConteudoEstavel(pagina);
+      let conteudo = await aguardarConteudoEstavel(pagina);
       const expandiu = await tentarExpandirMenu(pagina);
       if (expandiu) {
-        html = await aguardarConteudoEstavel(pagina);
+        conteudo = await aguardarConteudoEstavel(pagina);
       }
 
       const urlFinal = pagina.url();
@@ -197,7 +233,8 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
         urlSolicitada: url,
         statusHttp,
         tempoRespostaMs,
-        html,
+        html: conteudo.html,
+        conteudoEstavel: conteudo.estavel,
         dominiosRequisicoes: [...dominios],
         coletadoEm,
       };
@@ -225,7 +262,13 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
       const status: StatusLink = await limitador.executar(url, async () => {
         try {
           const resposta = await contexto.request.get(url, { timeout: TIMEOUT_REQUISICAO_MS });
-          return { url, tipo: "respondeu" as const, statusHttp: resposta.status(), coletadoEm };
+          return {
+            url,
+            tipo: "respondeu" as const,
+            statusHttp: resposta.status(),
+            urlFinal: resposta.url(),
+            coletadoEm,
+          };
         } catch {
           return { url, tipo: "falha_coleta" as const, coletadoEm };
         }

@@ -3,7 +3,7 @@ import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
 import type { Evidencia } from "../portal/evidencia.ts";
 
 function formatarPercentual(valor: number): string {
-  return `${valor.toFixed(2)}%`;
+  return `${new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)}%`;
 }
 
 function pluralCriterio(quantidade: number): string {
@@ -20,15 +20,15 @@ export function montarResumo(resultado: ResultadoOficial, criteriosPendentes?: s
   const indiceFmt = formatarPercentual(resultado.indice2026);
 
   if (resultado.essenciaisPendentes === 0) {
-    return `Índice ${indiceFmt}, selo ${resultado.nivel2026 ?? "não identificado"} com todos os essenciais atendidos.`;
+    return `Índice ${indiceFmt}, nível ${resultado.nivel2026 ?? "não identificado"} com todos os essenciais atendidos. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
   }
 
   if (!resultado.faixaIndice) {
-    return `Índice ${indiceFmt}, abaixo da faixa de Prata (75%).`;
+    return `Índice ${indiceFmt}, abaixo da faixa de Prata (75,00%). Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
   }
 
   if (resultado.essenciaisPendentes === null) {
-    return `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} (${resultado.faixaIndice.minimo}%); percentual de essenciais não informado no CSV oficial.`;
+    return `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} (${formatarPercentual(resultado.faixaIndice.minimo)}); percentual de essenciais não informado no CSV oficial. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
   }
 
   const lista =
@@ -38,8 +38,8 @@ export function montarResumo(resultado: ResultadoOficial, criteriosPendentes?: s
 
   return (
     `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} ` +
-    `(${resultado.faixaIndice.minimo}%); o selo não veio por ${resultado.essenciaisPendentes} ` +
-    `${pluralCriterio(resultado.essenciaisPendentes)}${lista}.`
+    `(${formatarPercentual(resultado.faixaIndice.minimo)}); o selo não veio por ${resultado.essenciaisPendentes} ` +
+    `${pluralCriterio(resultado.essenciaisPendentes)}${lista}. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`
   );
 }
 
@@ -86,6 +86,10 @@ const PESO_SEVERIDADE_CONFIRMADA: Record<"nao_atende" | "parcial", number> = {
 
 const MAX_ACHADOS = 3;
 
+function categoriaDoItem(item: string): string {
+  return item.startsWith("pagina:") ? item.slice("pagina:".length) : item.split(":")[0]!;
+}
+
 /**
  * Ate 3 achados principais (spec M1 secao 4.3): so problemas CONFIRMADOS
  * (nao_atende, depois parcial). "nao_verificado" nao e um achado -- e
@@ -94,14 +98,22 @@ const MAX_ACHADOS = 3;
  * com "nao conseguimos confirmar" (CLAUDE.md regra 4).
  */
 export function montarAchados(evidencias: Evidencia[]): string | null {
-  const confirmados = evidencias
+  const confirmadosOrdenados = evidencias
     .filter(
       (e): e is Evidencia & { resultado: "nao_atende" | "parcial" } =>
         e.resultado === "nao_atende" || e.resultado === "parcial",
     )
     .sort(
       (a, b) => PESO_SEVERIDADE_CONFIRMADA[a.resultado] - PESO_SEVERIDADE_CONFIRMADA[b.resultado],
-    )
+    );
+  const vistos = new Set<string>();
+  const confirmados = confirmadosOrdenados
+    .filter((e) => {
+      const categoria = categoriaDoItem(e.item);
+      if (vistos.has(categoria)) return false;
+      vistos.add(categoria);
+      return true;
+    })
     .slice(0, MAX_ACHADOS);
 
   if (confirmados.length === 0) {
@@ -128,7 +140,29 @@ export function montarNaoVerificados(evidencias: Evidencia[]): string | null {
     return null;
   }
 
-  return pendentes.map((e) => `- **${e.item}**: ${e.trecho}`).join("\n");
+  const grupos = new Map<string, Evidencia[]>();
+  for (const evidencia of pendentes) {
+    const chave = `${evidencia.url}\n${evidencia.coletadoEm}\n${evidencia.trecho}`;
+    const grupo = grupos.get(chave) ?? [];
+    grupo.push(evidencia);
+    grupos.set(chave, grupo);
+  }
+
+  return [...grupos.values()]
+    .map((grupo) => {
+      const itens = [...new Set(grupo.map((e) => e.item))].join(", ");
+      const evidencia = grupo[0]!;
+      return `- **${itens}**: ${evidencia.trecho} — evidência: ${evidencia.url}, coletado em ${evidencia.coletadoEm}.`;
+    })
+    .join("\n");
+}
+
+export function montarConferidoOk(evidencias: Evidencia[]): string {
+  const positivos = evidencias.filter((e) => e.resultado === "atende");
+  if (positivos.length === 0) return "Nenhum item positivo foi confirmado nesta coleta.";
+  return positivos
+    .map((e) => `- **${e.item}**: ${e.trecho} — ${e.url}, coletado em ${e.coletadoEm}.`)
+    .join("\n");
 }
 
 const RODAPE =
@@ -148,8 +182,8 @@ export function montarAvisoColeta(motivoFalha: string | null): string | null {
     return null;
   }
   return (
-    `A coleta automática no portal não foi concluída (${motivoFalha}). As verificações ` +
-    "abaixo não foram feitas -- o resumo e a comparação vêm só do CSV oficial do PNTP."
+    `A coleta automática no portal não foi concluída (${motivoFalha}). ` +
+    "O relatório conserva as evidências disponíveis; URLs sem resposta ou sem captura permanecem não verificadas."
   );
 }
 
@@ -165,6 +199,7 @@ export function montarRelatorio(
   const avisoColeta = montarAvisoColeta(motivoFalhaColeta);
   const achados = evidencias ? montarAchados(evidencias) : null;
   const naoVerificados = evidencias ? montarNaoVerificados(evidencias) : null;
+  const conferidoOk = evidencias ? montarConferidoOk(evidencias) : null;
 
   const blocos = [
     `# Diagnóstico — ${resultado.municipio}/${resultado.uf}`,
@@ -181,6 +216,10 @@ export function montarRelatorio(
 
   if (comparacao !== null) {
     blocos.push("## Comparação com o território", "", comparacao, "");
+  }
+
+  if (conferidoOk !== null) {
+    blocos.push("## O que foi conferido e está ok", "", conferidoOk, "");
   }
 
   if (achados !== null) {

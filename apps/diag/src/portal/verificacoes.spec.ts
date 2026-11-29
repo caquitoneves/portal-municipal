@@ -36,7 +36,7 @@ describe("verificarSite", () => {
     expect(resultado.resultado).toBe("parcial");
   });
 
-  it("nao_atende: portal nao respondeu", () => {
+  it("nao_verificado: portal nao respondeu", () => {
     const resultado = verificarSite({
       url: "https://www.exemplo.ba.gov.br",
       statusHttp: null,
@@ -44,18 +44,30 @@ describe("verificarSite", () => {
       coletadoEm: COLETADO_EM,
     });
 
-    expect(resultado.resultado).toBe("nao_atende");
+    expect(resultado.resultado).toBe("nao_verificado");
   });
 
-  it("nao_atende: HTTP 404/500", () => {
+  it("nao_verificado: HTTP 403, 429 e 502 deixam disponibilidade em aberto", () => {
     const resultado = verificarSite({
       url: "https://www.exemplo.ba.gov.br",
-      statusHttp: 500,
+      statusHttp: 502,
       tempoRespostaMs: 100,
       coletadoEm: COLETADO_EM,
     });
 
-    expect(resultado.resultado).toBe("nao_atende");
+    expect(resultado.resultado).toBe("nao_verificado");
+    expect(resultado.trecho).toContain("HTTP 502");
+  });
+
+  it.each([403, 429])("não trata bloqueio HTTP %i como link quebrado", (statusHttp) => {
+    expect(
+      verificarSite({
+        url: "https://www.exemplo.ba.gov.br",
+        statusHttp,
+        tempoRespostaMs: 100,
+        coletadoEm: COLETADO_EM,
+      }).resultado,
+    ).toBe("nao_verificado");
   });
 });
 
@@ -109,16 +121,16 @@ describe("verificarPlataforma", () => {
 
     expect(resultado.trecho).toContain("SAI");
     expect(resultado.trecho).toContain("Fator Sistemas");
-    expect(resultado.trecho).toContain("mais de um fornecedor");
+    expect(resultado.trecho).toContain("Mais de um fornecedor");
   });
 });
 
 function statusOk(url: string, coletadoEm = COLETADO_EM): StatusLink {
-  return { url, tipo: "respondeu", statusHttp: 200, coletadoEm };
+  return { url, tipo: "respondeu", statusHttp: 200, urlFinal: url, coletadoEm };
 }
 
 function statusErro(url: string, statusHttp: number, coletadoEm = COLETADO_EM): StatusLink {
-  return { url, tipo: "respondeu", statusHttp, coletadoEm };
+  return { url, tipo: "respondeu", statusHttp, urlFinal: url, coletadoEm };
 }
 
 function statusFalhaColeta(url: string, coletadoEm = COLETADO_EM): StatusLink {
@@ -126,8 +138,15 @@ function statusFalhaColeta(url: string, coletadoEm = COLETADO_EM): StatusLink {
 }
 
 describe("verificarLinksMenu", () => {
+  const link = (url: string, texto = "Transparência") => ({ url, texto });
+  const comLinks = (statuses: StatusLink[]) =>
+    statuses.map((status) => ({
+      status,
+      link: link(status.url, status.url.endsWith("/a") ? "Receitas" : "Despesas"),
+    }));
+
   it("atende quando nenhum link do menu tem erro", () => {
-    const links = [statusOk("https://x/a"), statusOk("https://x/b")];
+    const links = comLinks([statusOk("https://x/a"), statusOk("https://x/b")]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
       "atende",
@@ -135,23 +154,23 @@ describe("verificarLinksMenu", () => {
   });
 
   it("parcial quando so parte dos links tem erro HTTP confirmado", () => {
-    const links = [statusOk("https://x/a"), statusErro("https://x/b", 404)];
+    const links = comLinks([statusOk("https://x/a"), statusErro("https://x/b", 404)]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
       "parcial",
     );
   });
 
-  it("nao_atende quando todos os links tem erro HTTP confirmado", () => {
-    const links = [statusErro("https://x/a", 500), statusErro("https://x/b", 404)];
+  it("parcial quando ha atalhos 404, mesmo que os demais tenham outro erro", () => {
+    const links = comLinks([statusErro("https://x/a", 500), statusErro("https://x/b", 404)]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
-      "nao_atende",
+      "parcial",
     );
   });
 
   it("nao_verificado (nao parcial/nao_atende) quando so ha falha de coleta, sem erro HTTP confirmado", () => {
-    const links = [statusOk("https://x/a"), statusFalhaColeta("https://x/b")];
+    const links = comLinks([statusOk("https://x/a"), statusFalhaColeta("https://x/b")]);
     const evidencia = verificarLinksMenu(links, "https://www.jitauna.ba.gov.br", COLETADO_EM);
 
     expect(evidencia.resultado).toBe("nao_verificado");
@@ -165,14 +184,78 @@ describe("verificarLinksMenu", () => {
   });
 
   it("usa a data mais recente entre os links verificados (preservada do cache por link)", () => {
-    const links = [
+    const links = comLinks([
       statusOk("https://x/a", "2026-11-20T00:00:00.000Z"),
       statusOk("https://x/b", "2026-11-29T00:00:00.000Z"),
-    ];
+    ]);
 
     const evidencia = verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM);
 
     expect(evidencia.coletadoEm).toBe("2026-11-29T00:00:00.000Z");
+  });
+
+  it("consolida destino final repetido e preserva os dois atalhos no JSON", () => {
+    const primeira: StatusLink = {
+      url: "https://x/a",
+      urlFinal: "https://fornecedor/pagina",
+      tipo: "respondeu",
+      statusHttp: 404,
+      coletadoEm: COLETADO_EM,
+    };
+    const segunda: StatusLink = {
+      ...primeira,
+      url: "https://x/b",
+    };
+    const evidencia = verificarLinksMenu(
+      [
+        { status: primeira, link: { url: primeira.url, texto: "Receitas" } },
+        { status: segunda, link: { url: segunda.url, texto: "Despesas" } },
+      ],
+      "https://x/",
+      COLETADO_EM,
+    );
+    expect(evidencia.trecho).toContain("1 destino(s)");
+    expect(evidencia.atalhos?.map((atalho) => atalho.rotulo)).toEqual(["Receitas", "Despesas"]);
+    expect(
+      evidencia.atalhos?.every((atalho) => atalho.destinoFinal === "https://fornecedor/pagina"),
+    ).toBe(true);
+  });
+
+  it("não consolida URLs diferentes quando urlFinal está vazio no cache", () => {
+    const evidencia = verificarLinksMenu(
+      [
+        {
+          link: { url: "https://x/ok", texto: "Receitas" },
+          status: {
+            url: "https://x/ok",
+            urlFinal: "",
+            tipo: "respondeu",
+            statusHttp: 200,
+            coletadoEm: COLETADO_EM,
+          },
+        },
+        {
+          link: { url: "https://x/radar", texto: "Radar da Transparência" },
+          status: {
+            url: "https://x/radar",
+            urlFinal: "",
+            tipo: "respondeu",
+            statusHttp: 403,
+            coletadoEm: COLETADO_EM,
+          },
+        },
+      ],
+      "https://x/",
+      COLETADO_EM,
+    );
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("HTTP 403");
+    expect(evidencia.trecho).not.toContain("atalho(s) quebrado(s)");
+    expect(evidencia.atalhos).toHaveLength(1);
+    expect(evidencia.atalhos?.[0]).toMatchObject({
+      rotulo: "Radar da Transparência",
+      destino: "https://x/radar",
+    });
   });
 });
 
@@ -190,6 +273,7 @@ function paginaFalsa(url: string, statusHttp: number, coletadoEm = COLETADO_EM):
     statusHttp,
     tempoRespostaMs: 0,
     html: "",
+    conteudoEstavel: true,
     dominiosRequisicoes: [],
     coletadoEm,
   };
@@ -205,7 +289,9 @@ function resultadoValido(url: string): ResultadoVisitaCandidatos {
 function resultadoQuebrado(url: string, motivo: string): ResultadoVisitaCandidatos {
   return {
     valido: null,
-    quebrados: [{ candidato: candidatoFalso(url), pagina: paginaFalsa(url, 404), motivo }],
+    quebrados: [
+      { candidato: candidatoFalso(url), pagina: paginaFalsa(url, 404), confirmado: true, motivo },
+    ],
   };
 }
 
@@ -224,7 +310,7 @@ describe("verificarPaginasChave", () => {
     expect(evidencias.find((e) => e.item === "pagina:receitas")?.resultado).toBe("atende");
   });
 
-  it("nao_atende (achado de navegacao) quando o unico candidato retornou erro HTTP confirmado", () => {
+  it("parcial: atalho quebrado nao reprova a categoria", () => {
     const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
       ["ldo", resultadoQuebrado("https://www.soutosoares.ba.gov.br/ldo", "retornou HTTP 404")],
     ]);
@@ -236,7 +322,8 @@ describe("verificarPaginasChave", () => {
     );
 
     const ldo = evidencias.filter((e) => e.item === "pagina:ldo");
-    expect(ldo.some((e) => e.resultado === "nao_atende")).toBe(true);
+    expect(ldo.some((e) => e.resultado === "parcial")).toBe(true);
+    expect(ldo[0]?.trecho).toContain("link quebrado em");
   });
 
   it(
@@ -255,6 +342,7 @@ describe("verificarPaginasChave", () => {
               {
                 candidato: candidatoFalso("https://x/receitas-velho"),
                 pagina: paginaFalsa("https://x/receitas-velho", 404),
+                confirmado: true,
                 motivo: "retornou HTTP 404",
               },
             ],
@@ -270,9 +358,7 @@ describe("verificarPaginasChave", () => {
         evidencias.some((e) => e.resultado === "atende" && e.url === "https://x/receitas-novo"),
       ).toBe(true);
       expect(
-        evidencias.some(
-          (e) => e.resultado === "nao_atende" && e.url === "https://x/receitas-velho",
-        ),
+        evidencias.some((e) => e.resultado === "parcial" && e.url === "https://x/receitas-velho"),
       ).toBe(true);
     },
   );

@@ -14,6 +14,17 @@ describe("extrairLinks", () => {
     expect(extrairLinks(html)).toEqual([{ href: "/receitas", texto: "Receitas e Despesas" }]);
   });
 
+  it("usa title ou texto alternativo da imagem quando a âncora não tem texto", () => {
+    expect(
+      extrairLinks(
+        '<a href="https://radar.exemplo/index.html" title="Radar da Transparência"><img alt="Radar público"></a>',
+      ),
+    ).toEqual([{ href: "https://radar.exemplo/index.html", texto: "Radar da Transparência" }]);
+    expect(
+      extrairLinks('<a href="/e-sic"><img alt="Serviço de Informação ao Cidadão"></a>'),
+    ).toEqual([{ href: "/e-sic", texto: "Serviço de Informação ao Cidadão" }]);
+  });
+
   it("ignora ancoras sem href, com javascript: ou so com #", () => {
     const html = `
       <a>sem href</a>

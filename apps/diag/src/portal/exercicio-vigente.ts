@@ -37,6 +37,18 @@ export function extrairAnosMencionados(texto: string): number[] {
   return [...new Set([...texto.matchAll(REGEX_ANO)].map((m) => Number(m[1])))];
 }
 
+const REGEX_CITACAO_LEI = /\blei\s*n?[ºo°]?\.?\s*\d+[/.-]\d{4}\b/gi;
+
+/**
+ * Remove citacoes de lei (ex.: "Lei 598/2021", "Lei nº 670/2025") antes de
+ * procurar o exercicio -- achado real: "LDO - 2022 Lei 598/2021" tem dois
+ * anos na mesma celula, mas so 2022 e o exercicio; 2021 e so o ano em que a
+ * lei foi promulgada.
+ */
+export function removerCitacoesDeLei(texto: string): string {
+  return texto.replace(REGEX_CITACAO_LEI, " ");
+}
+
 const REGEX_INTERVALO = /\b(20\d{2})\s*(?:-|a|\/|–)\s*(20\d{2})\b/gi;
 
 /**
@@ -72,8 +84,10 @@ function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[
   const trechos: string[] = [];
 
   for (const linhaHtml of linhas) {
-    const celulas = [...linhaHtml.matchAll(REGEX_CELULA)].map((m) => somenteTexto(m[1]));
-    const alvos = celulas.length > 0 ? celulas : [somenteTexto(linhaHtml)];
+    const celulas = [...linhaHtml.matchAll(REGEX_CELULA)].map((m) =>
+      removerCitacoesDeLei(somenteTexto(m[1])),
+    );
+    const alvos = celulas.length > 0 ? celulas : [removerCitacoesDeLei(somenteTexto(linhaHtml))];
 
     for (const alvo of alvos) {
       if (padroesInstrumento.some((padrao) => padrao.test(alvo))) {
@@ -138,6 +152,22 @@ export function temListagemPertinente(
   padroesInstrumento: readonly RegExp[],
 ): boolean {
   return trechosDoInstrumento(html, padroesInstrumento).length > 0;
+}
+
+/**
+ * Essa pagina confirma a categoria pelo conteudo (nao so por ter sido
+ * encontrada no menu)? Olha o `<title>` primeiro; sem titulo descritivo
+ * (ex.: Fator Sistemas), cai no mesmo teste de "listagem pertinente" usado
+ * para LDO/LOA/PPA. Generico -- `padroes` vem de `padroesDaCategoria`, para
+ * qualquer categoria de pagina-chave, nao so os 3 instrumentos.
+ */
+export function paginaConfirmaCategoria(html: string, padroes: readonly RegExp[]): boolean {
+  const tituloMatch = /<title>([^<]*)<\/title>/i.exec(html);
+  const titulo = tituloMatch?.[1] ?? "";
+  if (padroes.some((padrao) => padrao.test(titulo))) {
+    return true;
+  }
+  return temListagemPertinente(html, padroes);
 }
 
 /** Anos mencionados so nos trechos que de fato falam do instrumento (para a evidencia, nao o filtro). */

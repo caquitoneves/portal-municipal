@@ -25,7 +25,12 @@ export function extrairLinks(html: string): LinkEncontrado[] {
   let resultado: RegExpExecArray | null;
   while ((resultado = regexAncora.exec(html)) !== null) {
     const href = resultado[1]!.trim();
-    const texto = limparTexto(resultado[2]!);
+    const abertura = resultado[0].slice(0, resultado[0].indexOf(">") + 1);
+    const textoAncora = limparTexto(resultado[2]!);
+    const titulo = /\btitle\s*=\s*["']([^"']+)["']/i.exec(abertura)?.[1] ?? "";
+    const alternativaImagem =
+      /<(?:img|svg)\b[^>]*\b(?:alt|title)\s*=\s*["']([^"']+)["']/i.exec(resultado[2]!)?.[1] ?? "";
+    const texto = textoAncora || titulo || alternativaImagem;
     if (href === "" || href.startsWith("javascript:") || href.startsWith("#")) {
       continue;
     }

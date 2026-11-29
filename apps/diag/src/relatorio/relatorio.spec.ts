@@ -33,7 +33,7 @@ describe("montarResumo", () => {
     const texto = montarResumo(resultadoBase());
 
     expect(texto).toBe(
-      "Índice 90.59%, acima da faixa do Ouro (85%); o selo não veio por 1 critério essencial pendente.",
+      "Índice 90,59%, acima da faixa do Ouro (85,00%); o selo não veio por 1 critério essencial pendente. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).",
     );
   });
 
@@ -56,7 +56,7 @@ describe("montarResumo", () => {
       resultadoBase({ essenciaisPendentes: 0, nivel2026: "Ouro", indice2026: 91.16 }),
     );
 
-    expect(texto).toBe("Índice 91.16%, selo Ouro com todos os essenciais atendidos.");
+    expect(texto).toContain("Índice 91,16%, nível Ouro");
   });
 });
 
@@ -86,7 +86,7 @@ describe("montarComparacao", () => {
     const texto = montarComparacao(comparaveis);
 
     expect(texto).toContain("Território de Identidade: Chapada Diamantina");
-    expect(texto).toContain("Iramaia ganhou selo Prata com índice menor (82.63%)");
+    expect(texto).toContain("Iramaia ganhou selo Prata com índice menor (82,63%)");
   });
 
   it("lista quem tem indice melhor (achado real: Ipiau e Itagiba vs Aiquara)", () => {
@@ -116,8 +116,8 @@ describe("montarComparacao", () => {
 
     const texto = montarComparacao(comparaveis);
 
-    expect(texto).toContain("Ipiaú: índice 89.67% (Ouro)");
-    expect(texto).toContain("Itagibá: índice 91.51% (Ouro)");
+    expect(texto).toContain("Ipiaú: índice 89,67% (Ouro)");
+    expect(texto).toContain("Itagibá: índice 91,51% (Ouro)");
   });
 
   it("omite a secao (retorna null) quando nao ha vizinho melhor no territorio", () => {
@@ -177,6 +177,15 @@ describe("montarAchados", () => {
       "evidência: https://www.piata.ba.gov.br, coletado em 2026-11-29T12:00:00.000Z",
     );
   });
+
+  it("mostra no máximo um achado por categoria", () => {
+    const texto = montarAchados([
+      evidencia({ item: "pagina:ldo", resultado: "parcial", trecho: "atalho quebrado" }),
+      evidencia({ item: "ldo:exercicio_vigente", resultado: "nao_atende", trecho: "ano ausente" }),
+      evidencia({ item: "pagina:rreo", resultado: "parcial", trecho: "atalho quebrado" }),
+    ]);
+    expect(texto?.match(/\*\*.*ldo.*\*\*/gi)).toHaveLength(1);
+  });
 });
 
 describe("montarNaoVerificados", () => {
@@ -193,6 +202,23 @@ describe("montarNaoVerificados", () => {
     expect(texto).toContain("pagina:lgpd");
     expect(texto).not.toContain("pagina:rgf");
   });
+
+  it("consolida itens com a mesma causa e origem sem perder os identificadores", () => {
+    const texto = montarNaoVerificados([
+      evidencia({
+        item: "pagina:receitas",
+        resultado: "nao_verificado",
+        trecho: "homepage sem resposta",
+      }),
+      evidencia({
+        item: "pagina:despesas",
+        resultado: "nao_verificado",
+        trecho: "homepage sem resposta",
+      }),
+    ]);
+    expect(texto).toContain("pagina:receitas, pagina:despesas");
+    expect(texto?.match(/evidência:/g)).toHaveLength(1);
+  });
 });
 
 describe("montarRelatorio", () => {
@@ -205,6 +231,9 @@ describe("montarRelatorio", () => {
     expect(texto).toContain("Comparáveis não disponíveis.");
     expect(texto).toContain("Conferência automática em 2026-11-29.");
     expect(texto).toContain("Nota estimada, sem promessa de nota ou selo.");
+    expect(texto).toContain(
+      "Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa)",
+    );
   });
 
   it("omite o titulo da comparacao quando nao ha vizinho melhor", () => {
@@ -231,6 +260,16 @@ describe("montarRelatorio", () => {
 
     expect(texto).toContain("## Até 3 achados principais");
     expect(texto).toContain("pagina:ldo");
+  });
+
+  it("lista plataforma, HTTPS e tempo de resposta no que foi conferido e está ok", () => {
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+      evidencia({ item: "plataforma", resultado: "atende", trecho: "SAI detectado" }),
+      evidencia({ item: "site", resultado: "atende", trecho: "HTTPS, HTTP 200 em 350ms" }),
+    ]);
+    expect(texto).toContain("## O que foi conferido e está ok");
+    expect(texto).toContain("SAI detectado");
+    expect(texto).toContain("HTTPS, HTTP 200 em 350ms");
   });
 
   it("inclui a secao de nao verificados, separada dos achados, quando so ha incerteza", () => {

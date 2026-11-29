@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
 import type { StatusLink } from "./verificacoes.ts";
-import { verificarInstrumentoVigente } from "./coletar-achados.ts";
+import { coletarAchados, verificarInstrumentoVigente } from "./coletar-achados.ts";
 import type { CandidatoPaginaChave } from "./paginas-chave.ts";
 
 const COLETADO_EM = "2026-11-29T00:00:00.000Z";
@@ -10,6 +10,7 @@ interface PaginaFalsa {
   statusHttp: number | null;
   html?: string;
   urlFinal?: string;
+  conteudoEstavel?: boolean;
 }
 
 /**
@@ -29,6 +30,7 @@ function coletorFalso(paginas: Record<string, PaginaFalsa>): Coletor {
         statusHttp: pagina?.statusHttp ?? null,
         tempoRespostaMs: 0,
         html: pagina?.html ?? "",
+        conteudoEstavel: pagina?.conteudoEstavel ?? true,
         dominiosRequisicoes: [],
         coletadoEm: COLETADO_EM,
       };
@@ -38,6 +40,7 @@ function coletorFalso(paginas: Record<string, PaginaFalsa>): Coletor {
         url,
         tipo: "respondeu",
         statusHttp: paginas[url]?.statusHttp ?? 200,
+        urlFinal: url,
         coletadoEm: COLETADO_EM,
       }));
     },
@@ -103,7 +106,7 @@ describe("verificarInstrumentoVigente (teste de regressao: ordem dos candidatos 
       // o que e correto (nao ha por que reportar um link que nao precisou
       // ser checado). O que importa, e nao muda, e a conclusao principal.
       expect(
-        resultadoA.some((e) => e.url === "https://x/ldo-velho-404" && e.resultado === "nao_atende"),
+        resultadoA.some((e) => e.url === "https://x/ldo-velho-404" && e.resultado === "parcial"),
       ).toBe(true);
     },
   );
@@ -113,6 +116,7 @@ describe("verificarInstrumentoVigente (teste de regressao: ordem dos candidatos 
       "https://x/ldo-antigo": {
         statusHttp: 200,
         html: "<table><tr><td>LDO - 2024</td></tr></table>",
+        conteudoEstavel: true,
       },
     });
 
@@ -123,7 +127,14 @@ describe("verificarInstrumentoVigente (teste de regressao: ordem dos candidatos 
       { semCache: true },
     );
 
-    expect(evidencias[0]).toMatchObject({ item: "ldo:exercicio_vigente", resultado: "nao_atende" });
+    expect(
+      evidencias.find(
+        (e) => e.item === "ldo:exercicio_vigente" && e.trecho.includes("não localizado"),
+      ),
+    ).toMatchObject({
+      item: "ldo:exercicio_vigente",
+      resultado: "nao_atende",
+    });
   });
 
   it("nao_verificado quando nenhum candidato pode ser lido (todos quebrados ou falha de coleta)", async () => {
@@ -179,6 +190,38 @@ describe("verificarInstrumentoVigente (teste de regressao: ordem dos candidatos 
       expect(
         evidencias.some((e) => e.url === "https://x/ldo" && e.trecho.includes("erro 404")),
       ).toBe(true);
+      const atalho = evidencias.find((e) => e.item === "pagina:ldo");
+      expect(atalho).toMatchObject({ resultado: "parcial" });
+      expect(atalho?.trecho).toContain("link quebrado em https://x/");
+      expect(atalho?.atalhos?.[0]).toMatchObject({
+        categoria: "ldo",
+        rotulo: "LDO",
+        origem: "https://x/",
+        destino: "https://x/ldo",
+        destinoFinal: "https://x/erro/404",
+      });
     },
   );
+});
+
+describe("coletarAchados sem homepage disponível", () => {
+  it("não conclui ausência de links quando a página inicial não respondeu", async () => {
+    const coleta = await coletarAchados(
+      "https://www.exemplo.ba.gov.br/",
+      { semCache: false },
+      async () => coletorFalso({}),
+    );
+
+    expect(coleta.evidencias.find((e) => e.item === "site")?.resultado).toBe("nao_verificado");
+    expect(
+      coleta.evidencias
+        .filter((e) => e.item.startsWith("pagina:"))
+        .every(
+          (e) => e.resultado === "nao_verificado" && e.trecho.includes("homepage não respondeu"),
+        ),
+    ).toBe(true);
+    expect(coleta.evidencias.some((e) => e.trecho.includes("Nenhum link foi encontrado"))).toBe(
+      false,
+    );
+  });
 });

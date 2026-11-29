@@ -6,4 +6,11 @@ export interface Evidencia {
   url: string;
   coletadoEm: string;
   trecho: string;
+  atalhos?: {
+    categoria: string;
+    rotulo: string;
+    origem: string;
+    destino: string;
+    destinoFinal?: string;
+  }[];
 }
