@@ -40,4 +40,22 @@ export class CacheEmDisco {
     const entrada: EntradaCache<T> = { url, coletadoEm, dados };
     writeFileSync(this.caminhoPara(url), JSON.stringify(entrada, null, 2), "utf8");
   }
+
+  /**
+   * Conteúdo binário (ex.: PDF do RREO) ao lado do JSON de metadados da
+   * mesma URL, em `<hash>.bin` -- evita inflar o JSON com base64.
+   */
+  private caminhoBytesPara(url: string): string {
+    return this.caminhoPara(url).replace(/\.json$/, ".bin");
+  }
+
+  lerBytes(url: string): Uint8Array | null {
+    const caminho = this.caminhoBytesPara(url);
+    return existsSync(caminho) ? new Uint8Array(readFileSync(caminho)) : null;
+  }
+
+  gravarBytes(url: string, bytes: Uint8Array): void {
+    mkdirSync(this.diretorio, { recursive: true });
+    writeFileSync(this.caminhoBytesPara(url), bytes);
+  }
 }

@@ -158,11 +158,30 @@ export interface PaginaColetada {
   coletadoEm: string;
 }
 
+export interface ArquivoBaixado {
+  url: string;
+  urlFinal: string;
+  /** null quando não houve resposta (timeout, DNS, conexão recusada). */
+  statusHttp: number | null;
+  contentType: string | null;
+  /** null quando não houve resposta, a resposta foi erro ou passou do tamanho máximo. */
+  bytes: Uint8Array | null;
+  /** Motivo legível quando `bytes` é null. */
+  motivo?: string;
+  coletadoEm: string;
+}
+
 export interface Coletor {
   visitarPagina(url: string, opcoes: { semCache: boolean }): Promise<PaginaColetada>;
   verificarStatusLinks(urls: string[], opcoes: { semCache: boolean }): Promise<StatusLink[]>;
+  /** GET simples (sem renderizar), para PDFs. Mesmo limitador e cache da coleta. */
+  baixarArquivo(url: string, opcoes: { semCache: boolean }): Promise<ArquivoBaixado>;
   encerrar(): Promise<void>;
 }
+
+const TIMEOUT_DOWNLOAD_MS = 60_000;
+/** Teto por arquivo: um RREO real tem de 1 a 10 MB; acima disso, não baixa. */
+const TAMANHO_MAXIMO_ARQUIVO_BYTES = 40 * 1024 * 1024;
 
 function dataAtualIso(): string {
   return new Date().toISOString();
@@ -281,10 +300,81 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
     return resultados;
   }
 
+  const cacheArquivos = new CacheEmDisco(`${diretorioCache}/arquivos`);
+
+  async function baixarArquivo(
+    url: string,
+    opcoes: { semCache: boolean },
+  ): Promise<ArquivoBaixado> {
+    if (!opcoes.semCache) {
+      const emCache = cacheArquivos.ler<Omit<ArquivoBaixado, "bytes">>(url);
+      if (emCache) {
+        const bytes = cacheArquivos.lerBytes(url);
+        // Metadado sem os bytes (só um erro foi gravado) também vale como cache.
+        return { ...emCache.dados, bytes };
+      }
+    }
+
+    const coletadoEm = dataAtualIso();
+    const resultado: ArquivoBaixado = await limitador.executar(url, async () => {
+      try {
+        const resposta = await contexto.request.get(url, {
+          timeout: TIMEOUT_DOWNLOAD_MS,
+          maxRedirects: 5,
+        });
+        const base = {
+          url,
+          urlFinal: resposta.url(),
+          statusHttp: resposta.status(),
+          contentType: resposta.headers()["content-type"] ?? null,
+          coletadoEm,
+        };
+        if (!resposta.ok()) {
+          return { ...base, bytes: null, motivo: `retornou HTTP ${resposta.status()}` };
+        }
+        const tamanhoDeclarado = Number(resposta.headers()["content-length"] ?? 0);
+        if (tamanhoDeclarado > TAMANHO_MAXIMO_ARQUIVO_BYTES) {
+          return {
+            ...base,
+            bytes: null,
+            motivo: `arquivo de ${tamanhoDeclarado} bytes, acima do limite`,
+          };
+        }
+        const corpo = await resposta.body();
+        if (corpo.length > TAMANHO_MAXIMO_ARQUIVO_BYTES) {
+          return {
+            ...base,
+            bytes: null,
+            motivo: `arquivo de ${corpo.length} bytes, acima do limite`,
+          };
+        }
+        return { ...base, bytes: new Uint8Array(corpo) };
+      } catch {
+        return {
+          url,
+          urlFinal: url,
+          statusHttp: null,
+          contentType: null,
+          bytes: null,
+          motivo: "sem resposta na coleta",
+          coletadoEm,
+        };
+      }
+    });
+
+    // Falha de rede não vai para o cache: na próxima rodada, tenta de novo.
+    if (resultado.statusHttp !== null) {
+      const { bytes, ...metadados } = resultado;
+      cacheArquivos.gravar(url, metadados, coletadoEm);
+      if (bytes) cacheArquivos.gravarBytes(url, bytes);
+    }
+    return resultado;
+  }
+
   async function encerrar(): Promise<void> {
     await contexto.close();
     await browser.close();
   }
 
-  return { visitarPagina, verificarStatusLinks, encerrar };
+  return { visitarPagina, verificarStatusLinks, baixarArquivo, encerrar };
 }

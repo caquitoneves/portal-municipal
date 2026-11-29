@@ -44,6 +44,17 @@ function coletorFalso(paginas: Record<string, PaginaFalsa>): Coletor {
         coletadoEm: COLETADO_EM,
       }));
     },
+    async baixarArquivo(url: string) {
+      return {
+        url,
+        urlFinal: url,
+        statusHttp: null,
+        contentType: null,
+        bytes: null,
+        motivo: "sem resposta na coleta",
+        coletadoEm: COLETADO_EM,
+      };
+    },
     async encerrar() {},
   };
 }

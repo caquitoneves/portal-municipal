@@ -22,7 +22,13 @@ import {
   type ChavePaginaChave,
   type PaginaChaveEncontrada,
 } from "./paginas-chave.ts";
+import { carregarRegrasAnexosRreo } from "./anexos-rreo.ts";
 import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
+import {
+  escolherPeriodosParaAnexos,
+  extrairDocumentosPorPeriodo,
+  verificarAnexosDoPeriodo,
+} from "./rreo-pdf.ts";
 import { candidatosEntradaPortal } from "./portal-entrada.ts";
 import {
   extrairPeriodos,
@@ -201,6 +207,32 @@ export async function verificarInstrumentoVigente(
     },
     ...linksQuebrados,
   ];
+}
+
+/**
+ * Anexos do RREO (passo 5.3): na listagem de RREO ja confirmada, pega o
+ * PDF do bimestre mais recente e o do 6o bimestre mais recente, baixa
+ * (mesmo limitador e cache da coleta) e confere os cabecalhos "RREO -
+ * Anexo N". Listagem sem nenhum bimestre reconhecido nao gera evidencia de
+ * anexos -- a de atualidade ja fica "nao verificado" nesse caso.
+ */
+export async function verificarAnexosRreoDaListagem(
+  coletor: Coletor,
+  listagem: PaginaColetada,
+  opcoes: { semCache: boolean },
+): Promise<Evidencia[]> {
+  const documentos = extrairDocumentosPorPeriodo(listagem.html, listagem.url);
+  const alvos = escolherPeriodosParaAnexos(documentos);
+  if (alvos.length === 0) return [];
+
+  const regras = carregarRegrasAnexosRreo(
+    readFileSync(join(REPO_ROOT, "rules/lrf/rreo-anexos.yaml"), "utf8"),
+  );
+  const evidencias: Evidencia[] = [];
+  for (const alvo of alvos) {
+    evidencias.push(await verificarAnexosDoPeriodo(coletor, alvo, listagem.url, regras, opcoes));
+  }
+  return evidencias;
 }
 
 /**
@@ -451,6 +483,11 @@ export async function coletarAchados(
         verificarAtualidade(periodos, tipo, chave, paginaValida),
         verificarSerieHistorica(periodos, tipo, chave, paginaValida),
       );
+      if (chave === "rreo" && paginaValida.conteudoEstavel) {
+        evidenciasRreoRgf.push(
+          ...(await verificarAnexosRreoDaListagem(coletor, paginaValida, opcoes)),
+        );
+      }
     }
 
     return {

@@ -31,6 +31,17 @@ describe("CacheEmDisco", () => {
     expect(entrada?.dados).toEqual({ html: "<html></html>" });
   });
 
+  it("grava e lê bytes de um arquivo, separados do JSON da mesma URL", () => {
+    const url = "https://x.ba.gov.br/rreo.pdf";
+    expect(cache.lerBytes(url)).toBeNull();
+
+    cache.gravar(url, { statusHttp: 200 }, "2026-11-29");
+    cache.gravarBytes(url, new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+
+    expect([...cache.lerBytes(url)!]).toEqual([0x25, 0x50, 0x44, 0x46]);
+    expect(cache.ler<{ statusHttp: number }>(url)?.dados.statusHttp).toBe(200);
+  });
+
   it("usa chaves diferentes para URLs diferentes", () => {
     cache.gravar("https://a.gov.br", { v: 1 }, "2026-11-29");
     cache.gravar("https://b.gov.br", { v: 2 }, "2026-11-29");
