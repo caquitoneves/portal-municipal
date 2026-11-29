@@ -1,7 +1,7 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { Evidencia } from "./evidencia.ts";
-import { temTextoPesquisavel, type TextoPdf } from "./pdf-texto.ts";
+import { paginasIlegiveis, temTextoPesquisavel, type TextoPdf } from "./pdf-texto.ts";
 
 const listaAnexosSchema = z.object({
   obrigatorios: z.array(z.number().int().min(1).max(20)).min(1),
@@ -93,16 +93,36 @@ function listar(numeros: number[]): string {
   return numeros.join(", ");
 }
 
+/** [1, 2, 3, 5] → "1–3, 5". */
+export function listarPaginas(paginas: number[]): string {
+  const faixas: string[] = [];
+  let inicio = paginas[0];
+  for (let i = 1; i <= paginas.length; i++) {
+    const atual = paginas[i];
+    const anterior = paginas[i - 1]!;
+    if (atual !== anterior + 1) {
+      faixas.push(inicio === anterior ? `${anterior}` : `${inicio}–${anterior}`);
+      inicio = atual;
+    }
+  }
+  return faixas.join(", ");
+}
+
 /**
  * Anexos do RREO (Cartilha PNTP 11.6, disponibilidade: "todos os anexos
  * obrigatórios"). Compara os cabeçalhos "RREO - Anexo N" achados no texto
  * do PDF com a lista de `rules/lrf/rreo-anexos.yaml` para o bimestre.
  *
  * Regras de conclusão (spec M1 §3.3.6 e CLAUDE.md regra 4):
- * - PDF sem texto pesquisável: "nao_verificado" (precisa de OCR);
+ * - PDF sem nenhuma página legível: "nao_verificado" (precisa de OCR);
  * - o PDF declara outro bimestre que não o da listagem: "nao_verificado";
- * - anexo da lista ausente: "parcial" enquanto a lista for rascunho, nunca
- *   "nao_atende";
+ * - nenhum cabeçalho reconhecido: "nao_verificado" (pode ser outro formato
+ *   de cabeçalho, não ausência);
+ * - anexo da lista ausente com alguma página ilegível: "nao_verificado" --
+ *   o anexo pode estar justamente na página escaneada (achado real: Piatã,
+ *   5º bim. 2026, 22 de 33 páginas só com o carimbo do Diário);
+ * - anexo da lista ausente com todas as páginas legíveis: "parcial"
+ *   enquanto a lista for rascunho, nunca "nao_atende";
  * - todos os anexos da lista presentes: "atende" só com a lista validada;
  *   enquanto for rascunho, "nao_verificado", com os anexos achados no
  *   trecho -- a prova é dos cabeçalhos, mas a lista de referência ainda
@@ -142,9 +162,26 @@ export function verificarAnexosRreo(
     encontrados.length > 0
       ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina})`).join(", ")}`
       : 'nenhum cabeçalho "RREO - Anexo N" encontrado no PDF';
+  const ilegiveis = paginasIlegiveis(texto);
   const ressalva = regras.rascunho
     ? ` Lista de referência ainda em rascunho (rules/lrf/rreo-anexos.yaml, versão ${regras.versao}), a validar contra o Manual de Demonstrativos Fiscais da STN.`
     : "";
+
+  if (encontrados.length === 0) {
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `RREO do ${rotulo}: nenhum cabeçalho "RREO - Anexo N" foi reconhecido no texto do PDF (${texto.paginas.length} páginas); os anexos não foram conferidos.`,
+    };
+  }
+
+  if (faltantes.length > 0 && ilegiveis.length > 0) {
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `RREO do ${rotulo}: os anexos ${listar(faltantes)} não aparecem nas páginas com texto, mas ${ilegiveis.length} de ${texto.paginas.length} páginas não têm texto legível (p. ${listarPaginas(ilegiveis)}) e não puderam ser conferidas sem OCR; ${achadosTexto}.`,
+    };
+  }
 
   if (faltantes.length > 0) {
     return {

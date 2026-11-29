@@ -6,10 +6,17 @@ import {
   carregarRegrasAnexosRreo,
   detectarAnexosRreo,
   detectarPeriodosNoPdf,
+  listarPaginas,
   verificarAnexosRreo,
   type RegrasAnexosRreo,
 } from "./anexos-rreo.ts";
-import { extrairTextoPdf, temTextoPesquisavel, type TextoPdf } from "./pdf-texto.ts";
+import {
+  extrairTextoPdf,
+  paginaLegivel,
+  paginasIlegiveis,
+  temTextoPesquisavel,
+  type TextoPdf,
+} from "./pdf-texto.ts";
 
 const PILOTOS = join(REPO_ROOT, "apps/diag/test/fixtures/pilotos");
 
@@ -62,6 +69,31 @@ describe("detectarAnexosRreo", () => {
   });
 });
 
+describe("legibilidade por página", () => {
+  it("página só com o carimbo do Diário não conta como legível", () => {
+    const carimbo =
+      "Quinta-feira 26 de Novembro de 2026 34 - Ano - Nº 4120 Piatã CERTIFICAÇÃO DIGITAL: AV3F12AJNJZ+BQW5C5CRQW";
+    expect(paginaLegivel(carimbo)).toBe(false);
+  });
+
+  it("fonte sem mapeamento (símbolos ou caracteres de controle) não conta, mesmo com rodapé legível", () => {
+    const rodape =
+      "Fonte: Sistema Contábil. Esta edição encontra-se no site oficial deste ente. Piatã CERTIFICAÇÃO DIGITAL";
+    expect(paginaLegivel(`!!"#$% & '() *+ ,"-,.% `.repeat(20))).toBe(false);
+    expect(paginaLegivel(`${"  ".repeat(60)} ${rodape}`)).toBe(false);
+  });
+
+  it("tabela fiscal com muitos números continua legível", () => {
+    const linha = "RECEITAS CORRENTES (I) 12.345.678,90 1.234.567,89 10,00 ";
+    expect(paginaLegivel(linha.repeat(8))).toBe(true);
+  });
+
+  it("listarPaginas agrupa faixas consecutivas", () => {
+    expect(listarPaginas([1, 2, 3, 5, 7, 8])).toBe("1–3, 5, 7–8");
+    expect(listarPaginas([4])).toBe("4");
+  });
+});
+
 describe("verificarAnexosRreo com texto sintético", () => {
   const pdf = {
     url: "https://exemplo.ba.gov.br/rreo.pdf",
@@ -88,6 +120,22 @@ describe("verificarAnexosRreo com texto sintético", () => {
   it("anexo ausente com lista validada é não atende", () => {
     const texto = { paginas: [paginaLonga("RREO - Anexo 1")] };
     expect(verificarAnexosRreo(texto, pdf, regrasValidadas).resultado).toBe("nao_atende");
+  });
+
+  it("anexo ausente com páginas ilegíveis fica não verificado, citando as páginas", () => {
+    const texto = {
+      paginas: [paginaLonga("RREO - Anexo 1"), "", "", paginaLonga("RREO - Anexo 2")],
+    };
+    const evidencia = verificarAnexosRreo(texto, pdf, regrasRascunho);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("2 de 4 páginas não têm texto legível (p. 2–3)");
+  });
+
+  it("nenhum cabeçalho reconhecido fica não verificado, não não atende", () => {
+    const texto = { paginas: [paginaLonga("Demonstrativo da receita")] };
+    const evidencia = verificarAnexosRreo(texto, pdf, regrasValidadas);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("nenhum cabeçalho");
   });
 
   it("PDF que declara outro bimestre fica não verificado", () => {
@@ -150,5 +198,31 @@ describe("PDFs reais do piloto (sem rede)", () => {
       regrasValidadas,
     );
     expect(evidencia.resultado).toBe("atende");
+  });
+});
+
+describe("Piatã, RREO do 6º bim. 2025 (SAI, fonte sem mapeamento Unicode)", () => {
+  let piata: TextoPdf;
+  const fixture = lerFixturePdf("piata", "rreo-6bim-2025.pdf");
+
+  beforeAll(async () => {
+    piata = await extrairTextoPdf(fixture.bytes);
+  }, 60_000);
+
+  it("só a p. 5 (rodapé com a nota da Betha e o carimbo) tem texto legível", () => {
+    expect(piata.paginas).toHaveLength(35);
+    expect(paginasIlegiveis(piata)).toEqual(
+      Array.from({ length: 35 }, (_, i) => i + 1).filter((p) => p !== 5),
+    );
+  });
+
+  it("sem cabeçalho reconhecível, os anexos ficam não verificados", () => {
+    const evidencia = verificarAnexosRreo(
+      piata,
+      { url: fixture.url, coletadoEm: fixture.coletadoEm, periodo: 6, ano: 2025 },
+      regrasValidadas,
+    );
+    expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: fixture.url });
+    expect(evidencia.trecho).toContain("nenhum cabeçalho");
   });
 });
