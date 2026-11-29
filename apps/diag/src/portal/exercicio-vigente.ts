@@ -92,10 +92,13 @@ function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[
  * saber que trecho da pagina de fato fala desse instrumento.
  *
  * Para LDO/LOA, basta o ano corrente aparecer nesse trecho. Para o PPA
- * (plano de varios anos), aceita o ano corrente isolado OU um intervalo
- * explicito que o contenha -- regra aproximada, deixada clara aqui porque
- * a Cartilha nao foi conferida ainda para o criterio exato do PPA (so
- * temos o exemplo real de LDO, em achados-piloto.md).
+ * (plano de varios anos) EXIGE um intervalo explicito que contenha o ano
+ * vigente (ex.: "2022-2025") -- um ano isolado no trecho do PPA nao basta:
+ * poderia ser so a data de publicacao ou outro numero qualquer na mesma
+ * celula, igual ao que aconteceu com LDO/RGF em Souto Soares (ver teste de
+ * regressao). Regra aproximada, porque a Cartilha nao foi conferida ainda
+ * para o criterio exato do PPA (so temos o exemplo real de LDO, em
+ * achados-piloto.md).
  */
 export function contemExercicioVigente(
   instrumento: InstrumentoComExercicio,
@@ -104,10 +107,6 @@ export function contemExercicioVigente(
   ano = anoVigente(),
 ): boolean {
   for (const trecho of trechosDoInstrumento(html, padroesInstrumento)) {
-    if (extrairAnosMencionados(trecho).includes(ano)) {
-      return true;
-    }
-
     if (instrumento === "ppa") {
       const dentroDeIntervalo = extrairIntervalos(trecho).some(([inicio, fim]) => {
         const [de, ate] = inicio <= fim ? [inicio, fim] : [fim, inicio];
@@ -116,10 +115,29 @@ export function contemExercicioVigente(
       if (dentroDeIntervalo) {
         return true;
       }
+      continue;
+    }
+
+    if (extrairAnosMencionados(trecho).includes(ano)) {
+      return true;
     }
   }
 
   return false;
+}
+
+/**
+ * Alguma celula/trecho da pagina de fato fala desse instrumento? Usado
+ * para distinguir "pagina generica" (nao verificado -- nunca vimos uma
+ * listagem de LDO/LOA/PPA de verdade) de "listagem do instrumento
+ * carregou e esta vazia do exercicio vigente" (nao_atende, uma conclusao
+ * de verdade).
+ */
+export function temListagemPertinente(
+  html: string,
+  padroesInstrumento: readonly RegExp[],
+): boolean {
+  return trechosDoInstrumento(html, padroesInstrumento).length > 0;
 }
 
 /** Anos mencionados so nos trechos que de fato falam do instrumento (para a evidencia, nao o filtro). */

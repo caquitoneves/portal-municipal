@@ -1,6 +1,7 @@
 import type { Evidencia, ResultadoVerificacao } from "./evidencia.ts";
 import { CATEGORIAS_PAGINA_CHAVE, type ChavePaginaChave } from "./paginas-chave.ts";
 import type { SinalPlataforma } from "./plataformas.ts";
+import type { ResultadoVisitaCandidatos } from "./visitar-candidatos.ts";
 
 export interface DadosColetaSite {
   url: string;
@@ -162,56 +163,63 @@ export function verificarLinksMenu(
 }
 
 /**
- * Para cada categoria de pagina-chave, usa o status (ja verificado, nao so
- * "achou um link") da URL representante da categoria. "Atende" exige uma
- * resposta HTTP confirmada, nao so a existencia do link no menu (CLAUDE.md
- * regra 4). Categoria sem link no menu, ou cuja verificacao falhou do nosso
- * lado, vira "nao_verificado" -- nunca "nao_atende" so por falta de prova.
+ * Para cada categoria de pagina-chave, usa o resultado de visitar TODOS os
+ * candidatos plausiveis (`visitarCandidatos`), nao so o primeiro achado no
+ * HTML. "Atende" exige uma pagina de fato confirmada (sem erro nem 404
+ * suave), nao so a existencia de um link no menu (CLAUDE.md regra 4). Um
+ * candidato quebrado gera um achado de navegacao separado, mesmo quando
+ * outro candidato da mesma categoria leva a pagina certa -- a ordem dos
+ * links no HTML nao decide mais o resultado.
  */
 export function verificarPaginasChave(
-  statusPorCategoria: Map<ChavePaginaChave, StatusLink>,
+  resultadosPorCategoria: Map<ChavePaginaChave, ResultadoVisitaCandidatos>,
   urlPagina: string,
   coletadoEmPadrao: string,
 ): Evidencia[] {
-  return CATEGORIAS_PAGINA_CHAVE.map(({ chave }) => {
-    const status = statusPorCategoria.get(chave);
+  const evidencias: Evidencia[] = [];
 
-    if (!status) {
-      return {
+  for (const { chave } of CATEGORIAS_PAGINA_CHAVE) {
+    const resultado = resultadosPorCategoria.get(chave);
+
+    if (!resultado || (resultado.valido === null && resultado.quebrados.length === 0)) {
+      evidencias.push({
         item: `pagina:${chave}`,
         resultado: "nao_verificado",
         url: urlPagina,
         coletadoEm: coletadoEmPadrao,
         trecho: "nenhum link encontrado para esta categoria na pagina inicial",
-      };
+      });
+      continue;
     }
 
-    if (status.tipo === "falha_coleta") {
-      return {
-        item: `pagina:${chave}`,
-        resultado: "nao_verificado",
-        url: status.url,
-        coletadoEm: status.coletadoEm,
-        trecho: "link encontrado, mas a verificacao do destino falhou na coleta",
-      };
-    }
-
-    if (status.statusHttp >= 400) {
-      return {
+    for (const quebrado of resultado.quebrados) {
+      evidencias.push({
         item: `pagina:${chave}`,
         resultado: "nao_atende",
-        url: status.url,
-        coletadoEm: status.coletadoEm,
-        trecho: `link encontrado, mas a URL retornou HTTP ${status.statusHttp}`,
-      };
+        url: quebrado.candidato.url,
+        coletadoEm: quebrado.pagina.coletadoEm,
+        trecho: `link encontrado (via ${quebrado.candidato.paginaOrigem}), mas ${quebrado.motivo ?? "falhou"}`,
+      });
     }
 
-    return {
-      item: `pagina:${chave}`,
-      resultado: "atende",
-      url: status.url,
-      coletadoEm: status.coletadoEm,
-      trecho: `link encontrado e confirmado (HTTP ${status.statusHttp})`,
-    };
-  });
+    if (resultado.valido) {
+      evidencias.push({
+        item: `pagina:${chave}`,
+        resultado: "atende",
+        url: resultado.valido.pagina.url,
+        coletadoEm: resultado.valido.pagina.coletadoEm,
+        trecho: `link encontrado e confirmado (HTTP ${resultado.valido.pagina.statusHttp})`,
+      });
+    } else {
+      evidencias.push({
+        item: `pagina:${chave}`,
+        resultado: "nao_verificado",
+        url: urlPagina,
+        coletadoEm: coletadoEmPadrao,
+        trecho: `nenhum dos ${resultado.quebrados.length} candidato(s) pode ser confirmado`,
+      });
+    }
+  }
+
+  return evidencias;
 }

@@ -7,7 +7,9 @@ import {
   type StatusLink,
 } from "./verificacoes.ts";
 import type { SinalPlataforma } from "./plataformas.ts";
-import type { ChavePaginaChave } from "./paginas-chave.ts";
+import type { CandidatoPaginaChave, ChavePaginaChave } from "./paginas-chave.ts";
+import type { PaginaColetada } from "../rede/coletar.ts";
+import type { ResultadoVisitaCandidatos } from "./visitar-candidatos.ts";
 
 const COLETADO_EM = "2026-11-29T12:00:00.000Z";
 
@@ -174,10 +176,43 @@ describe("verificarLinksMenu", () => {
   });
 });
 
+function candidatoFalso(
+  url: string,
+  paginaOrigem = "https://www.piata.ba.gov.br",
+): CandidatoPaginaChave {
+  return { url, texto: "Receitas", origemMatch: "texto", paginaOrigem };
+}
+
+function paginaFalsa(url: string, statusHttp: number, coletadoEm = COLETADO_EM): PaginaColetada {
+  return {
+    url,
+    urlSolicitada: url,
+    statusHttp,
+    tempoRespostaMs: 0,
+    html: "",
+    dominiosRequisicoes: [],
+    coletadoEm,
+  };
+}
+
+function resultadoValido(url: string): ResultadoVisitaCandidatos {
+  return {
+    valido: { candidato: candidatoFalso(url), pagina: paginaFalsa(url, 200) },
+    quebrados: [],
+  };
+}
+
+function resultadoQuebrado(url: string, motivo: string): ResultadoVisitaCandidatos {
+  return {
+    valido: null,
+    quebrados: [{ candidato: candidatoFalso(url), pagina: paginaFalsa(url, 404), motivo }],
+  };
+}
+
 describe("verificarPaginasChave", () => {
-  it("atende so quando o link foi encontrado E a URL respondeu com sucesso", () => {
-    const porCategoria = new Map<ChavePaginaChave, StatusLink>([
-      ["receitas", statusOk("https://www.piata.ba.gov.br/receitas")],
+  it("atende so quando um candidato foi encontrado E confirmado (nao so por existir um link)", () => {
+    const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
+      ["receitas", resultadoValido("https://www.piata.ba.gov.br/receitas")],
     ]);
 
     const evidencias = verificarPaginasChave(
@@ -189,9 +224,9 @@ describe("verificarPaginasChave", () => {
     expect(evidencias.find((e) => e.item === "pagina:receitas")?.resultado).toBe("atende");
   });
 
-  it("nao_atende quando o link foi encontrado mas a URL retornou erro HTTP confirmado", () => {
-    const porCategoria = new Map<ChavePaginaChave, StatusLink>([
-      ["ldo", statusErro("https://www.soutosoares.ba.gov.br/ldo", 404)],
+  it("nao_atende (achado de navegacao) quando o unico candidato retornou erro HTTP confirmado", () => {
+    const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
+      ["ldo", resultadoQuebrado("https://www.soutosoares.ba.gov.br/ldo", "retornou HTTP 404")],
     ]);
 
     const evidencias = verificarPaginasChave(
@@ -200,12 +235,63 @@ describe("verificarPaginasChave", () => {
       COLETADO_EM,
     );
 
-    expect(evidencias.find((e) => e.item === "pagina:ldo")?.resultado).toBe("nao_atende");
+    const ldo = evidencias.filter((e) => e.item === "pagina:ldo");
+    expect(ldo.some((e) => e.resultado === "nao_atende")).toBe(true);
   });
 
-  it("nao_verificado quando a categoria nao tem link, e tambem quando a verificacao do link falhou", () => {
-    const porCategoria = new Map<ChavePaginaChave, StatusLink>([
-      ["rreo", statusFalhaColeta("https://x/rreo")],
+  it(
+    "teste de regressao: um 404 num candidato continua como achado de navegacao mesmo " +
+      "quando outro candidato da mesma categoria confirma a pagina",
+    () => {
+      const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
+        [
+          "receitas",
+          {
+            valido: {
+              candidato: candidatoFalso("https://x/receitas-novo"),
+              pagina: paginaFalsa("https://x/receitas-novo", 200),
+            },
+            quebrados: [
+              {
+                candidato: candidatoFalso("https://x/receitas-velho"),
+                pagina: paginaFalsa("https://x/receitas-velho", 404),
+                motivo: "retornou HTTP 404",
+              },
+            ],
+          },
+        ],
+      ]);
+
+      const evidencias = verificarPaginasChave(porCategoria, "https://x/", COLETADO_EM).filter(
+        (e) => e.item === "pagina:receitas",
+      );
+
+      expect(
+        evidencias.some((e) => e.resultado === "atende" && e.url === "https://x/receitas-novo"),
+      ).toBe(true);
+      expect(
+        evidencias.some(
+          (e) => e.resultado === "nao_atende" && e.url === "https://x/receitas-velho",
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("nao_verificado quando a categoria nao tem candidato, e tambem quando todos falharam na coleta", () => {
+    const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
+      [
+        "rreo",
+        {
+          valido: null,
+          quebrados: [
+            {
+              candidato: candidatoFalso("https://x/rreo"),
+              pagina: paginaFalsa("https://x/rreo", 0),
+              motivo: "a pagina nao respondeu",
+            },
+          ],
+        },
+      ],
     ]);
 
     const evidencias = verificarPaginasChave(
@@ -214,11 +300,13 @@ describe("verificarPaginasChave", () => {
       COLETADO_EM,
     );
 
-    expect(evidencias.find((e) => e.item === "pagina:rreo")?.resultado).toBe("nao_verificado");
+    expect(
+      evidencias.find((e) => e.item === "pagina:rreo" && e.resultado === "nao_verificado"),
+    ).toBeTruthy();
     expect(evidencias.find((e) => e.item === "pagina:ldo")?.resultado).toBe("nao_verificado");
   });
 
-  it("nunca marca nao_atende so por falta de link na pagina inicial", () => {
+  it("nunca marca nao_atende so por falta de candidato na pagina inicial", () => {
     const evidencias = verificarPaginasChave(new Map(), "https://www.piata.ba.gov.br", COLETADO_EM);
 
     expect(evidencias.every((e) => e.resultado !== "nao_atende")).toBe(true);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   montarAchados,
+  montarAvisoColeta,
   montarComparacao,
   montarNaoVerificados,
   montarRelatorio,
@@ -254,5 +255,46 @@ describe("montarRelatorio", () => {
 
     expect(semEvidencias).not.toContain("## Até 3 achados principais");
     expect(tudoAtende).not.toContain("## Até 3 achados principais");
+  });
+
+  it(
+    "diz explicitamente que a coleta nao foi concluida, em vez de um relatorio vazio " +
+      "parecer 'tudo certo' (achado real: excecao em coletarAchados dava evidencias=[])",
+    () => {
+      const texto = montarRelatorio(
+        resultadoBase(),
+        { disponivel: false },
+        "2026-11-29",
+        undefined,
+        [],
+        "timeout ao navegar para https://www.exemplo.ba.gov.br",
+      );
+
+      expect(texto).toContain("## Coleta do portal não concluída");
+      expect(texto).toContain("timeout ao navegar");
+    },
+  );
+
+  it("nao mostra o aviso de coleta nao concluida quando a coleta correu bem (mesmo com evidencias=[])", () => {
+    const texto = montarRelatorio(
+      resultadoBase(),
+      { disponivel: false },
+      "2026-11-29",
+      undefined,
+      [],
+      null,
+    );
+
+    expect(texto).not.toContain("## Coleta do portal não concluída");
+  });
+});
+
+describe("montarAvisoColeta", () => {
+  it("retorna null quando a coleta nao falhou", () => {
+    expect(montarAvisoColeta(null)).toBeNull();
+  });
+
+  it("inclui o motivo da falha quando a coleta nao foi concluida", () => {
+    expect(montarAvisoColeta("timeout ao navegar")).toContain("timeout ao navegar");
   });
 });

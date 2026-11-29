@@ -67,14 +67,15 @@ describe("contemExercicioVigente", () => {
     expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2026)).toBe(true);
   });
 
-  it("PPA: atende com o ano isolado ou com um intervalo que contenha o ano vigente, na linha do PPA", () => {
-    expect(contemExercicioVigente("ppa", "PPA 2026", PADROES_PPA, 2026)).toBe(true);
+  it("PPA: exige um intervalo explicito que contenha o ano vigente -- um ano isolado nao basta", () => {
     expect(contemExercicioVigente("ppa", "Plano Plurianual 2022-2025", PADROES_PPA, 2024)).toBe(
       true,
     );
     expect(contemExercicioVigente("ppa", "Plano Plurianual 2022-2025", PADROES_PPA, 2026)).toBe(
       false,
     );
+    // ano isolado, sem intervalo: nao confirma vigencia (podia ser so a data de publicacao)
+    expect(contemExercicioVigente("ppa", "PPA 2026", PADROES_PPA, 2026)).toBe(false);
   });
 
   it("sem estrutura de tabela, trata a pagina inteira como uma linha so", () => {

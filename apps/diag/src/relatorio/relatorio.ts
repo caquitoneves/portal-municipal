@@ -135,14 +135,34 @@ const RODAPE =
   "Conferência automática em {data}. Não é a avaliação oficial do Tribunal de Contas " +
   "nem do PNTP. Nota estimada, sem promessa de nota ou selo.";
 
+/**
+ * Quando a coleta no portal falha por completo (excecao em `coletarAchados`:
+ * timeout, crash, etc.), `evidencias` fica vazio -- e um relatorio so com
+ * resumo/comparacao do PNTP parece "tudo limpo", quando na verdade nada foi
+ * verificado. Essa secao deixa isso explicito, com o motivo, em vez de
+ * silenciar a falha (achado real: um relatorio assim foi confundido com
+ * "portal sem problemas").
+ */
+export function montarAvisoColeta(motivoFalha: string | null): string | null {
+  if (motivoFalha === null) {
+    return null;
+  }
+  return (
+    `A coleta automática no portal não foi concluída (${motivoFalha}). As verificações ` +
+    "abaixo não foram feitas -- o resumo e a comparação vêm só do CSV oficial do PNTP."
+  );
+}
+
 export function montarRelatorio(
   resultado: ResultadoOficial,
   comparaveis: ResultadoComparaveis,
   dataColeta: string,
   criteriosPendentes?: string[],
   evidencias?: Evidencia[],
+  motivoFalhaColeta: string | null = null,
 ): string {
   const comparacao = montarComparacao(comparaveis);
+  const avisoColeta = montarAvisoColeta(motivoFalhaColeta);
   const achados = evidencias ? montarAchados(evidencias) : null;
   const naoVerificados = evidencias ? montarNaoVerificados(evidencias) : null;
 
@@ -154,6 +174,10 @@ export function montarRelatorio(
     montarResumo(resultado, criteriosPendentes),
     "",
   ];
+
+  if (avisoColeta !== null) {
+    blocos.push("## Coleta do portal não concluída", "", avisoColeta, "");
+  }
 
   if (comparacao !== null) {
     blocos.push("## Comparação com o território", "", comparacao, "");

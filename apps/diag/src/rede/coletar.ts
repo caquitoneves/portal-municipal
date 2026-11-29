@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext } from "playwright";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { StatusLink } from "../portal/verificacoes.ts";
 import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
@@ -13,6 +13,103 @@ export const USER_AGENT = "MencerDiag/0.1 (+contato-pendente)";
 const INTERVALO_MINIMO_MS = 1000;
 const TIMEOUT_NAVEGACAO_MS = 30_000;
 const TIMEOUT_REQUISICAO_MS = 15_000;
+const ESTABILIDADE_INTERVALO_MS = 500;
+const ESTABILIDADE_TIMEOUT_MS = 10_000;
+const ESTABILIDADE_REPETICOES_MINIMAS = 2;
+
+/**
+ * Espera o conteudo parar de mudar, em vez de confiar so em "networkidle".
+ * Achado real: a tabela de RREO/RGF (e de LDO) de alguns municipios (SAI)
+ * mostra "Nenhum dado cadastrado" por uma fracao de segundo ANTES do XHR
+ * com os dados de verdade terminar e re-renderizar -- "networkidle" ja
+ * tinha disparado nesse instante, porque a propria chamada que busca os
+ * dados conta como a rede ociosa logo depois. Sem esperar a estabilizar,
+ * um estado vazio transitorio virava conclusao errada.
+ *
+ * Poll com timeout, nao uma pausa fixa -- mas exige DUAS leituras iguais
+ * seguidas, nao uma: um unico par igual pode ser coincidencia (a mudanca
+ * podia estar acontecendo bem entre dois polls, como um teste proprio
+ * revelou). Duas seguidas reduz bastante essa chance, ao custo de um
+ * pouco mais de espera.
+ */
+async function aguardarConteudoEstavel(pagina: Page): Promise<string> {
+  let anterior = await pagina.content().catch(() => "");
+  let repeticoes = 0;
+  const inicio = Date.now();
+
+  while (Date.now() - inicio < ESTABILIDADE_TIMEOUT_MS) {
+    await pagina.waitForTimeout(ESTABILIDADE_INTERVALO_MS);
+    const atual = await pagina.content().catch(() => anterior);
+
+    if (atual === anterior) {
+      repeticoes++;
+      if (repeticoes >= ESTABILIDADE_REPETICOES_MINIMAS) {
+        return atual;
+      }
+    } else {
+      repeticoes = 0;
+      anterior = atual;
+    }
+  }
+
+  return anterior;
+}
+
+const SELETOR_CANDIDATOS_MENU = 'button:not([type="submit"]), [role="button"]:not([type="submit"])';
+const REGEX_TEXTO_MENU = /^menu$/i;
+const REGEX_CLASSE_OU_ARIA_MENU = /menu-toggle|navbar-toggler|hamburger|sidebar-toggle/i;
+const MAX_TOGGLES_POR_PAGINA = 2;
+
+/**
+ * Procura e clica um numero limitado de botoes que parecem abrir um menu de
+ * navegacao (texto exatamente "menu", ou classe/aria-label com um nome
+ * conhecido de alternador de menu), fora de qualquer `<form>` -- nunca
+ * envia formulario. Achado real: em Aiquara (SAI), SIC, Ouvidoria, RREO,
+ * RGF e o encarregado de LGPD so aparecem no HTML depois de clicar no botao
+ * "menu" da barra lateral; sem isso, esses links simplesmente nao existem
+ * no DOM capturado. Generico (nao depende de nada especifico de Aiquara):
+ * se nao achar um botao assim, nao faz nada.
+ */
+async function tentarExpandirMenu(pagina: Page): Promise<boolean> {
+  let cliques = 0;
+
+  try {
+    const candidatos = pagina.locator(SELETOR_CANDIDATOS_MENU);
+    const total = Math.min(await candidatos.count(), MAX_TOGGLES_POR_PAGINA * 20);
+
+    for (let i = 0; i < total && cliques < MAX_TOGGLES_POR_PAGINA; i++) {
+      const elemento = candidatos.nth(i);
+      const [texto, classe, ariaLabel, dentroDeForm] = await Promise.all([
+        elemento.textContent().catch(() => null),
+        elemento.getAttribute("class").catch(() => null),
+        elemento.getAttribute("aria-label").catch(() => null),
+        elemento.evaluate((el) => el.closest("form") !== null).catch(() => true),
+      ]);
+
+      if (dentroDeForm) continue;
+
+      const pareceToggleDeMenu =
+        REGEX_TEXTO_MENU.test((texto ?? "").trim()) ||
+        REGEX_CLASSE_OU_ARIA_MENU.test(classe ?? "") ||
+        REGEX_CLASSE_OU_ARIA_MENU.test(ariaLabel ?? "");
+
+      if (!pareceToggleDeMenu) continue;
+
+      const clicou = await elemento
+        .click({ timeout: 2000 })
+        .then(() => true)
+        .catch(() => false);
+      if (clicou) {
+        cliques++;
+      }
+    }
+  } catch {
+    // Pagina sem esse padrao de menu, ou alguma interacao falhou: segue
+    // com o HTML que ja tem, sem quebrar a coleta por isso.
+  }
+
+  return cliques > 0;
+}
 
 export interface PaginaColetada {
   /** URL final, depois de redirecionamentos -- base certa para resolver links relativos. */
@@ -84,7 +181,13 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
         .then((resposta) => resposta?.status() ?? null)
         .catch(() => null);
       const tempoRespostaMs = Date.now() - inicio;
-      const html = await pagina.content().catch(() => "");
+
+      let html = await aguardarConteudoEstavel(pagina);
+      const expandiu = await tentarExpandirMenu(pagina);
+      if (expandiu) {
+        html = await aguardarConteudoEstavel(pagina);
+      }
+
       const urlFinal = pagina.url();
       await pagina.close();
 

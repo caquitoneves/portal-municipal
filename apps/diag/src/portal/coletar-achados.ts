@@ -7,7 +7,7 @@ import {
   anoVigente,
   anosNasLinhasDoInstrumento,
   contemExercicioVigente,
-  pareceErroSuave,
+  temListagemPertinente,
   type InstrumentoComExercicio,
 } from "./exercicio-vigente.ts";
 import { extrairLinks } from "./html.ts";
@@ -20,13 +20,19 @@ import {
   type ChavePaginaChave,
 } from "./paginas-chave.ts";
 import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
-import type { StatusLink } from "./verificacoes.ts";
+import { candidatosEntradaPortal } from "./portal-entrada.ts";
 import {
   verificarLinksMenu,
   verificarPaginasChave,
   verificarPlataforma,
   verificarSite,
 } from "./verificacoes.ts";
+import {
+  candidatoEstaQuebrado,
+  filtrarCandidatosViaveis,
+  visitarCandidatos,
+  type ResultadoVisitaCandidatos,
+} from "./visitar-candidatos.ts";
 
 export interface ResultadoColeta {
   pagina: PaginaColetada;
@@ -34,13 +40,16 @@ export interface ResultadoColeta {
 }
 
 const INSTRUMENTOS_COM_EXERCICIO: InstrumentoComExercicio[] = ["ldo", "loa", "ppa"];
+const MAX_TENTATIVAS_PORTAL = 3;
 
 /**
  * Para LDO/LOA/PPA, caminha pelos candidatos em ordem de prioridade (texto
- * explicito do link primeiro) ate achar um que mostre o exercicio vigente.
- * Um link quebrado num candidato de prioridade mais alta nao reprova a
- * categoria se um candidato seguinte tiver o documento -- e por isso que
- * nao basta olhar so o primeiro link encontrado.
+ * explicito do link primeiro) ate achar uma listagem PERTINENTE (que de
+ * fato fala desse instrumento) e confirmar se o exercicio vigente aparece
+ * nela. Um link quebrado num candidato de prioridade mais alta nao reprova
+ * a categoria se um candidato seguinte tiver o documento. Uma pagina
+ * generica (sem nenhuma linha sobre o instrumento) nunca conta como
+ * "exercicio ausente" -- so "nao verificado".
  */
 export async function verificarInstrumentoVigente(
   coletor: Coletor,
@@ -52,39 +61,50 @@ export async function verificarInstrumentoVigente(
     return [];
   }
 
-  const linksQuebrados: Evidencia[] = [];
-  const anosPorCandidato: string[] = [];
-  let inspecionouConteudo = false;
+  const padroes = padroesDaCategoria(instrumento);
+  const { viaveis, quebrados: quebradosNaFaseBarata } = await filtrarCandidatosViaveis(
+    coletor,
+    candidatos,
+    opcoes,
+  );
+
+  const linksQuebrados: Evidencia[] = quebradosNaFaseBarata.map((q) => ({
+    item: `pagina:${instrumento}`,
+    resultado: "nao_atende",
+    url: q.candidato.url,
+    coletadoEm: q.pagina.coletadoEm,
+    trecho: `link encontrado (via ${q.candidato.paginaOrigem}), mas ${q.motivo}`,
+  }));
+  const anosPorCandidatoPertinente: string[] = [];
+  let encontrouListagemPertinente = false;
   let coletadoEmMaisRecente = "";
 
-  for (const candidato of candidatos) {
+  for (const candidato of viaveis) {
     const pagina = await coletor.visitarPagina(candidato.url, opcoes);
     coletadoEmMaisRecente = pagina.coletadoEm;
 
-    const erroSuave =
-      pagina.statusHttp !== null &&
-      pagina.statusHttp < 400 &&
-      pareceErroSuave(pagina.url, pagina.html);
-
-    if (pagina.statusHttp === null || pagina.statusHttp >= 400 || erroSuave) {
+    const { quebrado, motivo } = candidatoEstaQuebrado(pagina);
+    if (quebrado) {
       linksQuebrados.push({
         item: `pagina:${instrumento}`,
         resultado: "nao_atende",
         url: candidato.url,
         coletadoEm: pagina.coletadoEm,
-        trecho:
-          pagina.statusHttp === null
-            ? `link encontrado (via ${candidato.paginaOrigem}), mas a pagina nao respondeu`
-            : erroSuave
-              ? `link encontrado (via ${candidato.paginaOrigem}), mas a pagina leva a um erro 404 (rota ${pagina.url})`
-              : `link encontrado (via ${candidato.paginaOrigem}), mas retornou HTTP ${pagina.statusHttp}`,
+        trecho: `link encontrado (via ${candidato.paginaOrigem}), mas ${motivo}`,
       });
       continue;
     }
 
-    inspecionouConteudo = true;
+    if (!temListagemPertinente(pagina.html, padroes)) {
+      // Pagina generica: respondeu bem, mas nenhuma linha fala desse
+      // instrumento. Tenta o proximo candidato, sem contar esta como
+      // uma inspecao de conteudo valida.
+      continue;
+    }
 
-    if (contemExercicioVigente(instrumento, pagina.html, padroesDaCategoria(instrumento))) {
+    encontrouListagemPertinente = true;
+
+    if (contemExercicioVigente(instrumento, pagina.html, padroes)) {
       return [
         {
           item: `${instrumento}:exercicio_vigente`,
@@ -97,28 +117,51 @@ export async function verificarInstrumentoVigente(
       ];
     }
 
-    const anos = anosNasLinhasDoInstrumento(pagina.html, padroesDaCategoria(instrumento));
-    anosPorCandidato.push(`${pagina.url} (${anos.length > 0 ? anos.join(", ") : "nenhum ano"})`);
+    const anos = anosNasLinhasDoInstrumento(pagina.html, padroes);
+    anosPorCandidatoPertinente.push(
+      `${pagina.url} (${anos.length > 0 ? anos.join(", ") : "nenhum ano"})`,
+    );
   }
 
   return [
     {
       item: `${instrumento}:exercicio_vigente`,
-      resultado: inspecionouConteudo ? "nao_atende" : "nao_verificado",
+      resultado: encontrouListagemPertinente ? "nao_atende" : "nao_verificado",
       url: candidatos[0]!.url,
       coletadoEm: coletadoEmMaisRecente,
-      trecho: inspecionouConteudo
-        ? `exercício ${anoVigente()} não localizado; exercícios encontrados: ${anosPorCandidato.join("; ")}`
-        : `nenhum dos ${candidatos.length} candidato(s) pôde ser lido (link quebrado ou falha na coleta)`,
+      trecho: encontrouListagemPertinente
+        ? `exercício ${anoVigente()} não localizado; exercícios encontrados: ${anosPorCandidatoPertinente.join("; ")}`
+        : `nenhuma listagem de ${instrumento.toUpperCase()} pertinente foi confirmada (pagina generica, link quebrado ou falha na coleta)`,
     },
     ...linksQuebrados,
   ];
 }
 
 /**
+ * Visita, em ordem, um numero limitado de candidatos a pagina principal do
+ * Portal da Transparencia (mesma zona .gov.br da pagina atual), parando no
+ * primeiro que responder sem erro. Achado real: em Aiquara, o primeiro
+ * link generico de "transparencia" encontrado no HTML era uma consulta de
+ * receitas num fornecedor externo -- nao a pagina do portal do municipio.
+ */
+async function visitarPortalTransparencia(
+  coletor: Coletor,
+  candidatos: string[],
+  opcoes: { semCache: boolean },
+): Promise<PaginaColetada | null> {
+  for (const url of candidatos.slice(0, MAX_TENTATIVAS_PORTAL)) {
+    const tentativa = await coletor.visitarPagina(url, opcoes);
+    if (!candidatoEstaQuebrado(tentativa).quebrado) {
+      return tentativa;
+    }
+  }
+  return null;
+}
+
+/**
  * Roda as verificacoes do passo 3/4 (site, plataforma, links do menu de
  * transparencia, paginas-chave, exercicio vigente de LDO/LOA/PPA) contra o
- * portal real, via Playwright. Sem teste automatizado (ver `rede/coletor.ts`)
+ * portal real, via Playwright. Sem teste automatizado (ver `rede/coletar.ts`)
  * -- verificado manualmente contra as prefeituras do piloto.
  */
 export async function coletarAchados(
@@ -144,14 +187,16 @@ export async function coletarAchados(
     const links = extrairLinks(pagina.html);
     const linksTransparencia = encontrarLinksTransparencia(links, pagina.url);
 
-    // Alem da homepage, visita a pagina principal do Portal da Transparencia
-    // (se for distinta) -- muitos municipios so colocam um link generico de
-    // "Transparencia" na homepage, e os links de LDO/LOA/PPA so aparecem
-    // dentro desse portal, nao na homepage em si.
-    const urlPortalTransparencia = linksTransparencia.find((url) => url !== pagina.url);
-    let paginaTransparencia: PaginaColetada | null = null;
-    if (urlPortalTransparencia) {
-      paginaTransparencia = await coletor.visitarPagina(urlPortalTransparencia, opcoes);
+    // Alem da homepage (cujo menu ja e expandido dentro de `visitarPagina`),
+    // visita a pagina principal do Portal da Transparencia quando ela for
+    // do mesmo orgao -- muitos municipios so tem o link de LDO/LOA/PPA
+    // dentro dela, nao na homepage.
+    const paginaTransparencia = await visitarPortalTransparencia(
+      coletor,
+      candidatosEntradaPortal(linksTransparencia, pagina.url),
+      opcoes,
+    );
+    if (paginaTransparencia) {
       sinaisPlataforma.push(
         ...identificarSinaisPlataforma(
           paginaTransparencia.dominiosRequisicoes,
@@ -177,50 +222,27 @@ export async function coletarAchados(
       ...encontradasTransparencia,
     ]);
 
-    // LDO/LOA/PPA ficam de fora do caminho generico abaixo: tem verificacao
-    // propria (verificarInstrumentoVigente), que ja le o conteudo real via
-    // navegacao completa -- repetir a checagem generica so por status HTTP
-    // seria uma segunda requisicao redundante e menos precisa para esses 3.
-    const urlRepresentantePorCategoria = new Map<ChavePaginaChave, string>();
-    for (const [chave, candidatos] of candidatosPorCategoria) {
-      if (INSTRUMENTOS_COM_EXERCICIO.includes(chave as InstrumentoComExercicio)) {
-        continue;
-      }
-      if (candidatos[0]) {
-        urlRepresentantePorCategoria.set(chave, candidatos[0].url);
-      }
-    }
-
-    // Uma unica verificacao por URL unica nesta execucao, mesmo que ela
-    // apareca no menu de transparencia E como representante de uma
-    // pagina-chave -- evita bater duas vezes no mesmo link (CLAUDE.md
-    // regra 8) e evidencias contraditorias sobre a mesma URL no relatorio.
-    const todasUrls = [
-      ...new Set([...linksTransparencia, ...urlRepresentantePorCategoria.values()]),
-    ];
-    const statusPorUrl = new Map(
-      (await coletor.verificarStatusLinks(todasUrls, opcoes)).map((s) => [s.url, s] as const),
-    );
-
-    const statusLinksTransparencia = linksTransparencia
-      .map((url) => statusPorUrl.get(url))
-      .filter((status): status is StatusLink => status !== undefined);
+    // Links do menu de transparencia: checagem leve (so status), separada
+    // dos candidatos a pagina-chave (que levam navegacao completa, para
+    // poder detectar 404 suave e conteudo).
+    const statusLinksTransparencia = await coletor.verificarStatusLinks(linksTransparencia, opcoes);
     const evidenciaMenu = verificarLinksMenu(
       statusLinksTransparencia,
       pagina.url,
       pagina.coletadoEm,
     );
 
-    const statusPorCategoria = new Map<ChavePaginaChave, StatusLink>();
-    for (const [chave, url] of urlRepresentantePorCategoria) {
-      const status = statusPorUrl.get(url);
-      if (status) {
-        statusPorCategoria.set(chave, status);
-      }
+    // Para TODAS as categorias (nao so LDO/LOA/PPA), caminha pelos
+    // candidatos em ordem de prioridade em vez de travar no primeiro
+    // achado no HTML -- um 404 num candidato nao impede a verificacao de
+    // outro candidato plausivel da mesma categoria.
+    const resultadosPorCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>();
+    for (const [chave, candidatos] of candidatosPorCategoria) {
+      resultadosPorCategoria.set(chave, await visitarCandidatos(coletor, candidatos, opcoes));
     }
 
     const evidenciasPaginasChave = verificarPaginasChave(
-      statusPorCategoria,
+      resultadosPorCategoria,
       pagina.url,
       pagina.coletadoEm,
     ).filter(

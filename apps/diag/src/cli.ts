@@ -130,13 +130,13 @@ async function main(): Promise<void> {
     console.log("Coletando evidencias no portal (Playwright)...");
 
     let evidencias: Evidencia[] = [];
+    let motivoFalhaColeta: string | null = null;
     try {
       const coleta = await coletarAchados(diagnostico.urlPortal, { semCache: args.semCache });
       evidencias = coleta.evidencias;
     } catch (erro) {
-      console.error(
-        `Nao foi possivel coletar evidencias no portal: ${erro instanceof Error ? erro.message : String(erro)}`,
-      );
+      motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
+      console.error(`Nao foi possivel coletar evidencias no portal: ${motivoFalhaColeta}`);
     }
 
     const relatorioFinal = montarRelatorio(
@@ -145,6 +145,7 @@ async function main(): Promise<void> {
       dataColetaAtual(),
       undefined,
       evidencias,
+      motivoFalhaColeta,
     );
 
     mkdirSync(diagnostico.outDir, { recursive: true });
