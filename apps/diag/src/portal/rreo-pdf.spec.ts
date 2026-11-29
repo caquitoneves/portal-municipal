@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ArquivoBaixado, Coletor } from "../rede/coletar.ts";
+import type { ArquivoBaixado, CapturaPorClique, Coletor } from "../rede/coletar.ts";
 import { REPO_ROOT } from "../util/repo-root.ts";
 import { carregarRegrasAnexosRreo } from "./anexos-rreo.ts";
 import {
@@ -25,12 +25,15 @@ const regras = carregarRegrasAnexosRreo(
 );
 
 /** Coletor sem rede: só `baixarArquivo` importa aqui. */
-function coletorComArquivos(arquivos: Record<string, Partial<ArquivoBaixado>>): Coletor & {
-  baixados: string[];
-} {
+function coletorComArquivos(
+  arquivos: Record<string, Partial<ArquivoBaixado>>,
+  capturavel: string | null = null,
+): Coletor & { baixados: string[]; cliques: CapturaPorClique[] } {
   const baixados: string[] = [];
+  const cliques: CapturaPorClique[] = [];
   return {
     baixados,
+    cliques,
     async visitarPagina() {
       throw new Error("não usado");
     },
@@ -50,6 +53,12 @@ function coletorComArquivos(arquivos: Record<string, Partial<ArquivoBaixado>>): 
         coletadoEm: COLETADO_EM,
         ...arquivo,
       };
+    },
+    async capturarUrlAoClicar(_url: string, captura: CapturaPorClique) {
+      cliques.push(captura);
+      return capturavel
+        ? { url: capturavel, coletadoEm: COLETADO_EM }
+        : { url: null, motivo: "a linha não foi encontrada na listagem", coletadoEm: COLETADO_EM };
     },
     async encerrar() {},
   };
@@ -163,5 +172,46 @@ describe("verificarAnexosDoPeriodo (sem rede)", () => {
     );
     expect(coletor.baixados).toEqual([]);
     expect(evidencia.resultado).toBe("nao_verificado");
+  });
+});
+
+describe("listagem SAI (Aiquara): PDF só pelo botão Visualizar arquivo", () => {
+  const URL_LISTAGEM_AIQUARA = "https://transparencia.aiquara.ba.gov.br/rreo";
+  const htmlAiquara = readFileSync(join(PILOTOS, "aiquara/rreo.html"), "utf8");
+  const documentos = extrairDocumentosPorPeriodo(htmlAiquara, URL_LISTAGEM_AIQUARA);
+  const URL_SAI = "https://sai2.io.org.br/Handler.ashx?f=f&query=guid-teste.pdf";
+
+  it("as linhas não têm href de PDF, mas carregam como capturar pelo clique", () => {
+    expect(documentos.length).toBeGreaterThan(0);
+    expect(documentos.every((d) => d.pdfs.length === 0 && d.captura)).toBe(true);
+  });
+
+  it("captura a URL pelo clique e baixa o PDF capturado", async () => {
+    const alvo = escolherPeriodosParaAnexos(documentos)[0]!;
+    const coletor = coletorComArquivos(
+      { [URL_SAI]: { bytes: new TextEncoder().encode("<html>não é pdf</html>") } },
+      URL_SAI,
+    );
+    const evidencia = await verificarAnexosDoPeriodo(coletor, alvo, URL_LISTAGEM_AIQUARA, regras, {
+      semCache: false,
+    });
+    expect(coletor.cliques[0]?.celulas).toEqual({
+      Período: `${alvo.periodo}º BIMESTRE`,
+      Ano: String(alvo.ano),
+    });
+    expect(coletor.baixados).toEqual([URL_SAI]);
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("a resposta não é um PDF");
+  });
+
+  it("clique sem captura fica não verificado, com o motivo, sem baixar nada", async () => {
+    const alvo = escolherPeriodosParaAnexos(documentos)[0]!;
+    const coletor = coletorComArquivos({});
+    const evidencia = await verificarAnexosDoPeriodo(coletor, alvo, URL_LISTAGEM_AIQUARA, regras, {
+      semCache: false,
+    });
+    expect(coletor.baixados).toEqual([]);
+    expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: URL_LISTAGEM_AIQUARA });
+    expect(evidencia.trecho).toContain("a linha não foi encontrada na listagem");
   });
 });

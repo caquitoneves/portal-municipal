@@ -46,6 +46,9 @@ function coletorFalso(paginas: Record<string, PaginaFalsa>): Coletor {
         coletadoEm: COLETADO_EM,
       };
     },
+    async capturarUrlAoClicar() {
+      return { url: null, motivo: "sem captura no teste", coletadoEm: COLETADO_EM };
+    },
     async encerrar() {},
   };
 }

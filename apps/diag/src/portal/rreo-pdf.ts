@@ -1,4 +1,5 @@
-import type { ArquivoBaixado, Coletor } from "../rede/coletar.ts";
+import { capturaPdfDaLinhaSai } from "../platforms/sai.ts";
+import type { ArquivoBaixado, CapturaPorClique, Coletor } from "../rede/coletar.ts";
 import { verificarAnexosRreo, type RegrasAnexosRreo } from "./anexos-rreo.ts";
 import type { Evidencia } from "./evidencia.ts";
 import { extrairTextoPdf } from "./pdf-texto.ts";
@@ -15,6 +16,8 @@ export interface DocumentoDoPeriodo {
   trecho: string;
   /** Links de PDF da mesma linha da listagem, absolutos, na ordem em que aparecem. */
   pdfs: string[];
+  /** Linha sem href, cujo PDF só aparece ao clicar (SAI): como achá-la e capturar o link. */
+  captura?: CapturaPorClique;
 }
 
 function decodificarEntidades(texto: string): string {
@@ -48,7 +51,14 @@ export function extrairDocumentosPorPeriodo(html: string, urlBase: string): Docu
       }
     }
 
-    documentos.push({ periodo: periodo.periodo, ano: periodo.ano, trecho: periodo.trecho, pdfs });
+    const captura = pdfs.length === 0 ? capturaPdfDaLinhaSai(linha) : null;
+    documentos.push({
+      periodo: periodo.periodo,
+      ano: periodo.ano,
+      trecho: periodo.trecho,
+      pdfs,
+      ...(captura ? { captura } : {}),
+    });
   }
 
   return documentos;
@@ -76,6 +86,7 @@ export function escolherPeriodosParaAnexos(documentos: DocumentoDoPeriodo[]): Do
       for (const pdf of documento.pdfs) {
         if (!existente.pdfs.includes(pdf)) existente.pdfs.push(pdf);
       }
+      existente.captura ??= documento.captura;
     }
   }
 
@@ -106,8 +117,23 @@ export async function verificarAnexosDoPeriodo(
   opcoes: { semCache: boolean },
 ): Promise<Evidencia> {
   const rotulo = `${documento.periodo}º bimestre de ${documento.ano}`;
+  let pdfs = documento.pdfs;
 
-  if (documento.pdfs.length === 0) {
+  if (pdfs.length === 0 && documento.captura) {
+    const capturado = await coletor.capturarUrlAoClicar(urlListagem, documento.captura, opcoes);
+    if (!capturado.url) {
+      return {
+        item: "rreo:anexos",
+        resultado: "nao_verificado",
+        url: urlListagem,
+        coletadoEm: capturado.coletadoEm,
+        trecho: `O PDF do RREO do ${rotulo} só abre pelo botão "Visualizar arquivo", e o link não pôde ser capturado (${capturado.motivo ?? "motivo desconhecido"}); os anexos não foram conferidos.`,
+      };
+    }
+    pdfs = [capturado.url];
+  }
+
+  if (pdfs.length === 0) {
     return {
       item: "rreo:anexos",
       resultado: "nao_verificado",
@@ -119,7 +145,7 @@ export async function verificarAnexosDoPeriodo(
 
   const falhas: string[] = [];
   let coletadoEm = "";
-  for (const url of documento.pdfs) {
+  for (const url of pdfs) {
     const arquivo = await coletor.baixarArquivo(url, opcoes);
     coletadoEm = arquivo.coletadoEm;
 
@@ -143,7 +169,7 @@ export async function verificarAnexosDoPeriodo(
   return {
     item: "rreo:anexos",
     resultado: "nao_verificado",
-    url: documento.pdfs[0]!,
+    url: pdfs[0]!,
     coletadoEm: coletadoEm || new Date().toISOString(),
     trecho: `O PDF do RREO do ${rotulo} não pôde ser conferido (${falhas.join("; ")}).`,
   };

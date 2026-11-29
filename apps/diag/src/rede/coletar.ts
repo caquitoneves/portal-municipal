@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
 import type { StatusLink } from "../portal/verificacoes.ts";
 import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
@@ -155,6 +155,27 @@ export const SELETOR_PROXIMA_PAGINA = "ul.ngx-pagination li.pagination-next:not(
 const MAX_PAGINAS_LISTAGEM = 15;
 
 /**
+ * Clique pelo próprio elemento, não pelo mouse simulado: achado real -- na
+ * SAI, com o menu lateral aberto, o Playwright espera até o timeout o
+ * "Próximo" ficar "estável e visível". Só clica em botão ou em link sem
+ * href externo (o ngx-pagination e o "Visualizar arquivo" agem por
+ * script), para nunca navegar para fora nem enviar formulário.
+ */
+async function clicarSemNavegar(elemento: Locator): Promise<boolean> {
+  return elemento
+    .evaluate((el) => {
+      if (el.closest("form")) return false;
+      const href = el.getAttribute("href");
+      if (href && !/^(#|javascript:)/i.test(href)) return false;
+      const clicavel = el as unknown as { click?: () => void };
+      if (typeof clicavel.click !== "function") return false;
+      clicavel.click();
+      return true;
+    })
+    .catch(() => false);
+}
+
+/**
  * Percorre as páginas seguintes de uma listagem paginada e devolve o HTML
  * das tabelas de cada uma (não a página inteira, para não repetir menu e
  * rodapé). Espera o intervalo mínimo entre cliques -- cada página dispara
@@ -176,21 +197,7 @@ async function coletarPaginasSeguintes(
     }
 
     await pagina.waitForTimeout(INTERVALO_MINIMO_MS);
-    // Clique pelo próprio elemento, não pelo mouse simulado: achado real --
-    // na SAI, com o menu lateral aberto, o Playwright espera para sempre o
-    // "Próximo" ficar "estável e visível". O link não tem href (o
-    // ngx-pagination troca a página por script), então não navega para fora.
-    const clicou = await proximo
-      .evaluate((el) => {
-        const href = el.getAttribute("href");
-        if (href && !/^(#|javascript:)/i.test(href)) return false;
-        const clicavel = el as unknown as { click?: () => void };
-        if (typeof clicavel.click !== "function") return false;
-        clicavel.click();
-        return true;
-      })
-      .catch(() => false);
-    if (!clicou) {
+    if (!(await clicarSemNavegar(proximo))) {
       estavel = false;
       break;
     }
@@ -238,12 +245,58 @@ export interface ArquivoBaixado {
   coletadoEm: string;
 }
 
+/**
+ * Uma linha de tabela que só revela o link do arquivo ao clicar num botão
+ * (achado real: "Visualizar arquivo" da SAI abre um modal com pdf.js, e só
+ * então o PDF é requisitado). A linha é achada pelo texto exato de células
+ * com `data-title`, nunca pela posição na tabela.
+ */
+export interface CapturaPorClique {
+  /** data-title da célula → texto esperado (sem diferenciar maiúsculas; espaços nas pontas ignorados). */
+  celulas: Record<string, string>;
+  textoBotao: RegExp;
+  /** Requisição que revela o arquivo; é bloqueada (não baixa nada) e só a URL é guardada. */
+  requisicao: RegExp;
+}
+
+export interface ResultadoCapturaPorClique {
+  url: string | null;
+  /** Motivo legível quando `url` é null. */
+  motivo?: string;
+  coletadoEm: string;
+}
+
 export interface Coletor {
   visitarPagina(url: string, opcoes: { semCache: boolean }): Promise<PaginaColetada>;
   verificarStatusLinks(urls: string[], opcoes: { semCache: boolean }): Promise<StatusLink[]>;
   /** GET simples (sem renderizar), para PDFs. Mesmo limitador e cache da coleta. */
   baixarArquivo(url: string, opcoes: { semCache: boolean }): Promise<ArquivoBaixado>;
+  /** Abre a página, acha a linha (percorrendo a paginação), clica no botão e captura a URL pedida. */
+  capturarUrlAoClicar(
+    urlPagina: string,
+    captura: CapturaPorClique,
+    opcoes: { semCache: boolean },
+  ): Promise<ResultadoCapturaPorClique>;
   encerrar(): Promise<void>;
+}
+
+const TIMEOUT_CAPTURA_MS = 10_000;
+
+function escaparRegex(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Linhas da página atual com todas as células pedidas, com o texto exato. */
+function localizarLinha(pagina: Page, celulas: Record<string, string>): Locator {
+  let linhas = pagina.locator("tr");
+  for (const [titulo, texto] of Object.entries(celulas)) {
+    linhas = linhas.filter({
+      has: pagina.locator(`td[data-title="${titulo.replace(/"/g, '\\"')}"]`, {
+        hasText: new RegExp(`^\\s*${escaparRegex(texto.trim()).replace(/\s+/g, "\\s+")}\\s*$`, "i"),
+      }),
+    });
+  }
+  return linhas;
 }
 
 const TIMEOUT_DOWNLOAD_MS = 60_000;
@@ -445,10 +498,83 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
     return resultado;
   }
 
+  const cacheCliques = new CacheEmDisco(`${diretorioCache}/cliques`);
+
+  async function capturarUrlAoClicar(
+    urlPagina: string,
+    captura: CapturaPorClique,
+    opcoes: { semCache: boolean },
+  ): Promise<ResultadoCapturaPorClique> {
+    const chave = `${urlPagina}#clique=${JSON.stringify(captura.celulas)}`;
+    if (!opcoes.semCache) {
+      const emCache = cacheCliques.ler<ResultadoCapturaPorClique>(chave);
+      if (emCache?.dados.url) return emCache.dados;
+    }
+
+    const resultado = await limitador.executar(urlPagina, async () => {
+      const coletadoEm = dataAtualIso();
+      const pagina = await contexto.newPage();
+      const capturadas: string[] = [];
+      await pagina.route(captura.requisicao, (rota) => {
+        capturadas.push(rota.request().url());
+        return rota.abort();
+      });
+
+      try {
+        const status = await pagina
+          .goto(urlPagina, { waitUntil: "networkidle", timeout: TIMEOUT_NAVEGACAO_MS })
+          .then((resposta) => resposta?.status() ?? null)
+          .catch(() => null);
+        if (status === null || status >= 400) {
+          return {
+            url: null,
+            motivo:
+              status === null ? "a listagem não respondeu" : `a listagem retornou HTTP ${status}`,
+            coletadoEm,
+          };
+        }
+        await aguardarConteudoEstavel(pagina);
+
+        for (let n = 1; n <= MAX_PAGINAS_LISTAGEM; n++) {
+          const linha = localizarLinha(pagina, captura.celulas).first();
+          if ((await linha.count().catch(() => 0)) > 0) {
+            const botao = linha
+              .locator("button, a, [role='button']")
+              .filter({ hasText: captura.textoBotao })
+              .first();
+            if (!(await clicarSemNavegar(botao))) {
+              return { url: null, motivo: "o botão da linha não pôde ser clicado", coletadoEm };
+            }
+            const inicio = Date.now();
+            while (capturadas.length === 0 && Date.now() - inicio < TIMEOUT_CAPTURA_MS) {
+              await pagina.waitForTimeout(250);
+            }
+            return capturadas[0]
+              ? { url: capturadas[0], coletadoEm }
+              : { url: null, motivo: "o clique não pediu nenhum arquivo", coletadoEm };
+          }
+
+          const proximo = pagina.locator(SELETOR_PROXIMA_PAGINA).first();
+          if ((await proximo.count().catch(() => 0)) === 0) break;
+          await pagina.waitForTimeout(INTERVALO_MINIMO_MS);
+          if (!(await clicarSemNavegar(proximo))) break;
+          await aguardarConteudoEstavel(pagina);
+        }
+
+        return { url: null, motivo: "a linha não foi encontrada na listagem", coletadoEm };
+      } finally {
+        await pagina.close();
+      }
+    });
+
+    if (resultado.url) cacheCliques.gravar(chave, resultado, resultado.coletadoEm);
+    return resultado;
+  }
+
   async function encerrar(): Promise<void> {
     await contexto.close();
     await browser.close();
   }
 
-  return { visitarPagina, verificarStatusLinks, baixarArquivo, encerrar };
+  return { visitarPagina, verificarStatusLinks, baixarArquivo, capturarUrlAoClicar, encerrar };
 }

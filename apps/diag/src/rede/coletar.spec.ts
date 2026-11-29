@@ -131,6 +131,53 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
     expect(pagina.conteudoEstavel).toBe(true);
   });
 
+  it("acha a linha na 2ª página, clica em 'Visualizar arquivo' e captura a URL do PDF sem baixá-lo", async () => {
+    // O fetch vai para um domínio externo, mas a rota bloqueia antes de
+    // sair: nada chega à rede.
+    const url = escreverFixture(
+      "sai.html",
+      `<!DOCTYPE html><html><body>
+        <table><tbody id="corpo"></tbody></table>
+        <ul class="ngx-pagination"><li id="prox" class="pagination-next"><a>Próximo</a></li></ul>
+        <script>
+          const paginas = [
+            [["5º BIMESTRE", "2026", "g5"]],
+            [["6º BIMESTRE", "2025", "g6"], ["1º BIMESTRE", "2026", "g1"]],
+          ];
+          let atual = 0;
+          function mostrar() {
+            document.getElementById("corpo").innerHTML = paginas[atual].map(([p, a, g]) =>
+              '<tr><td data-title="Período"><span> ' + p + ' </span></td><td data-title="Ano">' + a +
+              '</td><td data-title="Data">30/01/2026</td><td><button type="button" data-g="' + g +
+              '">Visualizar arquivo</button></td></tr>').join("");
+            document.getElementById("prox").className =
+              "pagination-next" + (atual === paginas.length - 1 ? " disabled" : "");
+            document.querySelectorAll("button[data-g]").forEach((b) => b.addEventListener("click", () => {
+              fetch("https://sai2.io.org.br/Handler.ashx?f=f&query=" + b.dataset.g + ".pdf").catch(() => {});
+            }));
+          }
+          document.querySelector("#prox a").addEventListener("click", () => { atual++; mostrar(); });
+          mostrar();
+        </script>
+      </body></html>`,
+    );
+
+    const captura = {
+      celulas: { Período: "6º BIMESTRE", Ano: "2025" },
+      textoBotao: /visualizar\s+arquivo/i,
+      requisicao: /\.pdf(?:$|[?#&])/i,
+    };
+    const resultado = await coletor.capturarUrlAoClicar(url, captura, { semCache: true });
+    expect(resultado.url).toBe("https://sai2.io.org.br/Handler.ashx?f=f&query=g6.pdf");
+
+    const ausente = await coletor.capturarUrlAoClicar(
+      url,
+      { ...captura, celulas: { Período: "2º BIMESTRE", Ano: "2019" } },
+      { semCache: true },
+    );
+    expect(ausente).toMatchObject({ url: null, motivo: "a linha não foi encontrada na listagem" });
+  });
+
   it("pagina sem menu nem tabela dinamica continua funcionando normalmente", async () => {
     const url = escreverFixture("simples.html", "<!DOCTYPE html><html><body>Ola</body></html>");
 
