@@ -16,6 +16,8 @@ import {
   obterComparaveis,
   type ResultadoComparaveis,
 } from "./pntp/comparaveis.ts";
+import { coletarAchados } from "./portal/coletar-achados.ts";
+import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
 
 const cliArgsSchema = z
@@ -112,7 +114,7 @@ export function gerarDiagnostico(args: Pick<CliArgs, "ibge" | "url">): Diagnosti
   return { resultado, comparaveis, urlPortal, relatorioMarkdown, outDir };
 }
 
-function main(): void {
+async function main(): Promise<void> {
   try {
     const args = parseCliArgs(process.argv.slice(2));
 
@@ -124,13 +126,39 @@ function main(): void {
 
     const diagnostico = gerarDiagnostico(args);
 
-    mkdirSync(diagnostico.outDir, { recursive: true });
-    writeFileSync(join(diagnostico.outDir, "relatorio.md"), diagnostico.relatorioMarkdown, "utf8");
-
     console.log(`Portal: ${diagnostico.urlPortal}`);
+    console.log("Coletando evidencias no portal (Playwright)...");
+
+    let evidencias: Evidencia[] = [];
+    try {
+      const coleta = await coletarAchados(diagnostico.urlPortal, { semCache: args.semCache });
+      evidencias = coleta.evidencias;
+    } catch (erro) {
+      console.error(
+        `Nao foi possivel coletar evidencias no portal: ${erro instanceof Error ? erro.message : String(erro)}`,
+      );
+    }
+
+    const relatorioFinal = montarRelatorio(
+      diagnostico.resultado,
+      diagnostico.comparaveis,
+      dataColetaAtual(),
+      undefined,
+      evidencias,
+    );
+
+    mkdirSync(diagnostico.outDir, { recursive: true });
+    writeFileSync(join(diagnostico.outDir, "relatorio.md"), relatorioFinal, "utf8");
+    writeFileSync(
+      join(diagnostico.outDir, "evidencias.json"),
+      JSON.stringify(evidencias, null, 2),
+      "utf8",
+    );
+
     console.log(`Relatorio: ${join(diagnostico.outDir, "relatorio.md")}`);
+    console.log(`Evidencias: ${join(diagnostico.outDir, "evidencias.json")}`);
     console.log("");
-    console.log(diagnostico.relatorioMarkdown);
+    console.log(relatorioFinal);
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error("Argumentos invalidos:", error.issues.map((issue) => issue.message).join("; "));
@@ -147,5 +175,8 @@ function main(): void {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  main().catch((erro: unknown) => {
+    console.error(erro instanceof Error ? erro.message : String(erro));
+    process.exitCode = 1;
+  });
 }

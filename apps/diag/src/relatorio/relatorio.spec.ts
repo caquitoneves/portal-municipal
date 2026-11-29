@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { montarComparacao, montarRelatorio, montarResumo } from "./relatorio.ts";
+import { montarAchados, montarComparacao, montarRelatorio, montarResumo } from "./relatorio.ts";
 import type { ResultadoOficial } from "../pntp/resultado-oficial.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
+import type { Evidencia } from "../portal/evidencia.ts";
 
 function resultadoBase(sobrescrever: Partial<ResultadoOficial> = {}): ResultadoOficial {
   return {
@@ -126,6 +127,54 @@ describe("montarComparacao", () => {
   });
 });
 
+function evidencia(sobrescrever: Partial<Evidencia>): Evidencia {
+  return {
+    item: "site",
+    resultado: "atende",
+    url: "https://www.piata.ba.gov.br",
+    coletadoEm: "2026-11-29T12:00:00.000Z",
+    trecho: "",
+    ...sobrescrever,
+  };
+}
+
+describe("montarAchados", () => {
+  it("omite a secao (retorna null) quando tudo atende", () => {
+    expect(montarAchados([evidencia({ resultado: "atende" })])).toBeNull();
+  });
+
+  it("prioriza nao_atende, depois parcial, depois nao_verificado", () => {
+    const texto = montarAchados([
+      evidencia({ item: "c", resultado: "nao_verificado", trecho: "c" }),
+      evidencia({ item: "a", resultado: "nao_atende", trecho: "a" }),
+      evidencia({ item: "b", resultado: "parcial", trecho: "b" }),
+    ]);
+
+    const posicaoA = texto!.indexOf("**a**");
+    const posicaoB = texto!.indexOf("**b**");
+    const posicaoC = texto!.indexOf("**c**");
+
+    expect(posicaoA).toBeGreaterThanOrEqual(0);
+    expect(posicaoA).toBeLessThan(posicaoB);
+    expect(posicaoB).toBeLessThan(posicaoC);
+  });
+
+  it("limita a 3 achados e inclui a evidencia (url e data)", () => {
+    const texto = montarAchados([
+      evidencia({ item: "pagina:ldo", resultado: "nao_verificado" }),
+      evidencia({ item: "pagina:loa", resultado: "nao_verificado" }),
+      evidencia({ item: "pagina:ppa", resultado: "nao_verificado" }),
+      evidencia({ item: "pagina:rreo", resultado: "nao_verificado" }),
+    ]);
+
+    const linhas = texto!.split("\n");
+    expect(linhas).toHaveLength(3);
+    expect(texto).toContain(
+      "evidência: https://www.piata.ba.gov.br, coletado em 2026-11-29T12:00:00.000Z",
+    );
+  });
+});
+
 describe("montarRelatorio", () => {
   it("monta o relatorio com resumo, comparacao e rodape fixo", () => {
     const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29");
@@ -153,5 +202,28 @@ describe("montarRelatorio", () => {
     );
 
     expect(texto).not.toContain("## Comparação com o território");
+  });
+
+  it("inclui a secao de achados quando ha evidencias pendentes", () => {
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+      evidencia({ item: "pagina:ldo", resultado: "nao_verificado", trecho: "sem link no menu" }),
+    ]);
+
+    expect(texto).toContain("## Até 3 achados principais");
+    expect(texto).toContain("pagina:ldo");
+  });
+
+  it("omite a secao de achados quando nao ha evidencias ou tudo atende", () => {
+    const semEvidencias = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29");
+    const tudoAtende = montarRelatorio(
+      resultadoBase(),
+      { disponivel: false },
+      "2026-11-29",
+      undefined,
+      [evidencia({ resultado: "atende" })],
+    );
+
+    expect(semEvidencias).not.toContain("## Até 3 achados principais");
+    expect(tudoAtende).not.toContain("## Até 3 achados principais");
   });
 });

@@ -1,5 +1,6 @@
 import type { ResultadoOficial } from "../pntp/resultado-oficial.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
+import type { Evidencia } from "../portal/evidencia.ts";
 
 function formatarPercentual(valor: number): string {
   return `${valor.toFixed(2)}%`;
@@ -78,6 +79,38 @@ export function montarComparacao(comparaveis: ResultadoComparaveis): string | nu
   return linhas.join("\n");
 }
 
+const PESO_SEVERIDADE: Record<Evidencia["resultado"], number> = {
+  nao_atende: 0,
+  parcial: 1,
+  nao_verificado: 2,
+  atende: 3,
+};
+
+const MAX_ACHADOS = 3;
+
+/**
+ * Ate 3 achados principais (spec M1 secao 4.3), priorizando nao_atende,
+ * depois parcial, depois nao_verificado. Retorna `null` quando tudo atende
+ * -- a secao e omitida, nunca mostrada vazia.
+ */
+export function montarAchados(evidencias: Evidencia[]): string | null {
+  const pendentes = evidencias
+    .filter((e) => e.resultado !== "atende")
+    .sort((a, b) => PESO_SEVERIDADE[a.resultado] - PESO_SEVERIDADE[b.resultado])
+    .slice(0, MAX_ACHADOS);
+
+  if (pendentes.length === 0) {
+    return null;
+  }
+
+  return pendentes
+    .map(
+      (e) =>
+        `- **${e.item}** (${e.resultado}): ${e.trecho} — evidência: ${e.url}, coletado em ${e.coletadoEm}.`,
+    )
+    .join("\n");
+}
+
 const RODAPE =
   "Conferência automática em {data}. Não é a avaliação oficial do Tribunal de Contas " +
   "nem do PNTP. Nota estimada, sem promessa de nota ou selo.";
@@ -87,8 +120,10 @@ export function montarRelatorio(
   comparaveis: ResultadoComparaveis,
   dataColeta: string,
   criteriosPendentes?: string[],
+  evidencias?: Evidencia[],
 ): string {
   const comparacao = montarComparacao(comparaveis);
+  const achados = evidencias ? montarAchados(evidencias) : null;
 
   const blocos = [
     `# Diagnóstico — ${resultado.municipio}/${resultado.uf}`,
@@ -101,6 +136,10 @@ export function montarRelatorio(
 
   if (comparacao !== null) {
     blocos.push("## Comparação com o território", "", comparacao, "");
+  }
+
+  if (achados !== null) {
+    blocos.push("## Até 3 achados principais", "", achados, "");
   }
 
   blocos.push("---", "", RODAPE.replace("{data}", dataColeta), "");
