@@ -1,0 +1,162 @@
+import { parse as parseYaml } from "yaml";
+import { z } from "zod";
+import type { Evidencia } from "./evidencia.ts";
+import { temTextoPesquisavel, type TextoPdf } from "./pdf-texto.ts";
+
+const listaAnexosSchema = z.object({
+  obrigatorios: z.array(z.number().int().min(1).max(20)).min(1),
+  condicionais: z.record(z.string(), z.string()).default({}),
+});
+
+const arquivoAnexosSchema = z.object({
+  versao: z.string(),
+  bimestres_1_a_5: listaAnexosSchema,
+  bimestre_6: listaAnexosSchema,
+});
+
+export interface RegrasAnexosRreo {
+  versao: string;
+  /** Enquanto for rascunho (não validado contra o MDF da STN), nada vira "atende" nem "nao_atende". */
+  rascunho: boolean;
+  bimestres1a5: number[];
+  bimestre6: number[];
+}
+
+export function carregarRegrasAnexosRreo(textoYaml: string): RegrasAnexosRreo {
+  const bruto = arquivoAnexosSchema.parse(parseYaml(textoYaml));
+  return {
+    versao: bruto.versao,
+    rascunho: /rascunho/i.test(bruto.versao),
+    bimestres1a5: bruto.bimestres_1_a_5.obrigatorios,
+    bimestre6: bruto.bimestre_6.obrigatorios,
+  };
+}
+
+/**
+ * Cabeçalho de demonstrativo do RREO, como sai dos sistemas contábeis:
+ * "RREO - Anexo 1 (LRF, Art. 52 ...)", "RREO – ANEXO 12 (LC 141/2012 ...)".
+ * Exige o prefixo "RREO" para não confundir com menções no corpo do texto
+ * (achado real: "Meta fixada no Anexo de Metas Fiscais da LDO" aparece
+ * dentro do Anexo 6 e do Anexo 14).
+ */
+const REGEX_CABECALHO_ANEXO = /RREO\s*[-–—]\s*ANEXO\s*(?:N[º°o.]?\s*)?(\d{1,2})\b/gi;
+
+/** "1º Bimestre de 2026", "(Janeiro a Fevereiro) - 1º Bimestre de 2026". */
+const REGEX_PERIODO_NO_PDF = /(\d)\s*º?\s*bimestre\s+de\s+(20\d{2})/gi;
+
+export interface AnexoEncontrado {
+  numero: number;
+  /** Primeira página (1-indexada) onde o cabeçalho aparece. */
+  pagina: number;
+  trecho: string;
+}
+
+export function detectarAnexosRreo(texto: TextoPdf): AnexoEncontrado[] {
+  const porNumero = new Map<number, AnexoEncontrado>();
+
+  texto.paginas.forEach((conteudo, indice) => {
+    for (const m of conteudo.matchAll(REGEX_CABECALHO_ANEXO)) {
+      const numero = Number(m[1]);
+      if (porNumero.has(numero)) continue;
+      porNumero.set(numero, { numero, pagina: indice + 1, trecho: m[0].replace(/\s+/g, " ") });
+    }
+  });
+
+  return [...porNumero.values()].sort((a, b) => a.numero - b.numero);
+}
+
+/** Bimestres (ano + número) que o próprio PDF declara, do mais citado para o menos citado. */
+export function detectarPeriodosNoPdf(texto: TextoPdf): { periodo: number; ano: number }[] {
+  const contagem = new Map<string, number>();
+  for (const conteudo of texto.paginas) {
+    for (const m of conteudo.matchAll(REGEX_PERIODO_NO_PDF)) {
+      const chave = `${m[2]}-${m[1]}`;
+      contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
+    }
+  }
+  return [...contagem.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([chave]) => {
+      const [ano, periodo] = chave.split("-").map(Number) as [number, number];
+      return { periodo, ano };
+    });
+}
+
+export interface PdfParaVerificacao {
+  url: string;
+  coletadoEm: string;
+  periodo: number;
+  ano: number;
+}
+
+function listar(numeros: number[]): string {
+  return numeros.join(", ");
+}
+
+/**
+ * Anexos do RREO (Cartilha PNTP 11.6, disponibilidade: "todos os anexos
+ * obrigatórios"). Compara os cabeçalhos "RREO - Anexo N" achados no texto
+ * do PDF com a lista de `rules/lrf/rreo-anexos.yaml` para o bimestre.
+ *
+ * Regras de conclusão (spec M1 §3.3.6 e CLAUDE.md regra 4):
+ * - PDF sem texto pesquisável: "nao_verificado" (precisa de OCR);
+ * - o PDF declara outro bimestre que não o da listagem: "nao_verificado";
+ * - anexo da lista ausente: "parcial" enquanto a lista for rascunho, nunca
+ *   "nao_atende";
+ * - todos os anexos da lista presentes: "atende" só com a lista validada;
+ *   enquanto for rascunho, "nao_verificado", com os anexos achados no
+ *   trecho -- a prova é dos cabeçalhos, mas a lista de referência ainda
+ *   pode estar incompleta.
+ */
+export function verificarAnexosRreo(
+  texto: TextoPdf,
+  pdf: PdfParaVerificacao,
+  regras: RegrasAnexosRreo,
+): Evidencia {
+  const base = { item: "rreo:anexos", url: pdf.url, coletadoEm: pdf.coletadoEm };
+  const rotulo = `${pdf.periodo}º bimestre de ${pdf.ano}`;
+
+  if (!temTextoPesquisavel(texto)) {
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `O PDF do RREO do ${rotulo} (${texto.paginas.length} páginas) não tem texto pesquisável; os anexos não puderam ser conferidos sem OCR.`,
+    };
+  }
+
+  const periodosDeclarados = detectarPeriodosNoPdf(texto);
+  const principal = periodosDeclarados[0];
+  if (principal && (principal.ano !== pdf.ano || principal.periodo !== pdf.periodo)) {
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `O PDF ligado ao ${rotulo} declara outro período (${principal.periodo}º bimestre de ${principal.ano}); os anexos não foram conferidos.`,
+    };
+  }
+
+  const exigidos = pdf.periodo === 6 ? regras.bimestre6 : regras.bimestres1a5;
+  const encontrados = detectarAnexosRreo(texto);
+  const numerosEncontrados = new Set(encontrados.map((a) => a.numero));
+  const faltantes = exigidos.filter((n) => !numerosEncontrados.has(n));
+  const achadosTexto =
+    encontrados.length > 0
+      ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina})`).join(", ")}`
+      : 'nenhum cabeçalho "RREO - Anexo N" encontrado no PDF';
+  const ressalva = regras.rascunho
+    ? ` Lista de referência ainda em rascunho (rules/lrf/rreo-anexos.yaml, versão ${regras.versao}), a validar contra o Manual de Demonstrativos Fiscais da STN.`
+    : "";
+
+  if (faltantes.length > 0) {
+    return {
+      ...base,
+      resultado: regras.rascunho ? "parcial" : "nao_atende",
+      trecho: `RREO do ${rotulo}: não foram encontrados os anexos ${listar(faltantes)}; ${achadosTexto}.${ressalva}`,
+    };
+  }
+
+  return {
+    ...base,
+    resultado: regras.rascunho ? "nao_verificado" : "atende",
+    trecho: `RREO do ${rotulo}: todos os anexos da lista de referência (${listar(exigidos)}) foram encontrados; ${achadosTexto}.${ressalva}`,
+  };
+}

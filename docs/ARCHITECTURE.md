@@ -55,6 +55,8 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 **Turborepo adiado:** entra junto com o segundo pacote do monorepo (a partir do M2, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
 
+**Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. O OCR de PDFs sem texto (tesseract.js) entra num passo seguinte e depende de nova aprovação. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
+
 **Fora, de propósito:**
 
 - Angular, porque teríamos dois frameworks de front;

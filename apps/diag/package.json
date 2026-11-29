@@ -9,6 +9,7 @@
     "lint": "eslint . && prettier --check src"
   },
   "dependencies": {
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.65.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
