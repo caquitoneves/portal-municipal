@@ -4,11 +4,11 @@ import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
 
 /**
- * TODO(fundador): falta o contato real. CLAUDE.md regra 8 exige um
- * user-agent identificado -- troque "+contato-pendente" por um e-mail ou
- * URL antes de rodar isto contra portais de verdade.
+ * CLAUDE.md regra 8 exige um user-agent identificado, com contato real.
+ * Contato provisório (e-mail pessoal do fundador) enquanto o e-mail
+ * profissional da Mencer não existe -- troque quando houver um.
  */
-export const USER_AGENT = "MencerDiag/0.1 (+contato-pendente)";
+export const USER_AGENT = "MencerDiag/0.1 (+mailto:caco_neves@outlook.com)";
 
 const INTERVALO_MINIMO_MS = 1000;
 const TIMEOUT_NAVEGACAO_MS = 30_000;
