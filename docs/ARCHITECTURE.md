@@ -57,7 +57,7 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 **Pacotes auxiliares da stack (aprovados pelo fundador em 30/11/2026, passo 2.1):** `@nestjs/platform-fastify`, `reflect-metadata` e `rxjs` (exigidos pelo NestJS com Fastify); `@vitejs/plugin-react`, `@tailwindcss/vite` e `@tailwindcss/postcss` (React e Tailwind no Vite e no Next); `clsx`, `tailwind-merge`, `class-variance-authority` e `@radix-ui/react-slot` (base dos componentes shadcn/ui); `eslint-plugin-react-hooks` (lint do React). Os componentes React são testados com `react-dom/server`, sem testing-library nem jsdom. A API compila com `tsc` (decorators do NestJS), sem SWC. Versões fixas no `package.json`, escolhidas com pelo menos duas semanas de publicadas.
 
-**Editor do painel (2.6):** `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extension-table`, na versão 3.34.0 (publicada em 13/11/2026). O editor usa apenas blocos e marcas aceitos pelo contrato e envia JSON estruturado.
+**Editor do painel (2.6):** `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extension-table`, na versão 3.34.0 (publicada em 13/11/2026). O editor usa apenas blocos e marcas aceitos pelo contrato e envia JSON estruturado. **Aprovado pelo fundador em 30/11/2026**, com uma condição: antes do 2.7, a conversão do editor para o formato da API ganha testes (formatação, listas, links, imagem com texto alternativo e colagem vinda do Word).
 
 **Pacotes auxiliares do banco e dos testes do M2a:** `pg` e `@types/pg` para o driver do Drizzle, e `@testcontainers/postgresql` para os testes com PostgreSQL real. O pin acompanha a versão estável mais recente que já tenha duas semanas de publicação.
 
