@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="pt"><head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/transparencia.css">
+    <style>
+    body {
+        background-color: #F2F2F2;;
+    }
+    </style>
+    
+<!--BANCO DE DADOS-->
+
+    <meta name="theme-color" content="#578FD9">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#578FD9">
+    <title>Diario de Souto Soares</title>
+    <link class="" rel="icon" href="../images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" sizes="any">
+
+    <style>
+        .normal-button,
+        .normal-button:hover,
+        .wellcome-text,
+        .dropdown button,
+        .title-text,
+        .menu-bar,
+        .footer,
+        input[type="submit"] {
+            background-color: #578FD9;
+        }
+
+        .main-container button.btn-primary {
+            background-color: #578FD9;
+            border-color: #578FD9;
+        }
+
+        .main-container button.btn-primary:focus,
+        .main-container button.btn-primary.focus {
+            box-shadow: 0 0 0 0.2rem #578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active,
+        .btn-primary:not(:disabled):not(.disabled):active,
+        .show>.btn-primary.dropdown-toggle {
+            background-color:#578FD9;
+        }
+
+        .btn-primary:not(:disabled):not(.disabled).active:focus,
+        .btn-primary:not(:disabled):not(.disabled):active:focus,
+        .show>.btn-primary.dropdown-toggle:focus {
+            box-shadow:0 0 0 .2rem #578FD9;
+        }    </style>
+</head>
+
+<body><header style="background-image: url(http://www.diariomunicipio.com.br/images/header_bar_blue.png);">
+        
+    <div class="header-itens">
+
+        <div class="header-img">
+
+            <img src="http://www.diariomunicipio.com.br/pmbasoutosoares/images/7ee9347d161e0f8a8fc9377662eb6cf8.jpg" class="header-logo" alt="7ee9347d161e0f8a8fc9377662eb6cf8.jpg">
+
+            <h1>Prefeitura Municipal de <br>
+                <b>Souto Soares</b></h1>
+
+        </div>
+
+        <div class="header-rigth-items-column">
+
+            <div class="header-right-itens">
+
+                <div class="quicksearch">
+
+                    <input type="text" name="quicksearch-input" id="quicksearch-input" class="quicksearch-input" placeholder="Pesquisar" oninput="resetPesquisaAll(this)">
+
+                    <img src="http://www.diariomunicipio.com.br/images/quicksearch.png" class="quicksearch-icon" alt="quicksearch" onclick="pesquisaAllTransp()">
+
+                </div>
+
+                <button class="normal-button" onclick="window.open('http://www.ipmbrasil.org.br/SEP/Home')">Acessar o
+                    SEP</button>
+
+            </div>
+
+            <div class="header-right-itens" id="acessibilidade">
+
+                <button class="menubar-button" id="altocontraste" onclick="altoContraste(this)">Alto Contraste</button>
+
+                <button class="menubar-button" id="aumenta" onclick="tamanhoFonte(this)">Aumentar Letra (+)</button>
+
+                <button class="menubar-button" id="diminui" onclick="tamanhoFonte(this)">Diminuir Letra (-)</button>
+
+                <button class="menubar-button" onclick="document.location.reload(true)">Letra Normal</button>
+
+            </div>
+
+        </div>
+
+    </div></header>
+
+    <div class="body">
+        <div class="menu-bar" id="no-index">
+            <button type="button" class="menubar-button" data-url="../index" onclick="window.location.href=this.getAttribute('data-url');">Home</button><button type="button" class="menubar-button" data-url="../cidade" onclick="window.location.href=this.getAttribute('data-url');">A Cidade</button><button type="button" class="menubar-button" data-url="http://www.ipmbrasil.org.br/diariooficial/SIC/ba/pmsoutosoares/home" onclick="window.open(this.getAttribute('data-url'), '_blank');">SIC</button><button type="button" class="menubar-button" data-url="../noticias" onclick="window.location.href=this.getAttribute('data-url');">Notícias</button><button type="button" class="menubar-button" data-url="../organizacional" onclick="window.location.href=this.getAttribute('data-url');">Estrutura Organizacional</button><button type="button" class="menubar-button" data-url="../contato" onclick="window.location.href=this.getAttribute('data-url');">Fale Conosco</button><button type="button" class="menubar-button" data-url="../perguntas" onclick="window.location.href=this.getAttribute('data-url');">Perguntas Frequentes</button><button type="button" class="menubar-button" data-url="../paineladm" onclick="window.location.href=this.getAttribute('data-url');">Painel Administrativo</button>        </div>
+        <div class="main-container-first">
+            
+            <div class="main-container" id="main">
+                <div class="main-container" id="interno">
+                    <h2>Pesquisar Relatório Resumido da Execução Orçamentária por:</h2><hr>
+                    <div class="licitacoes-row">
+                        <div class="licitacoes-column" style="width: 25%;">
+                            Data da RREO: <input type="date" name="data" id="data" oninput="buscaDoisGestaoFiscal('data','ano','rreos','rreo')">
+                        </div>
+                        <div class="licitacoes-column" id="hidden" style="width: 25%;">
+                            Ano da Conta: <input type="hidden" name="ano" id="ano" oninput="buscaDoisGestaoFiscal('data','ano','rreos','rreo')">
+                        </div>
+                        <button class="normal-button" onclick="document.location.reload(true)">Limpar Pesquisa</button>
+                        <div class="dropdown">
+                            <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                      <div>Pular para:<img class="seta-down" src="http://www.diariomunicipio.com.br/images/seta_down.png" alt="seta_down"></div>
+                            </button>
+                            <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                     <a class="dropdown-item" href="gestaofiscal.php?id=ldo" target="">Lei de Diretriz Orçamentária (LDO)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=loa" target="">Lei Orçamentária Anual (LOA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=ppa" target="">Plano Plurianual (PPA)</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rgf" target="">Relatório de Gestão Fiscal (RGF)</a>     <a class="dropdown-item" href="downloads/d909fc94d0ad631dee5dbd602b1d1a6f.pdf" target="">RELATÓRIO RESUMIDO DE EXECUÇÃO ORÇAMENTÁRIA - 4º BIMESTRE 20</a>     <a class="dropdown-item" href="gestaofiscal.php?id=rreo" target="">Relatório Resumido de Execução Orçamentária (RREO)</a>                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="detalhetable">
+                    <table id="transparenciagrid" class="table-transparencia">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th style="width: 12%;">Data</th>
+                                <th style="width: 12%;">Republicação</th>
+                                <th>Link</th>
+                                <th style="width: 12%;">Anexo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tranparenciaresult">
+                            <tr>  <td id="12">RREO - 3º Bimestre - 2023</td>  <td id="12">18/07/2023</td>  <td id="12">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=0F0388863417C5C6A2F180FE01AD15F0&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=0F0388863417C5C6A2F180FE01AD15F0&amp;type=edicao</a></td>  <td><a href="upload/4c3bea617e4f982113021a15bf7fb294.pdf" id="4c3bea617e4f982113021a15bf7fb294.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="11">RREO - 2º BIMESTRE - 2023</td>  <td id="11">29/05/2023</td>  <td id="11">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D469E9DEF43A9B5D2DDEADF2C4B15923&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D469E9DEF43A9B5D2DDEADF2C4B15923&amp;type=edicao</a></td>  <td><a href="upload/133c9389dbe9f97e1237e2b46227e5cf.pdf" id="133c9389dbe9f97e1237e2b46227e5cf.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="10">RREO - 1º Bimestre - 2023</td>  <td id="10">28/03/2023</td>  <td id="10">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=7C52978BF9C9F6403410CC973E710F4B&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=7C52978BF9C9F6403410CC973E710F4B&amp;type=edicao</a></td>  <td><a href="upload/7b86d79b8ad532f295beac63dc073fa5.pdf" id="7b86d79b8ad532f295beac63dc073fa5.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="9">RREO - 6º Bimestre - 2022</td>  <td id="9">30/01/2023</td>  <td id="9">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=1321E7FCD617E4A0B2951526BD2FA1C7&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=1321E7FCD617E4A0B2951526BD2FA1C7&amp;type=edicao</a></td>  <td><a href="upload/87d3c609ca89f5fe12de6557e7a228d6.pdf" id="87d3c609ca89f5fe12de6557e7a228d6.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="7">RREO - 5º Bimestre - 2022</td>  <td id="7">29/11/2022</td>  <td id="7">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=E5FF5EC6B93A862C8BAE99AB96EFD0DF&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=E5FF5EC6B93A862C8BAE99AB96EFD0DF&amp;type=edicao</a></td>  <td><a href="upload/533c32d9a2acece73f0b976adc79c9eb.pdf" id="533c32d9a2acece73f0b976adc79c9eb.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="6">RREO - 4º Bimestre - 2022</td>  <td id="6">26/09/2022</td>  <td id="6">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=D15C714F23E8F98B2E66C89D65A21345&amp;type=edicao</a></td>  <td><a href="upload/123750c0f0e4262208368e3dfac170d5.pdf" id="123750c0f0e4262208368e3dfac170d5.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="5">RREO - 3º Bimestre - 2022</td>  <td id="5">27/07/2022</td>  <td id="5">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=068B458B62EB05C15544AAE7F805E992&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=068B458B62EB05C15544AAE7F805E992&amp;type=edicao</a></td>  <td><a href="upload/4762cc01beb2d40911dc45d6bf456818.pdf" id="4762cc01beb2d40911dc45d6bf456818.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="4">RREO - 2º Bimestre - 2022</td>  <td id="4">27/05/2022</td>  <td id="4">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8A08BE4DB41910BA1C58DBAFD413C259&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=8A08BE4DB41910BA1C58DBAFD413C259&amp;type=edicao</a></td>  <td><a href="upload/5c75ea0cc1039e0b5e886800067fee6a.pdf" id="5c75ea0cc1039e0b5e886800067fee6a.pdf" target="_blank">Anexo</a></td></tr><tr></tr><tr>  <td id="3">RREO - 1º Bimestre 2022</td>  <td id="3">15/03/2022</td>  <td id="3">não</td>  <td style="height: fit-content; max-width: 160px; word-break: break-all;"><a href="http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=118874CD8EA639200C1A5548931A762E&amp;type=edicao" target="_blank">http://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122&amp;file=118874CD8EA639200C1A5548931A762E&amp;type=edicao</a></td>  <td><a href="upload/fcbdc0d599625b5f56586962d9d4156d.pdf" id="fcbdc0d599625b5f56586962d9d4156d.pdf" target="_blank">Anexo</a></td></tr><tr>                        </tr></tbody>
+                    </table>
+                    <div class="pag-buttons">
+                        <a href="gestaofiscal.php?id=rreo"><button class="pag-button" id="primeira" style="width: 60px; max-width: none;">Primeira</button></a><a href="gestaofiscal.php?id=rreo"><button class="pag-button" id="i-9|f-30">Pág 1</button></a><a href="gestaofiscal.php?inicio=1&amp;final=9&amp;id=rreo"><button class="pag-button" id="i-1|f-9">Pág 2</button></a><a href="gestaofiscal.php?inicio=1&amp;final=29&amp;id=rreo"><button class="pag-button" id="ultima" style="width: 60px; max-width: none;">Última</button></a>                    </div>
+                </div>
+                
+            </div><!--MAIN CONTAINER-->
+        </div><!--MAIN CONTAINER FIRST-->
+    </div><!--BODY-->
+    <div class="footer">
+        <div class="footer-row">
+                    <div class="footer-column">
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/maps_icon.png" alt="maps-icon" class="footer-icon">
+                            AVENIDA JOSÉ SAMPAIO, Nº 8, CENTRO                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/tel_icon.png" alt="tel_icon" class="footer-icon">
+                            (75) 3339-2128 |                         </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/mail_icon.png" alt="mail-icon" class="footer-icon">
+                            gabinete@soutosoares.ba.gov.br                        </div>
+                        <div class="footer-contact-row">
+                            <img src="http://www.diariomunicipio.com.br/images/relogio_icon.png" alt="relogio-icon" class="footer-icon">
+                            Expediente das 08:00h ás 12:00h e das 14:00h ás  17:00h                        </div>
+                    </div>
+                    <div class="footer-column" id="right">
+                        <u>Telefones Úteis</u>
+                        Hospital Municipal Jonival Lucas: (75)33392106<br>Polícia Civil: (75) 3339 2156<br>Guarda Municipal  de Souto Soares: (75)981874023<br>Setor de Tributos PMSS: 75 983723548<br>                    </div>
+                </div>    </div>
+    
+
+
+
+<script src="../js/main.js"></script>
+<script src="../js/jquery-3.2.1.slim.min.js"></script>
+<script src="../js/popper.min.js"></script>
+<script src="../js/jquery-3.5.1.min.js"></script>
+<script src="../js/bootstrap.min.js"></script>
+</body><!--SCRIPTS--></html>

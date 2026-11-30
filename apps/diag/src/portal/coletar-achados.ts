@@ -40,8 +40,10 @@ import {
   tipoDoRgf,
   verificarAtualidade,
   verificarSerieHistorica,
+  type PeriodoRelatorio,
   type TipoPeriodo,
 } from "./rreo-rgf.ts";
+import { linksDePaginacao } from "./paginacao.ts";
 import {
   verificarLinksMenu,
   verificarPaginasChave,
@@ -264,6 +266,46 @@ async function visitarPortalTransparencia(
     }
   }
   return null;
+}
+
+/**
+ * Lê os períodos de todas as páginas de uma listagem de RREO/RGF paginada
+ * por link comum (achado real: a série de 2023 de Souto Soares estava na
+ * página 2). Se uma página extra não abrir, devolve o motivo: a ausência de
+ * um período nessa listagem deixa de estar provada.
+ */
+export async function lerListagemPaginada(
+  coletor: Coletor,
+  paginaListagem: PaginaColetada,
+  opcoes: { semCache: boolean },
+): Promise<{ periodos: PeriodoRelatorio[]; motivoIncompleta: string | null }> {
+  const periodos = extrairPeriodos(paginaListagem.html);
+  for (const url of linksDePaginacao(paginaListagem.html, paginaListagem.url)) {
+    const extra = await coletor.visitarPagina(url, opcoes);
+    if (extra.statusHttp === null || extra.statusHttp >= 400 || !extra.conteudoEstavel) {
+      const situacao = extra.statusHttp === null ? "sem resposta" : `HTTP ${extra.statusHttp}`;
+      return {
+        periodos,
+        motivoIncompleta: `a página ${url} da listagem não pôde ser lida (${situacao})`,
+      };
+    }
+    periodos.push(...extrairPeriodos(extra.html));
+  }
+  return { periodos, motivoIncompleta: null };
+}
+
+/** Com a listagem incompleta, "não atende" e "parcial" viram "não verificado". */
+export function semConclusaoNegativaSeIncompleta(
+  evidencia: Evidencia,
+  motivoIncompleta: string | null,
+): Evidencia {
+  if (!motivoIncompleta) return evidencia;
+  if (evidencia.resultado !== "nao_atende" && evidencia.resultado !== "parcial") return evidencia;
+  return {
+    ...evidencia,
+    resultado: "nao_verificado",
+    trecho: `${evidencia.trecho} Conclusão não confirmada: ${motivoIncompleta}.`,
+  };
 }
 
 /**
@@ -492,12 +534,18 @@ export async function coletarAchados(
       const resultado = resultadosPorCategoria.get(chave);
       if (!resultado?.valido) continue;
       const paginaValida = resultado.valido.pagina;
-      const periodos = extrairPeriodos(paginaValida.html);
+      const { periodos, motivoIncompleta } = await lerListagemPaginada(
+        coletor,
+        paginaValida,
+        opcoes,
+      );
       // RGF pode ser semestral em municípios até 50 mil habitantes (Cartilha p. 147).
       const tipoDaListagem = chave === "rgf" ? tipoDoRgf(periodos) : tipo;
       evidenciasRreoRgf.push(
-        verificarAtualidade(periodos, tipoDaListagem, chave, paginaValida),
-        verificarSerieHistorica(periodos, tipoDaListagem, chave, paginaValida),
+        ...[
+          verificarAtualidade(periodos, tipoDaListagem, chave, paginaValida),
+          verificarSerieHistorica(periodos, tipoDaListagem, chave, paginaValida),
+        ].map((evidencia) => semConclusaoNegativaSeIncompleta(evidencia, motivoIncompleta)),
       );
       if (chave === "rreo" && paginaValida.conteudoEstavel) {
         evidenciasRreoRgf.push(
