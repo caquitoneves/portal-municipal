@@ -1,6 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { appearanceStyle } from "../appearance.ts";
+import { aparenciaPadrao } from "@portal/contracts";
 import { Acessibilidade } from "./acessibilidade.tsx";
 import { Interna } from "./interna.tsx";
 
@@ -12,6 +15,19 @@ import { Interna } from "./interna.tsx";
  */
 describe("PNTP 2026, critério 13 (Cartilha pp. 175–180)", () => {
   const painel = renderToStaticMarkup(createElement(Acessibilidade));
+
+  it("13.3 (p. 178): alto contraste vence as cores da prefeitura postas em estilo inline", () => {
+    // As cores do órgão vão no style do .portal; só !important no próprio .portal as sobrescreve.
+    const css = readFileSync(new URL("../app/portal.css", import.meta.url), "utf8");
+    const bloco = /:root\[data-contraste="alto"\] \.portal \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    for (const variavel of Object.keys(appearanceStyle(aparenciaPadrao())))
+      expect(bloco, variavel).toMatch(new RegExp(variavel + ":[^;]*!important"));
+  });
+
+  it("atalho 3 (busca) leva à página de busca quando a página não tem o campo", () => {
+    expect(painel).toContain(`getElementById("busca")`);
+    expect(painel).toContain(`querySelector(a[accesskey=3])`);
+  });
 
   it("13.1 (p. 176): símbolo de acessibilidade num botão sempre visível, com nome acessível", () => {
     expect(painel).toMatch(/<button[^>]*class="botao-acessibilidade"/);

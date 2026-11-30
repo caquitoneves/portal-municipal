@@ -18,14 +18,14 @@
 :root {
   --escala: 1;
   font-size: calc(100% * var(--escala));
-  --tinta: #1b1f1d;
-  --cinza: #4b524f;
-  --neutro: #f1f2f0;
-  --borda: #d5dad7;
+  --tinta: #172630;
+  --cinza: #4c5c65;
+  --neutro: #f5f7f8;
+  --borda: #d7e0e4;
   --foco: #f5b400;
   --texto: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --titulo: "Archivo", "Arial Narrow", system-ui, sans-serif;
-  --raio: 0.4rem;
+  --raio: 0.75rem;
   --tom1: #003763;
   --tom2: #045493;
   --tom3: #2a6fb0;
@@ -40,7 +40,7 @@
 }
 body {
   margin: 0;
-  font: 400 1.0625rem/1.6 var(--texto);
+  font: 400 1.0625rem/1.65 var(--texto);
   color: var(--tinta);
   background: #fff;
 }
@@ -58,7 +58,7 @@ img {
   flex: 1;
 }
 a {
-  color: var(--tom3);
+  color: var(--tom2);
   text-underline-offset: 0.15em;
 }
 :focus-visible {
@@ -84,9 +84,10 @@ h2,
 h3 {
   font-family: var(--titulo);
   font-stretch: 87.5%;
-  font-weight: 800;
-  letter-spacing: 0;
+  font-weight: 660;
+  letter-spacing: -0.025em;
   line-height: 1.12;
+  text-wrap: balance;
 }
 .ic {
   width: 1.5rem;
@@ -99,13 +100,9 @@ h3 {
   opacity: 1;
 }
 .rotulo-secao {
-  margin: 0 0 1rem;
-  font-family: var(--texto);
-  font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--tom2);
+  margin: 0 0 1.15rem;
+  font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+  color: var(--tom1);
 }
 .vazio {
   color: var(--cinza);
@@ -206,7 +203,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block: 0.8rem;
+  padding-block: 0.9rem;
 }
 .marca {
   display: flex;
@@ -234,7 +231,8 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.6rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 650;
 }
 .menu a {
   padding-block: 0.5rem;
@@ -249,19 +247,21 @@ h3 {
 /* Busca */
 .campo {
   display: flex;
-  overflow: hidden;
+  gap: 0.35rem;
+  padding: 0.35rem;
   background: #fff;
   border-radius: var(--raio);
 }
 .campo input {
   flex: 1;
   min-width: 0;
-  padding: 1rem 1.15rem;
+  padding: 0.78rem 0.9rem;
   font: inherit;
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   color: var(--tinta);
   background: #fff;
   border: 0;
+  border-radius: 0.45rem;
 }
 .campo input::placeholder {
   color: #5b625f;
@@ -270,16 +270,20 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 1.75rem;
+  min-height: 2.85rem;
+  padding: 0 1.3rem;
   font: inherit;
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--sobre-destaque);
   background: var(--destaque);
   border: 0;
   cursor: pointer;
   --ic-traco: var(--sobre-destaque);
-  --ic-fundo: rgb(255 255 255 / 0.4);
+  --ic-fundo: transparent;
+  border-radius: 0.48rem;
+}
+.campo button:hover {
+  background: color-mix(in srgb, var(--destaque), var(--sobre-destaque) 8%);
 }
 
 /* Capa de largura total, busca num painel central */
@@ -289,20 +293,8 @@ h3 {
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(
-      circle at 88% 20%,
-      transparent 0 8rem,
-      rgb(255 255 255 / 0.06) 8rem 8.15rem,
-      transparent 8.15rem 12rem,
-      rgb(255 255 255 / 0.06) 12rem 12.15rem,
-      transparent 12.15rem
-    ),
-    linear-gradient(
-      115deg,
-      var(--tom2) 0 55%,
-      var(--tom1) 55% 72%,
-      color-mix(in oklab, var(--tom1) 70%, #000) 72%
-    );
+    linear-gradient(123deg, transparent 66%, rgb(255 255 255 / 0.055) 66% 79%, transparent 79%),
+    linear-gradient(113deg, var(--tom1) 20%, color-mix(in srgb, var(--tom1) 58%, var(--tom2)));
 }
 .capa-foto,
 .capa-ilustracao {
@@ -329,19 +321,23 @@ h3 {
   opacity: 0.45;
 }
 .capa-conteudo {
-  padding-block: 4.25rem 9.5rem;
+  padding-block: clamp(3rem, 6vw, 5rem) 7rem;
 }
 .busca-painel {
-  max-width: 54rem;
-  margin: 0 auto;
-  padding: 1.75rem 2rem 1.6rem;
-  text-align: center;
-  background: color-mix(in oklab, var(--tom1) 88%, transparent);
-  border-radius: var(--raio);
+  max-width: 43rem;
+}
+.capa-foto::before,
+.capa-ilustracao::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--tom1), color-mix(in srgb, var(--tom1) 60%, transparent));
 }
 .busca-painel h1 {
-  margin: 0 0 1.1rem;
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+  max-width: 19ch;
+  margin: 0 0 1.35rem;
+  font-size: clamp(2.15rem, 4.4vw, 3.8rem);
   color: #fff;
 }
 .exemplos {
@@ -357,19 +353,21 @@ h3 {
 /* Vitrine: mosaico (sem vãos) + notícia principal sobre a capa */
 .vitrine {
   position: relative;
-  margin-top: -6.5rem;
+  margin-top: -3.45rem;
 }
 .vitrine > .wrap {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  gap: 1.25rem;
 }
 .vitrine-unica > .wrap {
   grid-template-columns: 1fr;
 }
 .mosaico {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 9rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(7rem, auto);
+  gap: 0.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -378,71 +376,49 @@ h3 {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 0.55rem;
   height: 100%;
-  padding: 1.1rem;
-  overflow: hidden;
+  padding: 0.95rem;
+  overflow-wrap: anywhere;
   font-size: 1.02rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: #fff;
+  font-weight: 680;
+  line-height: 1.24;
+  color: var(--tom1);
   text-decoration: none;
-  background: var(--tom2);
-  --ic-traco: #fff;
-  --ic-fundo: rgb(255 255 255 / 0.25);
-}
-.mosaico a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(135deg, transparent 0 64%, rgb(0 0 0 / 0.12) 64%);
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  --ic-fundo: transparent;
 }
 .mosaico .ic {
-  width: 2rem;
-  height: 2rem;
+  width: 1.45rem;
+  height: 1.45rem;
 }
-.mosaico .seta {
-  position: absolute;
-  top: 0.9rem;
-  right: 0.9rem;
-  width: 1.35rem;
-  height: 1.35rem;
-}
-.mosaico li:nth-child(6n + 1) a,
-.mosaico li:nth-child(6n + 5) a {
-  background: var(--tom1);
-}
-.mosaico li:nth-child(6n + 2) a,
-.mosaico li:nth-child(6n + 4) a {
-  background: var(--tom3);
-}
-.mosaico li:nth-child(6n + 3) a {
-  color: var(--sobre-destaque);
-  background: var(--destaque);
-  --ic-traco: var(--sobre-destaque);
-  --ic-fundo: rgb(255 255 255 / 0.4);
+.mosaico li:first-child a {
+  background: var(--tom5);
+  border-color: var(--tom4);
 }
 .mosaico a:hover {
-  filter: brightness(1.12);
+  background: var(--tom5);
+  border-color: var(--tom2);
 }
 .barra-acao {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  min-height: 3.25rem;
-  padding: 0.75rem 1rem;
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sobre-destaque);
+  min-height: 3rem;
+  margin-top: 0.55rem;
+  padding: 0.65rem 1rem;
+  font-weight: 700;
+  color: var(--tom1);
   text-decoration: none;
-  background: var(--destaque);
-  --ic-traco: var(--sobre-destaque);
-  --ic-fundo: rgb(255 255 255 / 0.4);
+  background: var(--tom5);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  --ic-traco: var(--tom2);
+  --ic-fundo: transparent;
 }
 .barra-acao:hover {
   text-decoration: underline;
@@ -468,6 +444,7 @@ h3 {
   overflow: hidden;
   color: #fff;
   background: var(--tom1);
+  border-radius: var(--raio);
 }
 .principal .foto,
 .principal .foto img {
@@ -483,8 +460,8 @@ h3 {
   inset: 0;
   background: linear-gradient(
     180deg,
-    transparent 30%,
-    color-mix(in oklab, var(--tom1) 92%, transparent) 78%
+    transparent 18%,
+    color-mix(in srgb, var(--tom1) 82%, #07141f) 82%
   );
 }
 .principal .texto {
@@ -494,7 +471,7 @@ h3 {
 }
 .principal h2 {
   margin: 0.35rem 0 0;
-  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  font-size: clamp(1.45rem, 2.35vw, 2rem);
 }
 .principal h2 a {
   color: #fff;
@@ -510,9 +487,8 @@ h3 {
 }
 .meta strong {
   margin-right: 0.4rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
   color: var(--tom3);
 }
 .principal .meta,
@@ -520,12 +496,12 @@ h3 {
   color: #fff;
 }
 .duotone img {
-  filter: url(#duotone-foto);
+  filter: saturate(0.82);
 }
 
 /* Serviços para (Cidadão/Empresa) + notícias em xadrez */
 .dupla {
-  padding-block: 3.5rem 3rem;
+  padding-block: 3.75rem 3.5rem;
 }
 .dupla > .wrap {
   display: grid;
@@ -565,16 +541,16 @@ h3 {
 .servicos-para a {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  gap: 0.45rem;
-  min-height: 6.5rem;
+  gap: 0.55rem;
+  min-height: 5.5rem;
   height: 100%;
-  padding: 0.85rem 0.6rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
+  padding: 0.85rem 0.9rem;
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
   color: var(--tom1);
   text-decoration: none;
   background: #fff;
@@ -586,8 +562,8 @@ h3 {
   border-color: var(--tom3);
 }
 .servicos-para .ic {
-  width: 2rem;
-  height: 2rem;
+  width: 1.45rem;
+  height: 1.45rem;
 }
 .servicos-para .ver-carta a {
   color: #fff;
@@ -601,6 +577,17 @@ h3 {
 }
 .bloco-noticias {
   border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+.bloco-noticias > .barra-acao {
+  margin: 0.55rem;
+}
+.xadrez li:first-child .foto {
+  border-start-start-radius: var(--raio);
+  overflow: hidden;
+}
+.xadrez li + li {
+  border-top: 1px solid var(--borda);
 }
 .xadrez {
   display: grid;
@@ -737,7 +724,7 @@ h3 {
   border-bottom: 1px solid var(--borda);
 }
 .faixa-titulo .wrap {
-  padding-block: 1.25rem 2rem;
+  padding-block: 1.7rem 2.65rem;
 }
 .trilha {
   display: flex;
@@ -768,9 +755,9 @@ h3 {
   border: 2px solid var(--tom1);
 }
 .leitura {
-  max-width: 44rem;
+  max-width: 48rem;
   margin-inline: auto;
-  padding: 2rem 1.25rem 1rem;
+  padding: 2.6rem 1.25rem 1.5rem;
 }
 .leitura figure {
   margin: 0 0 1.5rem;
@@ -788,8 +775,8 @@ h3 {
 }
 .conteudo-texto p,
 .conteudo-texto li {
-  font-size: 1.08rem;
-  line-height: 1.7;
+  font-size: 1.125rem;
+  line-height: 1.72;
 }
 .conteudo-texto h2 {
   font-size: 1.5rem;
@@ -1103,13 +1090,10 @@ h3 {
     font-size: 1rem;
   }
   .capa-conteudo {
-    padding: 1.5rem 0 7.5rem;
-  }
-  .busca-painel {
-    padding: 1.25rem 1rem;
+    padding: 2.45rem 1.25rem 5.1rem;
   }
   .busca-painel h1 {
-    font-size: 1.55rem;
+    font-size: clamp(2rem, 8vw, 2.5rem);
   }
   .campo {
     flex-direction: column;
@@ -1119,14 +1103,11 @@ h3 {
     padding: 0.9rem;
   }
   .vitrine {
-    margin-top: -5.5rem;
-  }
-  .vitrine > .wrap {
-    padding-inline: 0;
+    margin-top: -2.25rem;
   }
   .mosaico {
-    grid-template-columns: 1fr 1fr;
-    grid-auto-rows: 7.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(5.6rem, auto);
   }
   .servicos-para {
     grid-template-columns: 1fr 1fr;
@@ -1160,7 +1141,18 @@ h3 {
   }
 }
 
-/* Alto contraste (PNTP 13.3): preto, branco e amarelo */
+/* Alto contraste (PNTP 13.3): preto, branco e amarelo. As cores do órgão vêm em
+   style inline no .portal; por isso o bloco repete as variáveis ali, com !important. */
+:root[data-contraste="alto"] .portal {
+  --tom1: #000 !important;
+  --tom2: #fff !important;
+  --tom3: #fff !important;
+  --tom4: #fff !important;
+  --tom5: #000 !important;
+  --medio: #fff !important;
+  --destaque: #ff0 !important;
+  --sobre-destaque: #000 !important;
+}
 :root[data-contraste="alto"] {
   --tom1: #000;
   --tom2: #000;
@@ -1231,8 +1223,23 @@ h3 {
 :root[data-contraste="alto"] .campanhas a::after {
   background: rgb(0 0 0 / 0.75);
 }
-:root[data-contraste="alto"] .capa {
+:root[data-contraste="alto"] .capa,
+:root[data-contraste="alto"] .faixa-titulo {
   background: #000;
+}
+:root[data-contraste="alto"] .faixa-titulo h1,
+:root[data-contraste="alto"] .trilha [aria-current],
+:root[data-contraste="alto"] .rotulo-secao {
+  color: #fff;
+}
+/* Aba escolhida: amarelo com texto preto, além do sublinhado. */
+:root[data-contraste="alto"] .abas button[aria-selected="true"] {
+  color: #000;
+  background: #ff0;
+  border-bottom-color: #fff;
+}
+:root[data-contraste="alto"] :is(.faixa-titulo h1, .rotulo-secao, .campos dt, .painel-topo h2) {
+  color: #fff;
 }
 :root[data-contraste="alto"] .xadrez .texto::before {
   display: none;
