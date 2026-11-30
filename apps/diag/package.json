@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node src/cli.ts",
     "test": "vitest run",
-    "lint": "eslint . && prettier --check src"
+    "lint": "eslint . && prettier --check src",
+    "ver": "node src/ver.ts"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",

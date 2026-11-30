@@ -65,6 +65,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 pnpm install
 pnpm --filter diag dev -- <url-do-portal> --ibge <codigo>
 pnpm --filter diag dev -- --lote alvos.csv   # várias prefeituras (formato na spec do M1, seção 2)
+pnpm diag:ver                                # abre out/ em http://127.0.0.1:4173/, só leitura
 pnpm test
 pnpm lint
 ```

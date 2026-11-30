@@ -30,9 +30,15 @@ Flag `--sem-cache`: força uma nova coleta, ignorando o cache em `.cache/` (chav
 Saída em `out/<cidade>-<ibge>-<aaaa-mm-dd>/`, com o nome da cidade normalizado em minúsculas e sem acentos (ex.: `piata-2924306-2026-11-29`):
 
 - `relatorio.md` — para leitura e para colar no corpo do e-mail;
+- `relatorio.html` — o mesmo relatório para abrir no navegador, com os links das capturas;
 - `relatorio.pdf` — gerado pela impressão do próprio Playwright (sem serviço Java);
-- `evidencias.json` — cada verificação com URL, data/hora, resultado e trecho de prova;
-- `capturas/` — capturas de tela das páginas citadas.
+- `evidencias.json` — cada verificação com URL, data/hora, resultado e trecho de prova (o código interno de cada item fica só aqui);
+- `resumo.json` — cidade, índice e contagem de cada situação, para o índice dos diagnósticos;
+- `capturas/` — captura de tela de cada achado "não atende" e "parcial", citada no relatório (PDF não é capturado; o relatório diz por quê).
+
+`out/index.html` lista todos os diagnósticos (cidade, índice, contagem de cada situação e link) e é regerado a cada diagnóstico. `pnpm diag:ver` serve a pasta `out/` em `http://127.0.0.1:4173/`, só para leitura (GET/HEAD), sem framework.
+
+No relatório, cada item aparece com nome legível e critério do PNTP ("11.9 — LDO do exercício vigente"), a situação por extenso (atende, não atende, parcial, não verificado), datas no horário de Brasília ("29/11/2026, 22:03") e os fornecedores em uma linha ("Fornecedores: Fator Sistemas (transparência), IPM (e-SIC)").
 
 ## 3. Etapas
 

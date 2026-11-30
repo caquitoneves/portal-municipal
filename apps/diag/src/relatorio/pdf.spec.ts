@@ -53,6 +53,16 @@ describe("markdownParaHtml", () => {
     );
   });
 
+  it("transforma o caminho da captura em link relativo (relatorio.html, passo 6.5)", () => {
+    const html = markdownParaHtml(
+      "- achado — coletado em 29/11/2026, 22:03; captura: capturas/02-ldo-do-exercicio-vigente.png.",
+    );
+
+    expect(html).toContain(
+      '<a href="capturas/02-ldo-do-exercicio-vigente.png">capturas/02-ldo-do-exercicio-vigente.png</a>.',
+    );
+  });
+
   it("escapa HTML vindo do portal (trecho de prova), nunca o interpreta", () => {
     const html = markdownParaHtml('Trecho: <script>alert("x")</script>');
 

@@ -5,9 +5,8 @@
 ## Onde estamos
 
 - **Marco:** M1 (diagnóstico de venda).
-- **Feito e no GitHub:** passos 1 a 5 (inclusive as correções 5.5 a 5.12 e o fechamento) e, do passo 6, o 6.1 (relatório em PDF) e o 6.2 (`--lote`).
-- **Passo atual:** passo 6, só apresentação (6.3 → 6.4 → 6.5). As regras de verificação (o que dá atende, não atende, parcial ou não verificado) não mudam no passo 6.
-- **Próximo depois do passo 6:** lote de 10 prefeituras novas da Bahia, para o fundador conferir.
+- **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
+- **Próximo:** lote de 10 prefeituras novas da Bahia, para o fundador conferir. Antes de rodar: o fundador escolhe as 10 (ou aprova uma lista sugerida).
 
 ## Prazo
 
@@ -45,7 +44,7 @@ Atualize a cada nova conferência do fundador.
 2. ~~**6.2** Modo `--lote`.~~ Feito.
 3. ~~**6.3**~~ Feito. Linguagem para o controlador: cada item com nome legível e critério do PNTP ("11.9 — LDO do exercício vigente"), código interno só no `evidencias.json`; situações por extenso; datas no horário de Brasília ("29/11/2026, 22:03"); fornecedores em uma linha ("Fornecedores: Fator Sistemas (transparência), IPM (e-SIC)").
 4. ~~**6.4**~~ Feito (PNG da página inteira, uma por URL; PDF não é capturado e o relatório diz por quê; falha na captura não muda resultado). Capturas de tela de cada achado "não atende" e "parcial" em `capturas/`, citadas no relatório.
-5. **6.5** `relatorio.html` em cada pasta de saída; `out/index.html` com todos os diagnósticos (cidade, índice, contagem de cada situação, link); `pnpm diag:ver` serve `out/` em localhost, só leitura, sem framework.
+5. ~~**6.5**~~ Feito (também `resumo.json` em cada pasta, que alimenta o índice; o índice é regerado a cada diagnóstico; servidor em 127.0.0.1:4173, só GET/HEAD, preso a `out/`). `relatorio.html` em cada pasta de saída; `out/index.html` com todos os diagnósticos (cidade, índice, contagem de cada situação, link); `pnpm diag:ver` serve `out/` em localhost, só leitura, sem framework.
 
 ## Fechamento do passo 5 (29/11/2026)
 

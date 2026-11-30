@@ -20,13 +20,18 @@ function escaparHtml(texto: string): string {
 const REGEX_URL = /https?:\/\/[^\s<]+/g;
 const PONTUACAO_FINAL = /[.,;:)]+$/;
 
+/** Caminho de captura de tela citado no relatório (passo 6.4), relativo à pasta de saída. */
+const REGEX_CAPTURA = /(?<![\w/])capturas\/[\w.-]+?\.png\b/g;
+
 /** Negrito e links, sobre texto ja escapado. */
 function formatarInline(texto: string): string {
-  const comLinks = escaparHtml(texto).replace(REGEX_URL, (url) => {
-    const sobra = PONTUACAO_FINAL.exec(url)?.[0] ?? "";
-    const limpa = sobra ? url.slice(0, -sobra.length) : url;
-    return `<a href="${limpa}">${limpa}</a>${sobra}`;
-  });
+  const comLinks = escaparHtml(texto)
+    .replace(REGEX_URL, (url) => {
+      const sobra = PONTUACAO_FINAL.exec(url)?.[0] ?? "";
+      const limpa = sobra ? url.slice(0, -sobra.length) : url;
+      return `<a href="${limpa}">${limpa}</a>${sobra}`;
+    })
+    .replace(REGEX_CAPTURA, (caminho) => `<a href="${caminho}">${caminho}</a>`);
   return comLinks.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 }
 
@@ -95,6 +100,7 @@ const ESTILO = `
   hr + p { font-size: 9pt; color: #555; }
   h2, li { break-inside: avoid; }
   h2 { break-after: avoid; }
+  @media screen { body { max-width: 960px; margin: 0 auto; padding: 24px 16px; } }
 `;
 
 export function montarHtmlRelatorio(markdown: string): string {

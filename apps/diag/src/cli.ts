@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
@@ -19,7 +19,8 @@ import {
 import { coletarAchados } from "./portal/coletar-achados.ts";
 import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
-import { gerarPdfRelatorio } from "./relatorio/pdf.ts";
+import { gerarPdfRelatorio, montarHtmlRelatorio } from "./relatorio/pdf.ts";
+import { contarSituacoes, gerarIndice, type ResumoDiagnostico } from "./relatorio/indice.ts";
 import { executarLote, montarResumoLote, parseArquivoLote } from "./lote.ts";
 import { capturarAchados } from "./relatorio/capturas.ts";
 import { criarColetor } from "./rede/coletar.ts";
@@ -233,11 +234,28 @@ export async function executarDiagnostico(
     JSON.stringify(evidencias, null, 2),
     "utf8",
   );
-  log(`Relatório: ${join(diagnostico.outDir, "relatorio.md")}`);
+  writeFileSync(
+    join(diagnostico.outDir, "relatorio.html"),
+    montarHtmlRelatorio(relatorioFinal),
+    "utf8",
+  );
+  const resumo: ResumoDiagnostico = {
+    municipio: diagnostico.resultado.municipio,
+    uf: diagnostico.resultado.uf,
+    ibge: diagnostico.resultado.ibge,
+    indice2026: diagnostico.resultado.indice2026,
+    dataColeta: dataColetaAtual(),
+    pasta: basename(diagnostico.outDir),
+    coletaConcluida: motivoFalhaColeta === null,
+    contagens: contarSituacoes(evidencias),
+  };
+  writeFileSync(join(diagnostico.outDir, "resumo.json"), JSON.stringify(resumo, null, 2), "utf8");
+  log(`Relatório: ${join(diagnostico.outDir, "relatorio.html")}`);
   log(`Evidências: ${join(diagnostico.outDir, "evidencias.json")}`);
 
   writeFileSync(join(diagnostico.outDir, "relatorio.pdf"), await gerarPdfRelatorio(relatorioFinal));
   log(`PDF: ${join(diagnostico.outDir, "relatorio.pdf")}`);
+  log(`Índice: ${gerarIndice(dirname(diagnostico.outDir))}`);
 
   return {
     municipio: `${diagnostico.resultado.municipio}/${diagnostico.resultado.uf}`,
