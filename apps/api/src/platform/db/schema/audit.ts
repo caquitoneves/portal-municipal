@@ -20,6 +20,8 @@ export const auditEvents = portal.table("audit_events", {
   ip: text("ip").notNull(),
   before: jsonb("before_data").$type<AuditSnapshot>(),
   after: jsonb("after_data").$type<AuditSnapshot>(),
+  publishedVersion: integer("published_version"),
+  publishedHash: text("published_hash"),
   previousHash: text("previous_hash"),
   hash: text("hash").notNull(),
 });

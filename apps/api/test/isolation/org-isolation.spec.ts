@@ -387,11 +387,11 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     const pass = "credencial local da fixture";
     const secret = await hash(pass);
     const users = await owner!.query<{ id: string; email: string }>(
-      "insert into portal.users (email, password_hash) values ('editor-site@example.test',$1),('admin-site@example.test',$1) returning id,email",
+      "insert into portal.users (email, password_hash) values ('editor-site@example.test',$1),('admin-site@example.test',$1),('publicador-site@example.test',$1) returning id,email",
       [secret],
     );
     for (const user of users.rows) {
-      const role = user.email.startsWith("editor") ? "editor" : "admin";
+      const role = user.email.split("-")[0];
       await owner!.query("insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3)", [
         user.id,
         a,
@@ -437,12 +437,14 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect((await get(entries + "/page")).statusCode).toBe(401);
       const editor = await login("editor-site@example.test");
       const publisher = await login("admin-site@example.test");
+      const publicador = await login("publicador-site@example.test");
       expect(
         (await web.inject({ method: "GET", url: entries + "/page", headers: { cookie: editor } }))
           .statusCode,
       ).toBe(403);
       expect((await switchToA(editor)).statusCode).toBe(200);
       expect((await switchToA(publisher)).statusCode).toBe(200);
+      expect((await switchToA(publicador)).statusCode).toBe(200);
 
       const create = (payload: Record<string, unknown>, withOrigin = true) =>
         web.inject({
@@ -535,7 +537,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
 
       const transition = (
         id: string,
-        action: "submit" | "publish",
+        action: "submit" | "publish" | "unpublish",
         revision: number,
         cookie: string,
       ) =>
@@ -584,6 +586,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect((await get(publicA + "/page/institucional")).json()).toMatchObject({
         payload: { title: "Institucional" },
       });
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
       const revision = adminSiteEntrySchema.parse(newDraft.json()).revision;
       expect((await transition(page.id, "submit", revision, editor)).statusCode).toBe(200);
       expect((await transition(page.id, "publish", revision + 1, publisher)).statusCode).toBe(200);
@@ -607,6 +610,92 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         "site.publish",
         "site.submit",
         "site.create",
+      ]);
+
+      const publishedNews = adminSiteEntrySchema.parse(published[1]!.json());
+      const newsUrl = publicA + "/news/noticia";
+      const mediaUrl = publicA + "/media/" + assetId;
+      const publishedPage = adminSiteEntrySchema.parse(
+        (
+          await web.inject({
+            method: "GET",
+            url: entries + "/page",
+            headers: { cookie: editor },
+          })
+        )
+          .json()
+          .find((entry: { id: string }) => entry.id === page.id),
+      );
+      expect(
+        (await transition(page.id, "unpublish", publishedPage.revision, publisher)).statusCode,
+      ).toBe(409);
+      expect(
+        (await transition(news.id, "unpublish", publishedNews.revision, editor)).statusCode,
+      ).toBe(403);
+      expect(
+        (await transition(news.id, "unpublish", publishedNews.revision - 1, publisher)).statusCode,
+      ).toBe(409);
+
+      const shared = adminSiteEntrySchema.parse(
+        (await create({ ...newsDraft, slug: "noticia-compartilhada" })).json(),
+      );
+      expect((await transition(shared.id, "submit", shared.revision, editor)).statusCode).toBe(200);
+      expect(
+        (await transition(shared.id, "publish", shared.revision + 1, publisher)).statusCode,
+      ).toBe(200);
+
+      const withdrawn = await transition(news.id, "unpublish", publishedNews.revision, publicador);
+      expect(withdrawn.statusCode).toBe(200);
+      const draft = adminSiteEntrySchema.parse(withdrawn.json());
+      expect(draft).toMatchObject({
+        revision: publishedNews.revision + 1,
+        state: "draft",
+        publishedAt: null,
+        payload: newsDraft.payload,
+      });
+      expect((await get(newsUrl)).statusCode).toBe(404);
+      expect((await get(publicA + "/news")).json()).toEqual([
+        expect.objectContaining({ slug: "noticia-compartilhada" }),
+      ]);
+      expect((await get(mediaUrl)).statusCode).toBe(200);
+      expect(
+        (await transition(shared.id, "unpublish", shared.revision + 2, publisher)).statusCode,
+      ).toBe(200);
+      expect((await get(mediaUrl)).statusCode).toBe(404);
+      expect((await get(publicA + "/news")).json()).toEqual([]);
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+
+      expect((await transition(news.id, "submit", draft.revision, editor)).statusCode).toBe(200);
+      expect((await transition(news.id, "publish", draft.revision + 1, publisher)).statusCode).toBe(
+        200,
+      );
+      expect((await get(newsUrl)).statusCode).toBe(200);
+      const newsVersions = await web.inject({
+        method: "GET",
+        url: entries + "/" + news.id + "/versions",
+        headers: { cookie: editor },
+      });
+      expect(
+        newsVersions.json().map((version: unknown) => siteVersionSchema.parse(version).version),
+      ).toEqual([2, 1]);
+      const newsAudit = await web.inject({
+        method: "GET",
+        url: entries + "/" + news.id + "/audit",
+        headers: { cookie: publisher },
+      });
+      expect(newsAudit.json().slice(0, 4)).toEqual([
+        expect.objectContaining({
+          action: "site.publish",
+          publishedVersion: 2,
+          publishedHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+        }),
+        expect.objectContaining({ action: "site.submit" }),
+        expect.objectContaining({ action: "site.unpublish" }),
+        expect.objectContaining({
+          action: "site.publish",
+          publishedVersion: 1,
+          publishedHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+        }),
       ]);
 
       const actorId = users.rows[0]!.id;
@@ -651,6 +740,52 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       );
       expect(grants.rows).toEqual([{ writable: false }]);
       expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+      const textPath = "{body,content,0,content,0,text}";
+      const forgedText = "Texto adulterado";
+      await admin!.query(
+        "update portal.site_entries set published=jsonb_set(published,$2,to_jsonb($3::text),false) where id=$1",
+        [news.id, textPath, forgedText],
+      );
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(false);
+      await admin!.query("update portal.site_entries set published=$2 where id=$1", [
+        news.id,
+        news.payload,
+      ]);
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+      await admin!.query(
+        "update portal.site_versions set payload=jsonb_set(payload,$2,to_jsonb($3::text),false) where entry_id=$1 and version=1",
+        [news.id, textPath, forgedText],
+      );
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(false);
+      await admin!.query(
+        "update portal.site_versions set payload=$2 where entry_id=$1 and version=1",
+        [news.id, news.payload],
+      );
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+
+      // A migração mantém o formato do hash de eventos gravados antes dela.
+      const legacyTime = new Date("2026-11-30T12:00:00.000Z");
+      const legacyHash = createHash("sha256")
+        .update(
+          JSON.stringify([
+            b,
+            1,
+            b,
+            actorId,
+            "site.media.upload",
+            legacyTime.toISOString(),
+            "127.0.0.1",
+            null,
+            null,
+            null,
+          ]),
+        )
+        .digest("hex");
+      await admin!.query(
+        "insert into portal.audit_events (org_id,sequence,object_id,actor_id,action,occurred_at,ip,hash) values ($1,1,$1,$2,'site.media.upload',$3,'127.0.0.1',$4)",
+        [b, actorId, legacyTime, legacyHash],
+      );
+      expect(await app!.withOrg(b, verifyAuditChain)).toBe(true);
       await admin!.query(
         "update portal.audit_events set action='alterado' where org_id=$1 and sequence=1",
         [a],

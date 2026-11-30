@@ -36,6 +36,7 @@ import {
   listVersions,
   publishEntry,
   submitEntry,
+  unpublishEntry,
 } from "./site-content.ts";
 import { readPublishedMedia, uploadMedia } from "./site-media.ts";
 
@@ -91,6 +92,14 @@ export class AdminSiteController {
   publish(@Req() req: FastifyRequest, @Param("id") id: string, @Body() body: unknown) {
     return this.admin.run(req, publishers, (tx, context) =>
       publishEntry(tx, context, parse(idSchema, id), parse(siteTransitionSchema, body).revision),
+    );
+  }
+
+  @Post("entries/:id/unpublish")
+  @HttpCode(200)
+  unpublish(@Req() req: FastifyRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.admin.run(req, publishers, (tx, context) =>
+      unpublishEntry(tx, context, parse(idSchema, id), parse(siteTransitionSchema, body).revision),
     );
   }
 

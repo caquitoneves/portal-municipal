@@ -64,12 +64,12 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 | --- | --- | --- |
 | `orgs` | órgãos, domínios (`*.localhost`), tema, `org_modules` | verificação de domínio real, certificado |
 | `identity` | login por e-mail e senha (Argon2id), sessão em cookie guardada no banco, papéis `admin`, `editor`, `publicador`; rate limit de login | MFA por TOTP, convites por e-mail |
-| `audit` | eventos somente de inclusão, encadeados por SHA-256; verificação da cadeia em teste | exportação diária para S3 com Object Lock |
-| `site` | páginas (árvore, rascunho, publicação, versões), notícias (imagem com texto alternativo obrigatório), menus, estrutura organizacional, Carta de Serviços | agenda e eventos, banners |
+| `audit` | eventos somente de inclusão, encadeados por SHA-256; cada publicação registra o hash do conteúdo e a verificação cobre a versão salva e a cópia pública | exportação diária para S3 com Object Lock |
+| `site` | páginas (árvore, rascunho, publicação, retirada do ar, versões), notícias (imagem com texto alternativo obrigatório), menus, estrutura organizacional, Carta de Serviços | agenda e eventos, banners |
 | `search` | `tsvector` com `unaccent` e `portuguese` em páginas e notícias, protegido de cortes por atender ao atalho 3 do eMAG | sinônimos |
 | `support` | central de ajuda: 5 artigos em `rules/help/`, com link nas telas do painel | chamados (M5) |
 
-Revalidação: ao publicar, a API enfileira (pg-boss) e o worker chama `POST /api/revalidate` do site com as tags do órgão descritas no `ARCHITECTURE.md` §7.
+Revalidação: ao publicar ou retirar do ar, a API enfileira (pg-boss) e o worker chama `POST /api/revalidate` do site com as tags do órgão descritas no `ARCHITECTURE.md` §7.
 
 ### 4.4 Site público (`apps/site`)
 
@@ -82,7 +82,7 @@ Revalidação: ao publicar, a API enfileira (pg-boss) e o worker chama `POST /ap
 ### 4.5 Painel (`apps/admin`)
 
 - Login, escolha do órgão, telas de páginas, notícias, menus, estrutura organizacional e Carta de Serviços.
-- Fluxo editor → publicador (enviar para revisão, publicar).
+- Fluxo editor → publicador (enviar para revisão, publicar e retirar do ar). A retirada preserva rascunho e histórico.
 - Trilha de auditoria por objeto.
 - Link da central de ajuda em cada tela.
 
@@ -117,7 +117,7 @@ Cada passo com teste, commit em português, push e o `docs/ESTADO.md` atualizado
 | 2.3 | `orgs` e `identity`: órgãos, sessão, papéis, rate limit | 1 |
 | 2.4 | Primeiro, guarda administrativo reutilizável (sessão, órgão escolhido, vinculação e papel) e operação com `withOrg`; depois, `audit` encadeada e o módulo `site` na API (com contratos em `packages/contracts`) | 2 |
 | 2.5 | `apps/site`: `proxy.ts`, layout, home, páginas, notícias, barra de acessibilidade, VLibras, tema | 2 |
-| 2.6 | `apps/admin`: login, telas de conteúdo, fluxo de publicação, trilha de auditoria | 3 |
+| 2.6 | `apps/admin`: login, telas de conteúdo, fluxo de publicação e retirada do ar, trilha de auditoria | 3 |
 | 2.7 | Revalidação por tag, busca, Carta de Serviços, estrutura organizacional | 3 |
 | 2.8 | Seed da prefeitura de demonstração, central de ajuda, Lighthouse/axe, checklist manual, roteiro e gravação | 3 |
 

@@ -12,7 +12,7 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { siteAssets, siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
-import { appendAudit } from "../audit/index.ts";
+import { appendAudit, hashPublishedContent } from "../audit/index.ts";
 
 type Entry = typeof siteEntries.$inferSelect;
 
@@ -201,7 +201,7 @@ export async function publishEntry(
       .select({ publishedAt: siteEntries.publishedAt })
       .from(siteEntries)
       .where(eq(siteEntries.id, previous.parentId))
-      .limit(1);
+      .for("update");
     if (!parent?.publishedAt) throw new ConflictException("Publique o conteúdo pai primeiro.");
   }
   await verifyImage(tx, previous.draft);
@@ -211,6 +211,7 @@ export async function publishEntry(
     .where(eq(siteVersions.entryId, id))
     .orderBy(desc(siteVersions.version))
     .limit(1);
+  const version = (last?.version ?? 0) + 1;
   const publishedAt = new Date();
   const [entry] = await tx
     .update(siteEntries)
@@ -226,13 +227,52 @@ export async function publishEntry(
     orgId: context.orgId,
     entryId: id,
     actorId: context.userId,
-    version: (last?.version ?? 0) + 1,
+    version,
     payload: previous.draft,
     publishedAt,
   });
   await appendAudit(tx, context, {
     objectId: id,
     action: "site.publish",
+    publishedVersion: version,
+    publishedHash: hashPublishedContent(previous.draft),
+    before: snapshot(previous),
+    after: snapshot(entry!),
+  });
+  return adminEntry(entry!);
+}
+
+export async function unpublishEntry(
+  tx: OrgTransaction,
+  context: AdminContext,
+  id: string,
+  revision: number,
+): Promise<AdminSiteEntry> {
+  const previous = await lockEntry(tx, id, revision);
+  if (!previous.published) throw new ConflictException("O conteúdo já está fora do ar.");
+
+  const [publishedChild] = await tx
+    .select({ id: siteEntries.id })
+    .from(siteEntries)
+    .where(and(eq(siteEntries.parentId, id), isNotNull(siteEntries.publishedAt)))
+    .limit(1);
+  if (publishedChild) {
+    throw new ConflictException("Retire do ar os conteúdos filhos primeiro.");
+  }
+
+  const [entry] = await tx
+    .update(siteEntries)
+    .set({
+      published: null,
+      publishedAt: null,
+      state: "draft",
+      revision: previous.revision + 1,
+    })
+    .where(eq(siteEntries.id, id))
+    .returning();
+  await appendAudit(tx, context, {
+    objectId: id,
+    action: "site.unpublish",
     before: snapshot(previous),
     after: snapshot(entry!),
   });
