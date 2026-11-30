@@ -2,9 +2,15 @@ import type { LinkEncontrado } from "./html.ts";
 import { resolverUrl } from "./html.ts";
 
 export const CATEGORIAS_PAGINA_CHAVE = [
-  // Renúncia de receita é o critério 16 (Cartilha PNTP 2026, p. 196), não o
-  // 3.1 (receitas com previsão e realização, p. 65-66). Achado real: Ibitiara.
-  { chave: "receitas", padroes: [/receita/i], excluir: [/ren[uú]ncia/i] },
+  // Renúncia de receita é o critério 16 (Cartilha PNTP 2026, p. 196), e
+  // transferências/convênios são o 5.1 (p. 86), não o 3.1 (receitas com
+  // previsão e realização, p. 65-66). Achados reais: Ibitiara (renúncia) e
+  // Macajuba ("Transferências... convênios" em /receitas-transferencia).
+  {
+    chave: "receitas",
+    padroes: [/receita/i],
+    excluir: [/ren[uú]ncia/i, /transfer[êe]ncia/i, /conv[êe]nio/i],
+  },
   { chave: "despesas", padroes: [/despesa/i] },
   {
     chave: "rreo",

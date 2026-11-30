@@ -5,7 +5,12 @@ import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
 import { coletarAchados } from "./coletar-achados.ts";
 import { contemExercicioVigente } from "./exercicio-vigente.ts";
 import { verificarSite } from "./verificacoes.ts";
-import { padroesDaCategoria } from "./paginas-chave.ts";
+import type { LinkEncontrado } from "./html.ts";
+import {
+  classificarPaginasChave,
+  padroesDaCategoria,
+  resolverPaginasChave,
+} from "./paginas-chave.ts";
 import { extrairPeriodos, verificarAtualidade } from "./rreo-rgf.ts";
 
 /**
@@ -130,5 +135,22 @@ describe("correção 3: coleta que falhou não vira achado", () => {
     expect(
       coleta.evidencias.filter((e) => e.resultado === "nao_atende" || e.resultado === "parcial"),
     ).toEqual([]);
+  });
+});
+
+const MACAJUBA = JSON.parse(lerFixture("macajuba/homepage.links.json")) as {
+  url: string;
+  links: LinkEncontrado[];
+};
+
+describe("correção 4: transferências e convênios não são receitas (Cartilha p. 65 e 86)", () => {
+  // Erro real (#9): o link "Transferências... convênios/acordos" (critério 5.1)
+  // foi tratado como a página de receitas (3.1), e o 404 dele virou achado do 3.1.
+  it("Macajuba: o link de transferências/convênios não é candidato a receitas", () => {
+    const candidatos = resolverPaginasChave(classificarPaginasChave(MACAJUBA.links, MACAJUBA.url));
+    const receitas = candidatos.get("receitas") ?? [];
+
+    expect(receitas.some((c) => /transfer|conv[êe]nio/i.test(`${c.texto} ${c.url}`))).toBe(false);
+    expect(receitas.some((c) => c.url === "https://macajuba.ba.gov.br/receitas")).toBe(true);
   });
 });
