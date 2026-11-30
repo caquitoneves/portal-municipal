@@ -8,13 +8,15 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 
 - **Empresa:** Mencer Tecnologia Ltda. (marca: Mencer).
 - **Produto:** Portal Municipal — site oficial, transparência, e-SIC, ouvidoria, Diário Oficial e o **Radar PNTP** para prefeituras pequenas (até ~50 mil habitantes), vendido por contratação pública.
-- **Estratégia:** o documento "Plano Norte" (fora deste repositório) é a fonte de verdade de negócio. Aqui ficam o código e a documentação técnica.
+- **Estratégia:** `docs/strategy/plano-norte.md` (Plano Norte) é a fonte de verdade de negócio e manda nas prioridades. **Só leitura:** nunca edite esse arquivo; se algo do código contradizer o plano, pergunte ao fundador.
 - **Fundador:** desenvolvedor solo. Toda comunicação é escrita; nada de recursos baseados em voz ou ligação.
 
 ## Onde está cada coisa
 
 | Arquivo | Para quê |
 | --- | --- |
+| `docs/strategy/plano-norte.md` | Plano Norte: estratégia, metas e prioridades. **Fonte de verdade de negócio, só leitura.** |
+| `docs/ESTADO.md` | Passo atual, decisões recentes e próximo passo. Atualize ao fim de cada passo. |
 | `docs/ARCHITECTURE.md` | Arquitetura completa, stack, módulos, marcos M1–M6, riscos técnicos. **Fonte de verdade técnica.** |
 | `docs/PROJECT_STRUCTURE.md` | Árvore de pastas e regras de dependência. |
 | `docs/specs/M1-diagnostico.md` | Especificação do marco atual. |
@@ -27,6 +29,14 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 - Construa **somente** o que está em `docs/specs/M1-diagnostico.md`.
 - **Não** crie site, painel, API, banco de dados, autenticação nem infraestrutura de nuvem. Isso é M2 em diante e só começa quando o fundador pedir.
 - O M1 é uma ferramenta de linha de comando que roda na máquina do fundador (Windows 11 + Node 24).
+
+## Prioridade do M1 (Plano Norte)
+
+- O M1 existe para gerar **60 diagnósticos enviados até 30/04/2027**. Cada cidade precisa de 1 a 3 achados **certos**, não de cobertura total.
+- Prioridade máxima: eliminar qualquer resultado errado ("não atende", "parcial" ou "atende" sem prova). Cobertura vem depois.
+- O relatório não especula: o CSV oficial não diz qual item essencial ficou pendente, então o relatório não adivinha.
+- Câmaras ficam fora de escopo até o primeiro contrato (só como ideia futura).
+- Cartilha PNTP: consulte só a página do critério que estiver implementando e cite a página no código ou no teste.
 
 ## Regras de trabalho
 
