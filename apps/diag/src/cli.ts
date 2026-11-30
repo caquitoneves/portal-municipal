@@ -19,6 +19,7 @@ import {
 import { coletarAchados } from "./portal/coletar-achados.ts";
 import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
+import { gerarPdfRelatorio } from "./relatorio/pdf.ts";
 
 const cliArgsSchema = z
   .object({
@@ -43,8 +44,11 @@ const cliArgsSchema = z
 export type CliArgs = z.infer<typeof cliArgsSchema>;
 
 export function parseCliArgs(argv: string[]): CliArgs {
+  // `pnpm --filter diag dev -- --ibge X` repassa o `--` ao script; sem
+  // descartá-lo, o parseArgs trataria tudo depois dele como posicional.
+  const args = argv[0] === "--" ? argv.slice(1) : argv;
   const { values, positionals } = parseArgs({
-    args: argv,
+    args,
     options: {
       ibge: { type: "string" },
       lote: { type: "string" },
@@ -127,52 +131,82 @@ export function gerarDiagnostico(args: Pick<CliArgs, "ibge" | "url">): Diagnosti
   return { resultado, comparaveis, urlPortal, relatorioMarkdown, outDir };
 }
 
+export interface ResultadoExecucao {
+  municipio: string;
+  outDir: string;
+  relatorioMarkdown: string;
+  /** `null` quando a coleta no portal terminou; senão, o motivo da falha. */
+  motivoFalhaColeta: string | null;
+}
+
+/**
+ * Diagnóstico completo de uma prefeitura: resultado oficial, coleta no
+ * portal e gravação de `relatorio.md`, `evidencias.json` e `relatorio.pdf`
+ * em `out/`. O Markdown e as evidências são gravados antes do PDF, para
+ * que uma falha na impressão não apague o que já foi coletado.
+ */
+export async function executarDiagnostico(
+  args: { ibge: string; url?: string; semCache: boolean },
+  log: (mensagem: string) => void = console.log,
+): Promise<ResultadoExecucao> {
+  const diagnostico = gerarDiagnostico(args);
+
+  log(`Portal: ${diagnostico.urlPortal}`);
+  log("Coletando evidências no portal (Playwright)...");
+
+  let evidencias: Evidencia[] = [];
+  let motivoFalhaColeta: string | null = null;
+  try {
+    const coleta = await coletarAchados(diagnostico.urlPortal, { semCache: args.semCache });
+    evidencias = coleta.evidencias;
+  } catch (erro) {
+    motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
+    console.error(`Não foi possível coletar evidências no portal: ${motivoFalhaColeta}`);
+  }
+
+  const relatorioFinal = montarRelatorio(
+    diagnostico.resultado,
+    diagnostico.comparaveis,
+    dataColetaAtual(),
+    undefined,
+    evidencias,
+    motivoFalhaColeta,
+  );
+
+  mkdirSync(diagnostico.outDir, { recursive: true });
+  writeFileSync(join(diagnostico.outDir, "relatorio.md"), relatorioFinal, "utf8");
+  writeFileSync(
+    join(diagnostico.outDir, "evidencias.json"),
+    JSON.stringify(evidencias, null, 2),
+    "utf8",
+  );
+  log(`Relatório: ${join(diagnostico.outDir, "relatorio.md")}`);
+  log(`Evidências: ${join(diagnostico.outDir, "evidencias.json")}`);
+
+  writeFileSync(join(diagnostico.outDir, "relatorio.pdf"), await gerarPdfRelatorio(relatorioFinal));
+  log(`PDF: ${join(diagnostico.outDir, "relatorio.pdf")}`);
+
+  return {
+    municipio: `${diagnostico.resultado.municipio}/${diagnostico.resultado.uf}`,
+    outDir: diagnostico.outDir,
+    relatorioMarkdown: relatorioFinal,
+    motivoFalhaColeta,
+  };
+}
+
 async function main(): Promise<void> {
   try {
     const args = parseCliArgs(process.argv.slice(2));
 
     if (args.lote) {
-      console.error("Modo --lote ainda nao implementado (chega no passo 6).");
+      console.error("Modo --lote ainda não implementado.");
       process.exitCode = 1;
       return;
     }
 
-    const diagnostico = gerarDiagnostico(args);
-
-    console.log(`Portal: ${diagnostico.urlPortal}`);
-    console.log("Coletando evidencias no portal (Playwright)...");
-
-    let evidencias: Evidencia[] = [];
-    let motivoFalhaColeta: string | null = null;
-    try {
-      const coleta = await coletarAchados(diagnostico.urlPortal, { semCache: args.semCache });
-      evidencias = coleta.evidencias;
-    } catch (erro) {
-      motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
-      console.error(`Nao foi possivel coletar evidencias no portal: ${motivoFalhaColeta}`);
-    }
-
-    const relatorioFinal = montarRelatorio(
-      diagnostico.resultado,
-      diagnostico.comparaveis,
-      dataColetaAtual(),
-      undefined,
-      evidencias,
-      motivoFalhaColeta,
-    );
-
-    mkdirSync(diagnostico.outDir, { recursive: true });
-    writeFileSync(join(diagnostico.outDir, "relatorio.md"), relatorioFinal, "utf8");
-    writeFileSync(
-      join(diagnostico.outDir, "evidencias.json"),
-      JSON.stringify(evidencias, null, 2),
-      "utf8",
-    );
-
-    console.log(`Relatorio: ${join(diagnostico.outDir, "relatorio.md")}`);
-    console.log(`Evidencias: ${join(diagnostico.outDir, "evidencias.json")}`);
+    const execucao = await executarDiagnostico({ ...args, ibge: args.ibge! });
     console.log("");
-    console.log(relatorioFinal);
+    console.log(execucao.relatorioMarkdown);
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error("Argumentos invalidos:", error.issues.map((issue) => issue.message).join("; "));

@@ -17,6 +17,14 @@ describe("parseCliArgs", () => {
     expect(args.ibge).toBe("2924306");
   });
 
+  it("ignora o `--` que o pnpm repassa ao script", () => {
+    const args = parseCliArgs(["--", "--ibge", "2924306", "--sem-cache"]);
+
+    expect(args.url).toBeUndefined();
+    expect(args.ibge).toBe("2924306");
+    expect(args.semCache).toBe(true);
+  });
+
   it("aceita --lote para modo em lote", () => {
     const args = parseCliArgs(["--lote", "alvos.csv"]);
 
