@@ -26,7 +26,7 @@ export const siteSlugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const label = z.string().trim().min(1).max(180);
 const details = z.string().trim().min(1).max(2000);
-const href = z
+export const siteLinkSchema = z
   .string()
   .max(2048)
   .refine((value) => {
@@ -44,7 +44,7 @@ const href = z
 const mark = z.discriminatedUnion("type", [
   z.object({ type: z.literal("bold") }),
   z.object({ type: z.literal("italic") }),
-  z.object({ type: z.literal("link"), attrs: z.object({ href }) }),
+  z.object({ type: z.literal("link"), attrs: z.object({ href: siteLinkSchema }) }),
 ]);
 const text = z.object({
   type: z.literal("text"),
@@ -130,7 +130,7 @@ export const sitePayloadSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("menu"),
     title: label,
-    links: z.array(z.object({ label, href })).max(60),
+    links: z.array(z.object({ label, href: siteLinkSchema })).max(60),
   }),
   z.object({
     kind: z.literal("org-unit"),
@@ -192,6 +192,29 @@ export const siteVersionSchema = z.object({
   publishedAt: z.iso.datetime(),
 });
 
+export const adminSiteEntriesSchema = z.array(adminSiteEntrySchema);
+export const siteVersionsSchema = z.array(siteVersionSchema);
+export const mediaReceiptSchema = z.object({ assetId: z.uuid() });
+const auditSnapshotSchema = z.object({
+  kind: siteKindSchema,
+  state: siteStateSchema,
+  title: label,
+  revision: z.int().positive(),
+});
+export const auditTrailSchema = z.array(
+  z.object({
+    sequence: z.int().positive(),
+    actorId: z.uuid(),
+    action: z.string(),
+    occurredAt: z.iso.datetime(),
+    before: auditSnapshotSchema.nullable(),
+    after: auditSnapshotSchema.nullable(),
+    hash: z.string(),
+    publishedHash: z.string().nullable(),
+  }),
+);
+
+export type SiteAuditEvent = z.infer<typeof auditTrailSchema>[number];
 export type SiteKind = z.infer<typeof siteKindSchema>;
 export type SiteState = z.infer<typeof siteStateSchema>;
 export type SitePayload = z.infer<typeof sitePayloadSchema>;

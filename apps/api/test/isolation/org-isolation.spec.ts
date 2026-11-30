@@ -517,6 +517,22 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       });
       expect(upload.statusCode).toBe(201);
       const assetId: string = upload.json().assetId;
+      const previewUrl = "/api/admin/site/media/" + assetId;
+      expect((await get(previewUrl)).statusCode).toBe(401);
+      const preview = await web.inject({
+        method: "GET",
+        url: previewUrl,
+        headers: { cookie: editor, "x-portal-org": a },
+      });
+      expect(preview.statusCode).toBe(200);
+      expect(preview.headers["cache-control"]).toBe("no-store");
+      expect(preview.rawPayload).toEqual(Buffer.from(image, "base64"));
+      const foreignScope = await web.inject({
+        method: "GET",
+        url: previewUrl,
+        headers: { cookie: editor, "x-portal-org": b },
+      });
+      expect(foreignScope.statusCode).toBe(403);
       expect((await get(publicA + "/media/" + assetId)).statusCode).toBe(404);
       const newsDraft = {
         slug: "noticia",

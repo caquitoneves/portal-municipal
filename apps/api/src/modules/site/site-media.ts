@@ -41,19 +41,23 @@ export async function uploadMedia(
   return { assetId: asset!.id };
 }
 
-export async function readPublishedMedia(
+export async function readMedia(
   tx: OrgTransaction,
   storage: MediaStorage,
   orgId: string,
   assetId: string,
+  publishedOnly: boolean,
 ) {
   const [asset] = await tx.select().from(siteAssets).where(eq(siteAssets.id, assetId)).limit(1);
-  const [attached] = await tx
-    .select({ id: siteEntries.id })
-    .from(siteEntries)
-    .where(sql`${siteEntries.published} -> 'image' ->> 'assetId' = ${assetId}`)
-    .limit(1);
-  if (!asset || !attached) throw new NotFoundException("Imagem não encontrada.");
+  if (!asset) throw new NotFoundException("Imagem não encontrada.");
+  if (publishedOnly) {
+    const [attached] = await tx
+      .select({ id: siteEntries.id })
+      .from(siteEntries)
+      .where(sql`${siteEntries.published} -> 'image' ->> 'assetId' = ${assetId}`)
+      .limit(1);
+    if (!attached) throw new NotFoundException("Imagem não encontrada.");
+  }
   try {
     const bytes = await storage.read(orgId, assetId);
     return { bytes, mediaType: asset.mediaType };

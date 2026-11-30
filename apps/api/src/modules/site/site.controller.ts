@@ -39,7 +39,7 @@ import {
   submitEntry,
   unpublishEntry,
 } from "./site-content.ts";
-import { readPublishedMedia, uploadMedia } from "./site-media.ts";
+import { readMedia, uploadMedia } from "./site-media.ts";
 
 const editors = ["admin", "editor"] as const;
 const publishers = ["admin", "publicador"] as const;
@@ -116,6 +116,16 @@ export class AdminSiteController {
     return this.admin.run(req, ["admin"], (tx) => listAudit(tx, parse(idSchema, id)));
   }
 
+  @Get("media/:assetId")
+  @Header("Cache-Control", "no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async media(@Req() req: FastifyRequest, @Param("assetId") id: string) {
+    const { bytes, mediaType } = await this.admin.run(req, viewers, (tx, context) =>
+      readMedia(tx, this.storage, context.orgId, parse(idSchema, id), false),
+    );
+    return new StreamableFile(bytes, { type: mediaType, length: bytes.length });
+  }
+
   @Post("media")
   upload(@Req() req: FastifyRequest, @Body() body: unknown) {
     return this.admin.run(req, editors, async (tx, context) => {
@@ -173,7 +183,7 @@ export class PublicSiteController {
   @Header("X-Content-Type-Options", "nosniff")
   async media(@Param("host") host: string, @Param("assetId") id: string) {
     const { bytes, mediaType } = await this.withHost(host, (tx, orgId) =>
-      readPublishedMedia(tx, this.storage, orgId, parse(idSchema, id)),
+      readMedia(tx, this.storage, orgId, parse(idSchema, id), true),
     );
     return new StreamableFile(bytes, { type: mediaType, length: bytes.length });
   }

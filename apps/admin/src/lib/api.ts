@@ -1,0 +1,91 @@
+import {
+  adminSessionSchema,
+  adminSiteEntriesSchema,
+  adminSiteEntrySchema,
+  auditTrailSchema,
+  mediaReceiptSchema,
+  siteVersionsSchema,
+  type SiteCreate,
+  type SiteEdit,
+  type SiteKind,
+  type SiteMediaType,
+} from "@portal/contracts";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Parser<T> = { parse(input: unknown): T };
+async function request<T>(
+  path: string,
+  schema: Parser<T>,
+  options?: { orgId?: string; method?: "POST" | "PATCH"; body?: unknown },
+): Promise<T> {
+  const headers = new Headers({ Accept: "application/json" });
+  if (options?.orgId) headers.set("X-Portal-Org", options.orgId);
+  if (options?.body !== undefined) headers.set("Content-Type", "application/json");
+  let response: Response;
+  try {
+    response = await fetch("/api/admin/" + path, {
+      credentials: "same-origin",
+      cache: "no-store",
+      method: options?.method ?? "GET",
+      headers,
+      body: options?.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new ApiError(0, "O painel não conseguiu acessar a API. Tente novamente.");
+  }
+  if (!response.ok) {
+    const error: unknown = await response.json().catch(() => null);
+    const message =
+      error && typeof error === "object" && "message" in error && typeof error.message === "string"
+        ? error.message
+        : "A API não conseguiu concluir a operação.";
+    throw new ApiError(response.status, message);
+  }
+  return schema.parse(response.status === 204 ? undefined : await response.json());
+}
+
+const entries = "site/entries";
+export type Transition = "submit" | "publish" | "unpublish";
+
+export const adminApi = {
+  session: () => request("session", adminSessionSchema),
+  login: (email: string, password: string) =>
+    request("session/login", adminSessionSchema, { method: "POST", body: { email, password } }),
+  chooseOrg: (orgId: string) =>
+    request("session/org", adminSessionSchema, { method: "POST", body: { orgId } }),
+  logout: () => request("session/logout", { parse: () => undefined }, { method: "POST" }),
+  list: (orgId: string, kind: SiteKind) =>
+    request(entries + "/" + kind, adminSiteEntriesSchema, { orgId }),
+  create: (orgId: string, value: SiteCreate) =>
+    request(entries, adminSiteEntrySchema, { orgId, method: "POST", body: value }),
+  edit: (orgId: string, id: string, value: SiteEdit) =>
+    request(entries + "/" + id, adminSiteEntrySchema, { orgId, method: "PATCH", body: value }),
+  transition: (orgId: string, id: string, action: Transition, revision: number) =>
+    request(entries + "/" + id + "/" + action, adminSiteEntrySchema, {
+      orgId,
+      method: "POST",
+      body: { revision },
+    }),
+  versions: (orgId: string, id: string) =>
+    request(entries + "/" + id + "/versions", siteVersionsSchema, { orgId }),
+  audit: (orgId: string, id: string) =>
+    request(entries + "/" + id + "/audit", auditTrailSchema, { orgId }),
+  media: (orgId: string, type: SiteMediaType, base64: string) =>
+    request("site/media", mediaReceiptSchema, { orgId, method: "POST", body: { type, base64 } }),
+};
+
+export const sessionKey = ["session"] as const;
+export function isExpired(error: unknown) {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+export function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Ocorreu um erro. Tente novamente.";
+}

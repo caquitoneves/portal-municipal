@@ -33,8 +33,12 @@ export class AdminAccess {
     const session = await access.identity.readSession(tokenHash);
     if (!session) throw new UnauthorizedException("Sessão inválida ou expirada.");
     const orgId = session.selectedOrgId;
+    const expectedOrg = request.headers["x-portal-org"];
     if (!orgId || !session.role || !roles.includes(session.role)) {
       throw new ForbiddenException("Selecione um órgão em que você tenha o papel necessário.");
+    }
+    if (expectedOrg !== undefined && expectedOrg !== orgId) {
+      throw new ForbiddenException("O órgão ativo mudou. Confira a seleção antes de continuar.");
     }
     return access.withOrg(orgId, async (tx) => {
       const current = await identityQueries(tx).readSession(tokenHash);

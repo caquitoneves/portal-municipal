@@ -30,8 +30,8 @@ portal/
 │  │
 │  ├─ admin/                        React + Vite: painel do servidor público
 │  │  └─ src/
-│  │     ├─ routes/                 TanStack Router (arquivo por rota)
-│  │     ├─ features/<modulo>/      telas por módulo da API
+│  │     ├─ routes/                 login, seleção do órgão e navegação no painel
+│  │     ├─ features/site/          conteúdo, editor em blocos, versões e auditoria
 │  │     └─ lib/api.ts              cliente da API administrativa
 │  │
 │  └─ api/                          NestJS: API pública, administrativa e worker
