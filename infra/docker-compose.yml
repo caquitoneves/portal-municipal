@@ -23,8 +23,11 @@ services:
 
   minio:
     # Decisão em aberto (ARCHITECTURE §14): o MinIO deixou de publicar imagens
-    # no Docker Hub e esta tag não foi confirmada. Não trava o 2.2: no 2.4 o
-    # desenvolvimento usa o adaptador em pasta local de platform/storage.
+    # no Docker Hub, e o Quay recusa esta tag sem login (HTTP 401, conferido
+    # em 30/11/2026). Fica desligado (profile "s3"): `up -d` sobe só o
+    # Postgres e o Mailpit. No 2.4, o desenvolvimento usa o adaptador em pasta
+    # local de platform/storage; o serviço S3 local será decidido depois.
+    profiles: ["s3"]
     image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
     command: server /data --console-address ":9001"
     environment:

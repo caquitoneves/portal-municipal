@@ -4,12 +4,12 @@
 
 ## Onde estamos
 
-- **Marco atual:** M2a (base e site de demonstração). **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). O 2.2 (banco, RLS e isolamento) só começa com o Docker Desktop instalado.
+- **Marco atual:** M2a (base e site de demonstração). **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). Pré-requisitos do 2.2 cumpridos: Docker Desktop instalado e repositório fora do OneDrive.
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
 - **M1 congelado:** só recebe correções de erro. Quando um lote aponta erro, a correção passa na frente do M2a.
-- **Próxima ação:** o fundador termina de configurar o ambiente (Docker Desktop) e depois confere a 3ª rodada do lote de 10 prefeituras da Bahia (11 achados), revisa o passo 2.1 e decide a correção de Lagoa Real (Pendências).
-- **Ambiente (30/11/2026):** repositório em `C:/dev/portal-municipal`, fora do OneDrive (copiado com `out/`, `.cache/` e `apps/pncp/.local/`; testes, lint e typecheck passam sem `EBUSY`). Worktree dos lotes em `C:/dev/portal-lote`, em `--detach`. A pasta antiga no OneDrive fica até o fundador apagá-la e não recebe mais commits.
+- **Próxima ação:** o fundador confere a 3ª rodada do lote de 10 prefeituras da Bahia (11 achados), revisa o passo 2.1 e decide a correção de Lagoa Real (Pendências). Depois, o passo 2.2 (banco, RLS e isolamento).
+- **Ambiente (30/11/2026):** repositório em `C:/dev/portal-municipal`, fora do OneDrive (copiado com `out/`, `.cache/` e `apps/pncp/.local/`; testes, lint e typecheck passam sem `EBUSY`). Worktree dos lotes em `C:/dev/portal-lote`, em `--detach`. Docker Desktop 29.9.3 com WSL 2; `infra/.env` local com senhas aleatórias; Postgres 16.16 e Mailpit sobem e ficam saudáveis; MinIO desligado (o Quay recusa a imagem sem login, ARCHITECTURE §14). A pasta antiga no OneDrive fica até o fundador apagá-la e não recebe mais commits.
 - **Monitor do PNCP:** versão mínima implementada, sem o envio por e-mail (SES não configurado); aguarda a revisão do fundador.
 - **Pendências de venda (não bloqueiam o 2.1):** registrar o envio ou a data dos cinco e-mails do piloto e o bloco semanal fixo de vendas.
 

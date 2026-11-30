@@ -71,7 +71,7 @@ pnpm dev                                     # api (127.0.0.1:3001), site (demo.
 pnpm test                                    # Turborepo: todos os pacotes
 pnpm lint
 pnpm typecheck
-docker compose -f infra/docker-compose.yml up -d   # Postgres, MinIO, Mailpit (a partir do 2.2; exige infra/.env)
+docker compose -f infra/docker-compose.yml up -d   # Postgres e Mailpit (exige infra/.env; MinIO desligado, profile s3)
 ```
 
 **Lotes do diagnóstico em worktree separado** (depois que o repositório for para `C:/dev/portal-municipal`): os lotes rodam em `C:/dev/portal-lote`, um worktree só para eles, com `node_modules` próprio. Assim um lote longo não trava o desenvolvimento (install, testes, troca de branch) no repositório principal.
