@@ -6,7 +6,13 @@
 
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
-- **Passo atual:** correções do passo 5 (5.8 → 5.7 → 5.6 → 5.5), aguardando o ok do fundador para começar.
+- **Passo atual:** correções do passo 5, na ordem aprovada 5.8 → 5.10 → 5.9 → 5.7 → 5.6 → 5.5 → fechamento.
+- **Concluídos:** 5.8.
+- **Próximo:** 5.10 (anexo do RREO pelo título do demonstrativo). Depois do 5.9, parar e mostrar os 5 relatórios regerados ao fundador.
+
+## Prazo
+
+**M1 pronto para diagnósticos em escala no início de janeiro de 2027**, quando abre a janela de vendas do Plano Norte (seção 7.3: janeiro a abril). Se algum subpasso do 5.5 (cartões, período por extenso) ameaçar esse prazo, o caso vira "não verificado" e a melhoria fica para depois.
 
 ## Meta que manda nas prioridades (Plano Norte, seções 10.5 e 14)
 
@@ -23,18 +29,17 @@ Até 30/04/2027: 60 diagnósticos enviados, pelo menos 5 respostas de controlado
 | 29/11/2026 | Cartilha PNTP: consultar só a página do critério em implementação e citar a página no código ou no teste. |
 | 29/11/2026 | Formato do `--lote`: CSV com `ibge` e `url` opcional (spec M1, seção 2). |
 
-## Plano (em ordem)
+## Plano (ordem aprovada em 29/11/2026)
 
-Prioridade 1: nenhum resultado errado.
+Primeiro os erros que já apareceram em relatórios reais, depois os possíveis. Cada subpasso: teste com fixture real que falha antes e passa depois; commit e push com este arquivo atualizado.
 
-1. **5.8** "N itens de verificação essenciais pendentes (de 38)" no relatório, na spec e no ARCHITECTURE.md.
-2. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147): sem isso, o RGF pode ser acusado de atrasado indevidamente.
-3. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
-4. **5.9** "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa. Achados: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita.
-5. **5.10** Anexo do RREO também pelo título do demonstrativo (ex.: "Demonstrativo da Receita Corrente Líquida" = Anexo 3). Hoje só se reconhece o cabeçalho "RREO - Anexo N".
-6. **5.5** Investigar o travamento de Piatã, criar limite de 10 min por cidade (estourou → "não verificado"), e depois: listagem em cartões (Ibitiara), período por extenso ("SEGUNDO QUADRIMESTRE") e erro de digitação ("QUADIMESTRE"), rótulo trocado ("RREO - 4º QUADRIMESTRE") como "não verificado" em vez de ausência.
-
-Depois: rodar os 5 pilotos e conferir contra `docs/research/achados-piloto.md`.
+1. ~~**5.8** "N itens de verificação essenciais pendentes (de 38)" no relatório, na spec e no ARCHITECTURE.md.~~ Feito.
+2. **5.10** Anexo do RREO também pelo título do demonstrativo (ex.: "Demonstrativo da Receita Corrente Líquida" = Anexo 3). Hoje só se reconhece o cabeçalho "RREO - Anexo N". Erro real: Piatã, cidade que vai receber e-mail.
+3. **5.9** "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
+4. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
+5. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
+6. **5.5** Limite de 10 min por cidade (estourou → "não verificado"); depois listagem em cartões (Ibitiara), período por extenso ("SEGUNDO QUADRIMESTRE") e erro de digitação ("QUADIMESTRE"), rótulo trocado ("RREO - 4º QUADRIMESTRE") como "não verificado" em vez de ausência. Piatã não travou: a coleta terminou, mas demorou muito mais que os ~2 min medidos antes; medir onde vai o tempo.
+7. **Fechamento:** rodar os 5 pilotos e conferir contra `docs/research/achados-piloto.md`.
 
 ## Conferência das correções anteriores (29/11/2026)
 

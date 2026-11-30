@@ -169,7 +169,6 @@ export async function executarDiagnostico(
     diagnostico.resultado,
     diagnostico.comparaveis,
     dataColetaAtual(),
-    undefined,
     evidencias,
     motivoFalhaColeta,
   );

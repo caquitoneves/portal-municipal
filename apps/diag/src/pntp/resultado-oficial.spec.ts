@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { REPO_ROOT } from "../util/repo-root.ts";
 import {
+  CRITERIOS_ESSENCIAIS_EXECUTIVO_2026,
   ESSENCIAIS_TOTAL_2026,
   calcularEssenciaisPendentes,
   calcularTendencia,
@@ -94,6 +95,31 @@ describe("parseResultadosPntp + encontrarPrefeitura (CSV real)", () => {
       }
     },
   );
+});
+
+describe("ESSENCIAIS_TOTAL_2026: itens de verificação, não critérios", () => {
+  it("é a soma dos itens dos 12 critérios essenciais do Executivo (Cartilha p. 39)", () => {
+    expect(CRITERIOS_ESSENCIAIS_EXECUTIVO_2026).toHaveLength(12);
+    const soma = CRITERIOS_ESSENCIAIS_EXECUTIVO_2026.reduce(
+      (total, c) => total + c.itens.length,
+      0,
+    );
+    expect(soma).toBe(38);
+    expect(ESSENCIAIS_TOTAL_2026).toBe(soma);
+  });
+
+  it("o CSV real tem prefeituras com mais de 12 pendentes: o total não pode ser de critérios", () => {
+    const linhas = parseResultadosPntp(
+      readFileSync(join(REPO_ROOT, "rules/pntp/resultados/2026.csv"), "utf8"),
+    );
+    const maiorPendencia = Math.max(
+      ...linhas
+        .filter((l) => l.poder === "Executivo" && l.entidade.startsWith("Prefeitura"))
+        .filter((l) => l.essenciais_2026 !== null)
+        .map((l) => calcularEssenciaisPendentes(l.essenciais_2026!)),
+    );
+    expect(maiorPendencia).toBeGreaterThan(12);
+  });
 });
 
 describe("calcularEssenciaisPendentes", () => {

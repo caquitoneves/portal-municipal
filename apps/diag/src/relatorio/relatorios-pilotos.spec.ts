@@ -27,7 +27,6 @@ describe("relatórios reproduzíveis dos cinco pilotos", () => {
         diagnostico.resultado,
         diagnostico.comparaveis,
         DATA,
-        undefined,
         evidencias,
         MOTIVO,
       );
@@ -36,7 +35,7 @@ describe("relatórios reproduzíveis dos cinco pilotos", () => {
       expect(relatorio).toBe(esperado);
       expect(relatorio).toContain("## Coleta do portal não concluída");
       expect(relatorio).toContain(
-        "Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa)",
+        "Quais itens: consulte o Radar da Transparência (o CSV oficial não informa)",
       );
     });
   }

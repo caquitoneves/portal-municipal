@@ -29,21 +29,27 @@ function resultadoBase(sobrescrever: Partial<ResultadoOficial> = {}): ResultadoO
 }
 
 describe("montarResumo", () => {
-  it("nao inventa lista de criterios quando ela nao e informada", () => {
+  // O total de 38 conta itens de verificação dos 12 critérios essenciais do
+  // Executivo, não critérios (Cartilha PNTP 2026, p. 39-40). O CSV não diz
+  // quais itens ficaram pendentes, então o resumo não lista nenhum.
+  it("conta itens de verificação essenciais (de 38), sem adivinhar quais", () => {
     const texto = montarResumo(resultadoBase());
 
     expect(texto).toBe(
-      "Índice 90,59%, acima da faixa do Ouro (85,00%); o selo não veio por 1 critério essencial pendente. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).",
+      "Índice 90,59%, acima da faixa do Ouro (85,00%); o selo não veio por 1 item de verificação essencial pendente (de 38). Quais itens: consulte o Radar da Transparência (o CSV oficial não informa).",
     );
   });
 
-  it("inclui a lista de criterios quando ela e informada (vira das verificacoes automaticas)", () => {
-    const texto = montarResumo(resultadoBase(), ["11.6"]);
+  it("usa plural para itens de verificação essenciais pendentes", () => {
+    const texto = montarResumo(resultadoBase({ essenciaisPendentes: 2 }));
 
-    expect(texto).toContain("(11.6)");
+    expect(texto).toContain(
+      "o selo não veio por 2 itens de verificação essenciais pendentes (de 38).",
+    );
+    expect(texto).not.toMatch(/critérios? essenciai?s? pendentes?/);
   });
 
-  it("usa plural para mais de um essencial pendente", () => {
+  it("fala em itens abaixo da faixa de Prata", () => {
     const texto = montarResumo(
       resultadoBase({ essenciaisPendentes: 4, faixaIndice: null, indice2026: 83.16 }),
     );
@@ -232,7 +238,7 @@ describe("montarRelatorio", () => {
     expect(texto).toContain("Conferência automática em 2026-11-29.");
     expect(texto).toContain("Nota estimada, sem promessa de nota ou selo.");
     expect(texto).toContain(
-      "Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa)",
+      "Quais itens: consulte o Radar da Transparência (o CSV oficial não informa)",
     );
   });
 
@@ -254,7 +260,7 @@ describe("montarRelatorio", () => {
   });
 
   it("inclui a secao de achados quando ha problema confirmado", () => {
-    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
       evidencia({ item: "pagina:ldo", resultado: "nao_atende", trecho: "HTTP 404" }),
     ]);
 
@@ -263,7 +269,7 @@ describe("montarRelatorio", () => {
   });
 
   it("lista plataforma, HTTPS e tempo de resposta no que foi conferido e está ok", () => {
-    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
       evidencia({ item: "plataforma", resultado: "atende", trecho: "SAI detectado" }),
       evidencia({ item: "site", resultado: "atende", trecho: "HTTPS, HTTP 200 em 350ms" }),
     ]);
@@ -273,7 +279,7 @@ describe("montarRelatorio", () => {
   });
 
   it("inclui a secao de nao verificados, separada dos achados, quando so ha incerteza", () => {
-    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", undefined, [
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
       evidencia({ item: "pagina:lgpd", resultado: "nao_verificado", trecho: "sem link no menu" }),
     ]);
 
@@ -284,13 +290,9 @@ describe("montarRelatorio", () => {
 
   it("omite a secao de achados quando nao ha evidencias ou tudo atende", () => {
     const semEvidencias = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29");
-    const tudoAtende = montarRelatorio(
-      resultadoBase(),
-      { disponivel: false },
-      "2026-11-29",
-      undefined,
-      [evidencia({ resultado: "atende" })],
-    );
+    const tudoAtende = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
+      evidencia({ resultado: "atende" }),
+    ]);
 
     expect(semEvidencias).not.toContain("## Até 3 achados principais");
     expect(tudoAtende).not.toContain("## Até 3 achados principais");
@@ -304,7 +306,6 @@ describe("montarRelatorio", () => {
         resultadoBase(),
         { disponivel: false },
         "2026-11-29",
-        undefined,
         [],
         "timeout ao navegar para https://www.exemplo.ba.gov.br",
       );
@@ -315,14 +316,7 @@ describe("montarRelatorio", () => {
   );
 
   it("nao mostra o aviso de coleta nao concluida quando a coleta correu bem (mesmo com evidencias=[])", () => {
-    const texto = montarRelatorio(
-      resultadoBase(),
-      { disponivel: false },
-      "2026-11-29",
-      undefined,
-      [],
-      null,
-    );
+    const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [], null);
 
     expect(texto).not.toContain("## Coleta do portal não concluída");
   });

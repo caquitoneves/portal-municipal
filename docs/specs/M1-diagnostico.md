@@ -1,6 +1,6 @@
 # M1 — Diagnóstico de venda (especificação)
 
-> Status: aprovada para início · 29/11/2026 · revisão 29/11/2026 (remove "seria selo", anexo do RREO ausente passa a "parcial", comparáveis por código IBGE, `--ibge` resolve a URL pelo CSV)
+> Status: aprovada para início · 29/11/2026 · revisão 29/11/2026 (remove "seria selo", anexo do RREO ausente passa a "parcial", comparáveis por código IBGE, `--ibge` resolve a URL pelo CSV) · revisão 29/11/2026 (essenciais pendentes contam itens de verificação, não critérios)
 > Marco: M1 do `docs/ARCHITECTURE.md` (§12). Nada de M2+ aqui.
 
 ## 1. Objetivo
@@ -40,7 +40,8 @@ Saída em `out/<cidade>-<ibge>-<aaaa-mm-dd>/`, com o nome da cidade normalizado 
 
 - Ler `rules/pntp/resultados/2026.csv` (separador `;`, UTF-8 com BOM). Colunas: `codigo;entidade;uf;municipio;ibge;poder;esfera;indice_2022..2026;nivel_2022..2026;essenciais_2022..2026;site`.
 - Filtrar a **prefeitura** (`poder = Executivo`, `entidade` começa com "Prefeitura") pelo `ibge`. Se `--ibge` vier sem URL, resolver a URL pela coluna `site`, normalizada.
-- Calcular: índice 2026, nível e **quantidade de essenciais pendentes**, a partir do percentual de essenciais sobre o total configurável (38 em 2026). Teste dedicado: falha se o percentual de essenciais de alguma prefeitura do CSV não corresponder a um número inteiro de essenciais sobre esse total.
+- Calcular: índice 2026, nível e **quantidade de itens de verificação essenciais pendentes**, a partir do percentual de essenciais sobre o total configurável (38 em 2026). Teste dedicado: falha se o percentual de essenciais de alguma prefeitura do CSV não corresponder a um número inteiro de itens sobre esse total.
+- **Correção (29/11/2026):** a versão original desta spec dizia que o total de 38 era de "critérios essenciais". Estava errado: são 38 **itens de verificação** (disponibilidade, atualidade, série histórica, gravação, filtro) dos **12 critérios essenciais** do Executivo (Cartilha PNTP 2026, Tabela 1, p. 39). Prova no CSV: há prefeituras com mais de 12 essenciais pendentes. O CSV não diz quais itens ficaram pendentes, então o relatório não os lista.
 - Histórico 2022–2026 e tendência.
 
 ### 3.2 Comparáveis
@@ -75,7 +76,7 @@ O HTML de cada fornecedor é diferente. Criar `apps/diag/src/platforms/<nome>.ts
 
 Estrutura do `relatorio.md`:
 
-1. **Resumo em 3 linhas:** "índice X%, acima da faixa do [nível] (Y%); o selo não veio por N critério(s) essencial(is) pendente(s) ([lista])."
+1. **Resumo em 3 linhas:** "índice X%, acima da faixa do [nível] (Y%); o selo não veio por N itens de verificação essenciais pendentes (de 38)." Sem lista de itens: o CSV oficial não informa quais são, e o relatório não adivinha.
 2. **Comparação** com o território (só mostrar se os vizinhos estiverem melhores).
 3. **Até 3 achados principais**, cada um com evidência e link.
 4. **Lista completa** (seção separada, para enviar só quando o controlador pedir).

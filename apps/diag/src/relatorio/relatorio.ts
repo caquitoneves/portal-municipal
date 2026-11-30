@@ -1,4 +1,4 @@
-import type { ResultadoOficial } from "../pntp/resultado-oficial.ts";
+import { ESSENCIAIS_TOTAL_2026, type ResultadoOficial } from "../pntp/resultado-oficial.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
 import type { Evidencia } from "../portal/evidencia.ts";
 
@@ -6,40 +6,39 @@ function formatarPercentual(valor: number): string {
   return `${new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)}%`;
 }
 
-function pluralCriterio(quantidade: number): string {
-  return quantidade === 1 ? "critério essencial pendente" : "critérios essenciais pendentes";
+function pluralItensEssenciais(quantidade: number): string {
+  return quantidade === 1
+    ? "item de verificação essencial pendente"
+    : "itens de verificação essenciais pendentes";
 }
 
+const QUAIS_ITENS = "Quais itens: consulte o Radar da Transparência (o CSV oficial não informa).";
+
 /**
- * Resumo em 3 linhas (spec M1 secao 4.1). `criteriosPendentes` e a lista de
- * codigos do PNTP (ex.: "11.6") por tras das pendencias -- so vem das
- * verificacoes automaticas (Playwright, ainda nao implementadas neste
- * passo), por isso e opcional: sem ela, o resumo nao inventa uma lista.
+ * Resumo em 3 linhas (spec M1 seção 4.1). Os essenciais pendentes são
+ * itens de verificação (de 38), não critérios (Cartilha PNTP 2026, p. 39-40).
+ * O CSV oficial não diz quais itens ficaram pendentes, então o resumo nunca
+ * lista nenhum (Plano Norte: nada especulativo no relatório).
  */
-export function montarResumo(resultado: ResultadoOficial, criteriosPendentes?: string[]): string {
+export function montarResumo(resultado: ResultadoOficial): string {
   const indiceFmt = formatarPercentual(resultado.indice2026);
 
   if (resultado.essenciaisPendentes === 0) {
-    return `Índice ${indiceFmt}, nível ${resultado.nivel2026 ?? "não identificado"} com todos os essenciais atendidos. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
+    return `Índice ${indiceFmt}, nível ${resultado.nivel2026 ?? "não identificado"} com todos os itens de verificação essenciais atendidos.`;
   }
 
   if (!resultado.faixaIndice) {
-    return `Índice ${indiceFmt}, abaixo da faixa de Prata (75,00%). Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
+    return `Índice ${indiceFmt}, abaixo da faixa de Prata (75,00%). ${QUAIS_ITENS}`;
   }
 
   if (resultado.essenciaisPendentes === null) {
-    return `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} (${formatarPercentual(resultado.faixaIndice.minimo)}); percentual de essenciais não informado no CSV oficial. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`;
+    return `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} (${formatarPercentual(resultado.faixaIndice.minimo)}); percentual de essenciais não informado no CSV oficial. ${QUAIS_ITENS}`;
   }
-
-  const lista =
-    criteriosPendentes && criteriosPendentes.length > 0
-      ? ` (${criteriosPendentes.join(", ")})`
-      : "";
 
   return (
     `Índice ${indiceFmt}, acima da faixa do ${resultado.faixaIndice.nome} ` +
     `(${formatarPercentual(resultado.faixaIndice.minimo)}); o selo não veio por ${resultado.essenciaisPendentes} ` +
-    `${pluralCriterio(resultado.essenciaisPendentes)}${lista}. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).`
+    `${pluralItensEssenciais(resultado.essenciaisPendentes)} (de ${ESSENCIAIS_TOTAL_2026}). ${QUAIS_ITENS}`
   );
 }
 
@@ -191,7 +190,6 @@ export function montarRelatorio(
   resultado: ResultadoOficial,
   comparaveis: ResultadoComparaveis,
   dataColeta: string,
-  criteriosPendentes?: string[],
   evidencias?: Evidencia[],
   motivoFalhaColeta: string | null = null,
 ): string {
@@ -206,7 +204,7 @@ export function montarRelatorio(
     "",
     "## Resumo",
     "",
-    montarResumo(resultado, criteriosPendentes),
+    montarResumo(resultado),
     "",
   ];
 

@@ -2,7 +2,7 @@
 
 ## Resumo
 
-Índice 90,59%, acima da faixa do Ouro (85,00%); o selo não veio por 1 critério essencial pendente. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).
+Índice 90,59%, acima da faixa do Ouro (85,00%); o selo não veio por 1 item de verificação essencial pendente (de 38). Quais itens: consulte o Radar da Transparência (o CSV oficial não informa).
 
 ## Coleta do portal não concluída
 

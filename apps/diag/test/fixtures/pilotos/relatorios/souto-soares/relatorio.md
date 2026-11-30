@@ -2,7 +2,7 @@
 
 ## Resumo
 
-Índice 75,58%, acima da faixa do Prata (75,00%); o selo não veio por 2 critérios essenciais pendentes. Quais critérios essenciais: consulte o Radar da Transparência (o CSV oficial não informa).
+Índice 75,58%, acima da faixa do Prata (75,00%); o selo não veio por 2 itens de verificação essenciais pendentes (de 38). Quais itens: consulte o Radar da Transparência (o CSV oficial não informa).
 
 ## Coleta do portal não concluída
 

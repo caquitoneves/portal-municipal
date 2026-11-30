@@ -2,14 +2,43 @@ import { z } from "zod";
 import { parseDelimitedText } from "./csv.ts";
 import { normalizarUrlPortal } from "../util/url.ts";
 
+type ItemVerificacao = "D" | "A" | "S" | "G" | "F";
+
 /**
- * Quantidade de criterios essenciais do executivo municipal no ciclo 2026.
- * Validado em resultado-oficial.spec.ts contra todas as prefeituras do CSV
- * oficial: o percentual de essenciais de cada uma tem que corresponder a um
- * numero inteiro de criterios sobre este total. Conferir contra a Cartilha
- * PNTP a cada novo ciclo (docs/research/cartilha-pntp-2026.pdf, p. 146-147).
+ * Os 12 critérios essenciais do Executivo no ciclo 2026 (Cartilha PNTP
+ * 2026, Tabela 1, p. 39: 7 da matriz comum + 4 do Executivo + 1 do
+ * Executivo e Consórcios) e os itens de verificação exigidos em cada um.
  */
-export const ESSENCIAIS_TOTAL_2026 = 38;
+export const CRITERIOS_ESSENCIAIS_EXECUTIVO_2026: ReadonlyArray<{
+  codigo: string;
+  pagina: number;
+  itens: ItemVerificacao[];
+}> = [
+  { codigo: "1.1", pagina: 53, itens: ["D"] },
+  { codigo: "1.2", pagina: 53, itens: ["D"] },
+  { codigo: "3.1", pagina: 66, itens: ["D", "A", "S", "G", "F"] },
+  { codigo: "3.2", pagina: 70, itens: ["D", "A", "S", "G", "F"] },
+  { codigo: "4.1", pagina: 74, itens: ["D", "A", "S", "G", "F"] },
+  { codigo: "4.2", pagina: 77, itens: ["D", "A", "S", "G", "F"] },
+  { codigo: "4.3", pagina: 80, itens: ["D", "A", "S", "G", "F"] },
+  { codigo: "11.5", pagina: 147, itens: ["D", "A", "S", "F"] },
+  { codigo: "11.6", pagina: 148, itens: ["D", "A", "S", "F"] },
+  { codigo: "11.8", pagina: 150, itens: ["D"] },
+  { codigo: "11.9", pagina: 150, itens: ["D"] },
+  { codigo: "11.10", pagina: 151, itens: ["D"] },
+];
+
+/**
+ * Total de **itens de verificação** essenciais do Executivo em 2026 (38),
+ * não de critérios (12). A spec original falava em "critérios": era um erro,
+ * provado em resultado-oficial.spec.ts (há prefeituras com mais de 12
+ * pendentes). O percentual de essenciais do CSV de cada prefeitura tem que
+ * corresponder a um número inteiro de itens sobre este total.
+ */
+export const ESSENCIAIS_TOTAL_2026 = CRITERIOS_ESSENCIAIS_EXECUTIVO_2026.reduce(
+  (total, criterio) => total + criterio.itens.length,
+  0,
+);
 
 const PODERES = [
   "Executivo",
