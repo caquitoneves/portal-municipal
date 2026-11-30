@@ -174,7 +174,8 @@ export const papeisDemo = [
   { papel: "implantacao", email: "implantacao-demo@portal.example", nome: "Implantação Mencer" },
 ] as const;
 
-export async function seedPapeis(owner: pg.Client, orgId: string) {
+export async function seedPapeis(owner: pg.Client, orgIds: string[]) {
+  const ids: Record<string, string> = {};
   const dir = new URL("../.local/", import.meta.url);
   const arquivo = new URL("m2a-demo-papeis.txt", dir);
   await mkdir(dir, { recursive: true });
@@ -198,10 +199,13 @@ export async function seedPapeis(owner: pg.Client, orgId: string) {
         [email, await hash(senha)],
       )
     ).rows[0]!;
-    await owner.query(
-      "insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3) on conflict do nothing",
-      [usuario.id, orgId, papel],
-    );
+    ids[papel] = usuario.id;
+    for (const orgId of orgIds)
+      await owner.query(
+        "insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3) on conflict do nothing",
+        [usuario.id, orgId, papel],
+      );
   }
   await writeFile(arquivo, linhas.join("\n") + "\n", { mode: 0o600 });
+  return ids;
 }

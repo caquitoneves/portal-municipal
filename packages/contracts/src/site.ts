@@ -211,6 +211,8 @@ export const adminSiteEntrySchema = z.object({
   state: siteStateSchema,
   revision: z.int().positive(),
   publishedAt: z.iso.datetime().nullable(),
+  /** Quem enviou para revisão: não pode publicar o próprio envio. */
+  submittedBy: z.uuid().nullable(),
 });
 export const siteVersionSchema = z.object({
   version: z.int().positive(),

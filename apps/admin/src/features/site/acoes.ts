@@ -1,0 +1,37 @@
+import type { AdminSiteEntry, OrgRole } from "@portal/contracts";
+
+export const podeEditar = (role: OrgRole) =>
+  role === "admin" || role === "editor" || role === "implantacao";
+export const temPapelDePublicar = (role: OrgRole) =>
+  role === "admin" || role === "publicador" || role === "implantacao";
+
+/** Ninguém publica o que ele mesmo enviou para revisão (a API também recusa). */
+export function podePublicar(entry: AdminSiteEntry, role: OrgRole, userId: string) {
+  return entry.state === "review" && temPapelDePublicar(role) && entry.submittedBy !== userId;
+}
+
+export type Acao =
+  | { tipo: "revisar"; rotulo: "Revisar e publicar" }
+  | { tipo: "aguardando"; rotulo: "Aguardando publicador" }
+  | { tipo: "continuar"; rotulo: "Continuar editando" }
+  | { tipo: "ver"; rotulo: "Ver" };
+
+/** A próxima ação que a pessoa pode tomar sobre o conteúdo, conforme o papel. */
+export function proximaAcao(entry: AdminSiteEntry, role: OrgRole, userId: string): Acao {
+  if (entry.state === "review")
+    return podePublicar(entry, role, userId)
+      ? { tipo: "revisar", rotulo: "Revisar e publicar" }
+      : { tipo: "aguardando", rotulo: "Aguardando publicador" };
+  if (entry.state === "draft" && podeEditar(role))
+    return { tipo: "continuar", rotulo: "Continuar editando" };
+  return { tipo: "ver", rotulo: "Ver" };
+}
+
+export const POR_PAGINA = 10;
+
+/** Página da lista (1 em diante) e o total de páginas. */
+export function paginar<T>(itens: T[], pagina: number, porPagina = POR_PAGINA) {
+  const total = Math.max(1, Math.ceil(itens.length / porPagina));
+  const atual = Math.min(Math.max(1, pagina), total);
+  return { itens: itens.slice((atual - 1) * porPagina, atual * porPagina), atual, total };
+}

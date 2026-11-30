@@ -70,6 +70,7 @@ async function seedContent(
   access: Awaited<ReturnType<typeof createDatabaseAccess>>,
   context: AdminContext,
   entries: readonly DemoEntry[],
+  publicador: string,
 ) {
   return access.withOrg(context.orgId, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(14720, hashtext(${context.orgId}))`);
@@ -86,7 +87,13 @@ async function seedContent(
       if (parentSlug && !parentId) throw new Error("Conteúdo pai ausente no seed: " + parentSlug);
       const draft = await createEntry(tx, context, { ...input, parentId });
       const review = await submitEntry(tx, context, draft.id, draft.revision);
-      await publishEntry(tx, context, review.id, review.revision);
+      // Quem envia não publica: o publicador da demonstração aprova.
+      await publishEntry(
+        tx,
+        { ...context, userId: publicador, role: "publicador" },
+        review.id,
+        review.revision,
+      );
       found.set(key, draft.id);
       inserted++;
     }
@@ -151,15 +158,19 @@ try {
       "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'admin') on conflict do nothing",
       [account.id, org.id],
     );
-    if (tenant.slug === "demo") await seedPapeis(owner, org.id);
     orgs.push({ ...tenant, orgId: org.id });
   }
+  const papeis = await seedPapeis(
+    owner,
+    orgs.map((org) => org.orgId),
+  );
   await owner.query("commit");
   for (const tenant of orgs) {
     const inserted = await seedContent(
       access,
       { orgId: tenant.orgId, userId: account.id, role: "admin", ip: "127.0.0.1" },
       tenant.entries,
+      papeis.publicador!,
     );
     console.log(tenant.slug + ": " + inserted + " novos itens fictícios.");
     if (tenant.slug === "demo") {

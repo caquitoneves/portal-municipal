@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import type {
   AdminSiteEntry,
   PublicSiteEntry,
@@ -34,6 +39,7 @@ function adminEntry(entry: Entry): AdminSiteEntry {
     state: entry.state,
     revision: entry.revision,
     publishedAt: entry.publishedAt?.toISOString() ?? null,
+    submittedBy: entry.submittedBy,
   };
 }
 
@@ -151,6 +157,7 @@ export async function editEntry(
     .set({
       draft: input.payload,
       state: "draft",
+      submittedBy: null,
       revision: previous.revision + 1,
     })
     .where(eq(siteEntries.id, id))
@@ -175,7 +182,7 @@ export async function submitEntry(
     throw new ConflictException("Somente um rascunho pode ser enviado para revisão.");
   const [entry] = await tx
     .update(siteEntries)
-    .set({ state: "review", revision: previous.revision + 1 })
+    .set({ state: "review", submittedBy: context.userId, revision: previous.revision + 1 })
     .where(eq(siteEntries.id, id))
     .returning();
   await appendAudit(tx, context, {
@@ -196,6 +203,10 @@ export async function publishEntry(
   const previous = await lockEntry(tx, id, revision);
   if (previous.state !== "review")
     throw new ConflictException("Envie o conteúdo para revisão antes de publicar.");
+  if (previous.submittedBy === context.userId)
+    throw new ForbiddenException(
+      "Quem enviou para revisão não pode publicar. Peça a outra pessoa com papel de publicador.",
+    );
   if (previous.parentId) {
     const [parent] = await tx
       .select({ publishedAt: siteEntries.publishedAt })
@@ -219,6 +230,7 @@ export async function publishEntry(
       published: previous.draft,
       publishedAt,
       state: "published",
+      submittedBy: null,
       revision: previous.revision + 1,
     })
     .where(eq(siteEntries.id, id))

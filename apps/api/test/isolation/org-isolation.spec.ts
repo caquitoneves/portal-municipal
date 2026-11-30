@@ -628,6 +628,17 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(
         (await web.inject({ method: "GET", url: appearancePath, headers: { cookie: editor } }))
           .statusCode,
+      ).toBe(200);
+      // O editor lê a aparência (marca e cor no painel), mas não salva.
+      expect(
+        (
+          await web.inject({
+            method: "PATCH",
+            url: appearancePath,
+            headers: { origin, cookie: editor },
+            payload: { revision: 0, appearance: aparenciaPadrao() },
+          })
+        ).statusCode,
       ).toBe(403);
       // A prefeitura (admin) não muda cores nem brasão: o servidor mantém a identidade.
       const byAdmin = await web.inject({
@@ -879,6 +890,26 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         200,
       );
       expect((await get(newsUrl)).statusCode).toBe(200);
+
+      // Ninguém publica o que ele mesmo enviou (decisão do fundador, 30/11/2026):
+      // o admin envia e não consegue publicar; o publicador publica.
+      const ownDraft = await web.inject({
+        method: "POST",
+        url: entries,
+        headers: { cookie: publisher, origin },
+        payload: { slug: "aviso-proprio", payload: { kind: "page", title: "Aviso", body } },
+      });
+      expect(ownDraft.statusCode).toBe(201);
+      const own = adminSiteEntrySchema.parse(ownDraft.json());
+      const sent = await transition(own.id, "submit", own.revision, publisher);
+      expect(adminSiteEntrySchema.parse(sent.json()).submittedBy).not.toBeNull();
+      const blocked = await transition(own.id, "publish", own.revision + 1, publisher);
+      expect(blocked.statusCode).toBe(403);
+      expect(blocked.json().message).toContain("Quem enviou para revisão não pode publicar");
+      expect((await transition(own.id, "publish", own.revision + 1, publicador)).statusCode).toBe(
+        200,
+      );
+
       const newsVersions = await web.inject({
         method: "GET",
         url: entries + "/" + news.id + "/versions",

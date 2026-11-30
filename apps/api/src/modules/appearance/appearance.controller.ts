@@ -122,7 +122,10 @@ export class AdminAppearanceController {
   @Get()
   @Header("Cache-Control", "no-store")
   read(@Req() request: FastifyRequest) {
-    return this.admin.run(request, gestores, async (tx) => view(await read(tx)));
+    // Leitura para todos os papéis: o painel mostra a marca e a cor da prefeitura.
+    return this.admin.run(request, [...gestores, "editor", "publicador"], async (tx) =>
+      view(await read(tx)),
+    );
   }
   @Patch()
   @Header("Cache-Control", "no-store")
