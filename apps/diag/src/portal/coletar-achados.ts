@@ -498,14 +498,21 @@ export async function coletarAchados(
 
   async function coletarComColetor(): Promise<ResultadoColeta> {
     const pagina = await coletor.visitarPagina(urlPortal, opcoes);
-    const evidenciaSite = verificarSite(pagina);
+    const regrasPlataforma = carregarPlataformas(
+      readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8"),
+    );
+    const dominios = dominiosFornecedores(regrasPlataforma);
+    // Lagoa Real pode terminar em about:blank ou numa página HTTPS externa.
+    const host = new URL(urlPortal).hostname;
+    const dominioMunicipal = /(?:^|\.)([^.]+\.[a-z]{2}\.gov\.br)$/i.exec(host)?.[1];
+    const origem = dominioMunicipal ? `https://${dominioMunicipal}` : urlPortal;
+    const destinoAceito =
+      /^https?:\/\//i.test(pagina.url) && fonteAceita(pagina.url, origem, dominios);
+    const evidenciaSite = verificarSite(pagina, destinoAceito);
 
-    // Página que terminou fora de um endereço http(s) (achado real: Lagoa
-    // Real, about:blank) não carregou, mesmo com HTTP 200 registrado.
-    const carregou = /^https?:\/\//i.test(pagina.url);
-    if (pagina.statusHttp === null || pagina.statusHttp >= 400 || !carregou) {
-      const motivoHomepage = !carregou
-        ? `A homepage não carregou (endereço final: ${pagina.url}); as categorias não foram verificadas.`
+    if (pagina.statusHttp === null || pagina.statusHttp >= 400 || !destinoAceito) {
+      const motivoHomepage = !destinoAceito
+        ? `A página inicial do portal não pôde ser confirmada no endereço final (${pagina.url}); as categorias não foram verificadas.`
         : pagina.statusHttp === null
           ? "A homepage não respondeu; as categorias não foram verificadas."
           : `A homepage retornou HTTP ${pagina.statusHttp}; as categorias não foram verificadas.`;
@@ -554,9 +561,6 @@ export async function coletarAchados(
       };
     }
 
-    const regrasPlataforma = carregarPlataformas(
-      readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8"),
-    );
     const sinaisPlataforma = identificarSinaisPlataforma(
       pagina.dominiosRequisicoes,
       pagina.html,
@@ -668,7 +672,7 @@ export async function coletarAchados(
       linksComStatus,
       pagina.url,
       pagina.coletadoEm,
-      dominiosFornecedores(regrasPlataforma),
+      dominios,
     );
 
     // Para TODAS as categorias (nao so LDO/LOA/PPA), caminha pelos
@@ -690,7 +694,7 @@ export async function coletarAchados(
       resultadosPorCategoria,
       pagina.url,
       pagina.coletadoEm,
-      dominiosFornecedores(regrasPlataforma),
+      dominios,
     ).filter(
       (evidencia) =>
         !INSTRUMENTOS_COM_EXERCICIO.some(
@@ -706,7 +710,7 @@ export async function coletarAchados(
           instrumento,
           candidatosPorCategoria.get(instrumento) ?? [],
           opcoes,
-          dominiosFornecedores(regrasPlataforma),
+          dominios,
         )),
       );
     }

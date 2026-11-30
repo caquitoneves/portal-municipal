@@ -12,7 +12,7 @@ export interface DadosColetaSite {
   coletadoEm: string;
 }
 
-export function verificarSite(dados: DadosColetaSite): Evidencia {
+export function verificarSite(dados: DadosColetaSite, destinoAceito = true): Evidencia {
   const https = dados.url.startsWith("https://");
 
   // Página que terminou fora de um endereço http(s) (about:blank,
@@ -25,6 +25,16 @@ export function verificarSite(dados: DadosColetaSite): Evidencia {
       url: dados.url,
       coletadoEm: dados.coletadoEm,
       trecho: `a página não carregou (endereço final: ${dados.url}); disponibilidade e HTTPS não confirmados`,
+    };
+  }
+
+  if (!destinoAceito) {
+    return {
+      item: "site",
+      resultado: "nao_verificado",
+      url: dados.url,
+      coletadoEm: dados.coletadoEm,
+      trecho: `o endereço final está fora do domínio do município e dos fornecedores reconhecidos (${dados.url}); disponibilidade e HTTPS não confirmados`,
     };
   }
 

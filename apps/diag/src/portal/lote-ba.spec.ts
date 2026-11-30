@@ -147,6 +147,35 @@ describe("correção 3: coleta que falhou não vira achado", () => {
       coleta.evidencias.filter((e) => e.resultado === "nao_atende" || e.resultado === "parcial"),
     ).toEqual([]);
   });
+
+  it.each([
+    ["https://theajack.github.io/disable-devtool/404.html", "nao_verificado"],
+    ["https://lagoareal.ba.gov.br/", "atende"],
+    ["https://transparencia.fatorsistemas.com.br/", "atende"],
+  ])("Lagoa Real: classifica o destino final %s como %s", async (destino, resultado) => {
+    // A captura real terminou em about:blank. Simula-se aqui a outra saída
+    // registrada para o bloqueio e dois redirecionamentos válidos.
+    const pagina = { ...homepage, url: destino, html: "" };
+    const coletor = {
+      visitarPagina: async () => pagina,
+      verificarStatusLinks: async () => [],
+      async encerrar() {},
+    } as unknown as Coletor;
+
+    const coleta = await coletarAchados(
+      homepage.urlSolicitada,
+      { semCache: false },
+      async () => coletor,
+    );
+
+    expect(coleta.evidencias.find((e) => e.item === "site")).toMatchObject({
+      resultado,
+      url: destino,
+    });
+    if (resultado === "nao_verificado") {
+      expect(coleta.evidencias.every((e) => e.resultado === "nao_verificado")).toBe(true);
+    }
+  });
 });
 
 const MACAJUBA = JSON.parse(lerFixture("macajuba/homepage.links.json")) as {
