@@ -1,6 +1,6 @@
 import type { Evidencia } from "./evidencia.ts";
 
-export type TipoPeriodo = "bimestre" | "quadrimestre";
+export type TipoPeriodo = "bimestre" | "quadrimestre" | "semestre";
 export type CategoriaRreoRgf = "rreo" | "rgf";
 
 export interface PeriodoRelatorio {
@@ -12,12 +12,13 @@ export interface PeriodoRelatorio {
   trecho: string;
 }
 
-const TOTAL_PERIODOS: Record<TipoPeriodo, number> = { bimestre: 6, quadrimestre: 3 };
+const TOTAL_PERIODOS: Record<TipoPeriodo, number> = { bimestre: 6, quadrimestre: 3, semestre: 2 };
 
 /** Último mês (1-indexado) de cada período -- usado com `new Date(ano, mes, 0)` para achar o último dia do mês. */
 const MES_FIM: Record<TipoPeriodo, Record<number, number>> = {
   bimestre: { 1: 2, 2: 4, 3: 6, 4: 8, 5: 10, 6: 12 },
   quadrimestre: { 1: 4, 2: 8, 3: 12 },
+  semestre: { 1: 6, 2: 12 },
 };
 
 const PRAZO_PUBLICACAO_DIAS = 30;
@@ -69,14 +70,36 @@ function paraDataLocal(iso: string): Date {
   return new Date(ano, mes - 1, dia);
 }
 
-const REGEX_PERIODO_E_ANO = /(\d)\s*º?\s*(bimestre|quadrimestre)\D{0,20}?(20\d{2})/i;
-const REGEX_PERIODO_SOMENTE = /(\d)\s*º?\s*(bimestre|quadrimestre)/i;
+const REGEX_PERIODO_E_ANO = /(\d)\s*º?\s*(bimestre|quadrimestre|semestre)\D{0,20}?(20\d{2})/i;
+const REGEX_PERIODO_SOMENTE = /(\d)\s*º?\s*(bimestre|quadrimestre|semestre)/i;
 const REGEX_DATA_BR = /(\d{1,2})\/(\d{1,2})\/(20\d{2})/;
 const REGEX_LINHA_TABELA = /<tr[^>]*>[\s\S]*?<\/tr>/gi;
 const REGEX_CELULA_TD = /<td[^>]*>([\s\S]*?)<\/td>/gi;
 
 function paraTipo(texto: string): TipoPeriodo {
-  return texto.toLowerCase() === "bimestre" ? "bimestre" : "quadrimestre";
+  const tipo = texto.toLowerCase();
+  return tipo === "bimestre" || tipo === "semestre" ? tipo : "quadrimestre";
+}
+
+/**
+ * Regime de publicação do RGF desta listagem: o tipo do período mais recente
+ * entre quadrimestres e semestres. Municípios com até 50 mil habitantes podem
+ * publicar por semestre (Cartilha PNTP 2026, p. 147). Sem nenhum dos dois,
+ * quadrimestre (o padrão da LRF).
+ */
+export function tipoDoRgf(periodos: PeriodoRelatorio[]): "quadrimestre" | "semestre" {
+  let maisRecente: PeriodoRelatorio | undefined;
+  for (const p of periodos) {
+    if (p.tipo !== "quadrimestre" && p.tipo !== "semestre") continue;
+    if (
+      !maisRecente ||
+      fimDoPeriodo(p.tipo, p.ano, p.periodo) >
+        fimDoPeriodo(maisRecente.tipo, maisRecente.ano, maisRecente.periodo)
+    ) {
+      maisRecente = p;
+    }
+  }
+  return maisRecente?.tipo === "semestre" ? "semestre" : "quadrimestre";
 }
 
 function paraDataIso(texto: string): string | null {
@@ -320,7 +343,12 @@ export function verificarSerieHistorica(
     };
   }
 
-  const relevantes = periodos.filter((p) => p.tipo === tipo);
+  // RGF: um ano conta como completo em qualquer dos dois regimes, porque o
+  // município pode ter trocado de quadrimestral para semestral (Cartilha PNTP
+  // 2026, p. 147).
+  const tiposAceitos: TipoPeriodo[] =
+    tipo === "quadrimestre" || tipo === "semestre" ? ["quadrimestre", "semestre"] : [tipo];
+  const relevantes = periodos.filter((p) => tiposAceitos.includes(p.tipo));
   if (relevantes.length === 0) {
     return {
       ...base,
@@ -329,15 +357,26 @@ export function verificarSerieHistorica(
     };
   }
 
-  const total = TOTAL_PERIODOS[tipo];
   const anos = [anoReferencia - 3, anoReferencia - 2, anoReferencia - 1];
   const porAno = anos.map((ano) => {
-    const presentes = new Set(relevantes.filter((p) => p.ano === ano).map((p) => p.periodo));
-    return { ano, completos: presentes.size };
+    // O regime que mais cobre o ano decide a contagem mostrada.
+    const contagens = tiposAceitos.map((t) => ({
+      tipo: t,
+      total: TOTAL_PERIODOS[t],
+      presentes: new Set(
+        relevantes.filter((p) => p.tipo === t && p.ano === ano).map((p) => p.periodo),
+      ).size,
+    }));
+    const melhor = contagens.reduce((a, b) =>
+      b.presentes / b.total > a.presentes / a.total ? b : a,
+    );
+    return { ano, ...melhor };
   });
-  const detalhe = porAno.map((a) => `${a.ano}: ${a.completos}/${total}`).join(", ");
-  const anosCompletos = porAno.filter((a) => a.completos === total).length;
-  const anosAusentes = porAno.filter((a) => a.completos === 0).length;
+  const detalhe = porAno
+    .map((a) => `${a.ano}: ${a.presentes}/${a.total}${a.tipo !== tipo ? ` (${a.tipo}s)` : ""}`)
+    .join(", ");
+  const anosCompletos = porAno.filter((a) => a.presentes === a.total).length;
+  const anosAusentes = porAno.filter((a) => a.presentes === 0).length;
 
   if (anosCompletos === anos.length) {
     return { ...base, resultado: "atende", trecho: `3 anos anteriores completos (${detalhe}).` };

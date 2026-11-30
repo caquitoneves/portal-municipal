@@ -7,8 +7,8 @@
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
 - **Passo atual:** correções do passo 5, na ordem 5.8 → 5.10 → 5.9 → 5.11 → 5.12 → 5.7 → 5.6 → 5.5 → fechamento. O 5.11 e o 5.12 entraram antes do 5.7 pela regra aprovada (erros que já aconteceram em relatórios reais vêm antes dos possíveis).
-- **Concluídos:** 5.8, 5.10, 5.9 (código e nova geração dos 5 relatórios dos pilotos), 5.11, 5.12.
-- **Próximo:** 5.7 (RGF semestral).
+- **Concluídos:** 5.8, 5.10, 5.9 (código e nova geração dos 5 relatórios dos pilotos), 5.11, 5.12, 5.7.
+- **Próximo:** 5.6 (paginação por link comum).
 
 ## Prazo
 
@@ -38,7 +38,7 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 3. ~~**5.9**~~ Feito no código ("atende" só com fonte no domínio do município ou de fornecedor; renúncia não conta como receitas; uma evidência por categoria e item numa só seção, com prioridade problema > prova > incerteza; atalho quebrado com página válida vira item `atalho:`). Os 5 relatórios foram regerados em Markdown e PDF. Texto original: "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
 4. ~~**5.11**~~ Feito. LOA de Jitaúna: "não atende" falso. A coluna de ano mostra 2025 (ano da lei) e a descrição diz "para o exercício financeiro de 2026". Agora vale também a frase explícita "exercício (financeiro) de AAAA" nas outras células da linha do instrumento (nunca uma data solta).
 5. ~~**5.12**~~ Feito. Rótulo trocado no RREO de Souto Soares ("RREO - 4º QUADRIMESTRE -2026", 22/09/2026, na listagem do RREO): hoje vira "4º bimestre de 2026 não está na listagem" (não atende falso). Passa a "não verificado", citando o item. Puxado do 5.5.
-6. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
+6. ~~**5.7**~~ Feito. RGF semestral: "semestre" passa a ser período reconhecido; o regime do RGF é o do período mais recente da listagem; na série histórica, um ano conta como completo em qualquer dos dois regimes (troca de quadrimestral para semestral). Sem caso real nos pilotos: teste com listagem sintética no layout real da IPM. Texto original: RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
 7. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
 8. **5.5** Limite de 10 min por cidade (estourou → "não verificado"); depois listagem em cartões (Ibitiara), período por extenso ("SEGUNDO QUADRIMESTRE") e erro de digitação ("QUADIMESTRE"), rótulo trocado ("RREO - 4º QUADRIMESTRE") como "não verificado" em vez de ausência. Piatã não travou: a coleta terminou, mas demorou muito mais que os ~2 min medidos antes; medir onde vai o tempo.
 9. **Fechamento:** rodar os 5 pilotos e conferir contra `docs/research/achados-piloto.md`.

@@ -37,6 +37,7 @@ import {
 import { candidatosEntradaPortal } from "./portal-entrada.ts";
 import {
   extrairPeriodos,
+  tipoDoRgf,
   verificarAtualidade,
   verificarSerieHistorica,
   type TipoPeriodo,
@@ -492,9 +493,11 @@ export async function coletarAchados(
       if (!resultado?.valido) continue;
       const paginaValida = resultado.valido.pagina;
       const periodos = extrairPeriodos(paginaValida.html);
+      // RGF pode ser semestral em municípios até 50 mil habitantes (Cartilha p. 147).
+      const tipoDaListagem = chave === "rgf" ? tipoDoRgf(periodos) : tipo;
       evidenciasRreoRgf.push(
-        verificarAtualidade(periodos, tipo, chave, paginaValida),
-        verificarSerieHistorica(periodos, tipo, chave, paginaValida),
+        verificarAtualidade(periodos, tipoDaListagem, chave, paginaValida),
+        verificarSerieHistorica(periodos, tipoDaListagem, chave, paginaValida),
       );
       if (chave === "rreo" && paginaValida.conteudoEstavel) {
         evidenciasRreoRgf.push(

@@ -5,6 +5,7 @@ import { REPO_ROOT } from "../util/repo-root.ts";
 import {
   extrairPeriodos,
   prazoPublicacao,
+  tipoDoRgf,
   ultimoPeriodoExigivel,
   verificarAtualidade,
   verificarSerieHistorica,
@@ -303,5 +304,66 @@ describe("rótulo trocado na listagem do RREO (fixture real de Souto Soares)", (
     expect(evidencia.resultado).toBe("nao_verificado");
     expect(evidencia.trecho).toContain("4º QUADRIMESTRE");
     expect(evidencia.trecho).toContain("22/09/2026");
+  });
+});
+
+describe("RGF semestral (Cartilha PNTP 2026, p. 147)", () => {
+  // Municípios com até 50 mil habitantes podem publicar o RGF por semestre
+  // (prazo: 30 dias após o fim do semestre). Ainda não há caso real nos
+  // pilotos: a listagem abaixo é SINTÉTICA, no layout real da IPM (Souto
+  // Soares: Nome | Data | Republicação | Link | Anexo).
+  function listagemIpm(linhas: Array<[string, string]>): string {
+    const tr = linhas
+      .map(
+        ([nome, data]) =>
+          `<tr><td>${nome}</td><td>${data}</td><td>não</td><td></td><td>Anexo</td></tr>`,
+      )
+      .join("");
+    return `<table><tbody>${tr}</tbody></table>`;
+  }
+  const pagina = {
+    url: "https://exemplo.ba.gov.br/transparencia/gestaofiscal.php?id=rgf",
+    coletadoEm: "2026-11-29T12:00:00Z",
+    conteudoEstavel: true,
+  };
+  const hoje = new Date(2026, 10, 29);
+
+  it("listagem semestral: o 1º semestre de 2026 em dia não vira 2º quadrimestre ausente", () => {
+    const periodos = extrairPeriodos(
+      listagemIpm([
+        ["RGF - 1º SEMESTRE - 2026", "25/07/2026"],
+        ["RGF - 2º SEMESTRE - 2025", "28/01/2026"],
+        ["RGF - 1º SEMESTRE - 2025", "29/07/2025"],
+      ]),
+    );
+
+    expect(tipoDoRgf(periodos)).toBe("semestre");
+    expect(verificarAtualidade(periodos, tipoDoRgf(periodos), "rgf", pagina, hoje)).toMatchObject({
+      resultado: "atende",
+    });
+  });
+
+  it("série histórica aceita a troca de quadrimestral para semestral no meio do caminho", () => {
+    const periodos = extrairPeriodos(
+      listagemIpm([
+        ["RGF - 2º SEMESTRE - 2025", "28/01/2026"],
+        ["RGF - 1º SEMESTRE - 2025", "29/07/2025"],
+        ["RGF - 3º QUADRIMESTRE - 2024", "29/01/2025"],
+        ["RGF - 2º QUADRIMESTRE - 2024", "27/09/2024"],
+        ["RGF - 1º QUADRIMESTRE - 2024", "28/05/2024"],
+        ["RGF - 3º QUADRIMESTRE - 2023", "29/01/2024"],
+        ["RGF - 2º QUADRIMESTRE - 2023", "27/09/2023"],
+        ["RGF - 1º QUADRIMESTRE - 2023", "28/05/2023"],
+      ]),
+    );
+
+    expect(
+      verificarSerieHistorica(periodos, tipoDoRgf(periodos), "rgf", pagina, 2026),
+    ).toMatchObject({ resultado: "atende" });
+  });
+
+  it("a listagem real de Souto Soares continua quadrimestral", () => {
+    const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rgf.html"));
+    expect(tipoDoRgf(periodos)).toBe("quadrimestre");
   });
 });
