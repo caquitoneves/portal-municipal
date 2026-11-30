@@ -394,9 +394,13 @@ export async function coletarAchados(
     const pagina = await coletor.visitarPagina(urlPortal, opcoes);
     const evidenciaSite = verificarSite(pagina);
 
-    if (pagina.statusHttp === null || pagina.statusHttp >= 400) {
-      const motivoHomepage =
-        pagina.statusHttp === null
+    // Página que terminou fora de um endereço http(s) (achado real: Lagoa
+    // Real, about:blank) não carregou, mesmo com HTTP 200 registrado.
+    const carregou = /^https?:\/\//i.test(pagina.url);
+    if (pagina.statusHttp === null || pagina.statusHttp >= 400 || !carregou) {
+      const motivoHomepage = !carregou
+        ? `A homepage não carregou (endereço final: ${pagina.url}); as categorias não foram verificadas.`
+        : pagina.statusHttp === null
           ? "A homepage não respondeu; as categorias não foram verificadas."
           : `A homepage retornou HTTP ${pagina.statusHttp}; as categorias não foram verificadas.`;
       return {

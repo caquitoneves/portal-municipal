@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
+import { coletarAchados } from "./coletar-achados.ts";
 import { contemExercicioVigente } from "./exercicio-vigente.ts";
+import { verificarSite } from "./verificacoes.ts";
 import { padroesDaCategoria } from "./paginas-chave.ts";
 import { extrairPeriodos, verificarAtualidade } from "./rreo-rgf.ts";
 
@@ -96,5 +99,36 @@ describe("correção 2: coluna Período/Ano da linha do instrumento (Cartilha p.
     expect(
       contemExercicioVigente("loa", lerFixture("barra-da-estiva/loa.html"), PADROES_LOA, 2026),
     ).toBe(false);
+  });
+});
+
+describe("correção 3: coleta que falhou não vira achado", () => {
+  // Erro real (#8): a página inicial de Lagoa Real terminou em about:blank
+  // (a própria página navegou para "https://https//..."), com HTTP 200, e o
+  // relatório concluiu "sem HTTPS". O site abre em https://lagoareal.ba.gov.br/.
+  const homepage = JSON.parse(lerFixture("lagoa-real/homepage.pagina.json")) as PaginaColetada;
+
+  it("site sem endereço http(s) carregado é não verificado", () => {
+    const evidencia = verificarSite(homepage);
+
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("about:blank");
+  });
+
+  it("a coleta inteira trata a página inicial como não carregada", async () => {
+    const coletor = {
+      visitarPagina: async () => homepage,
+      async encerrar() {},
+    } as unknown as Coletor;
+
+    const coleta = await coletarAchados(
+      "https://portaldatransparencia.lagoareal.ba.gov.br/",
+      { semCache: false },
+      async () => coletor,
+    );
+
+    expect(
+      coleta.evidencias.filter((e) => e.resultado === "nao_atende" || e.resultado === "parcial"),
+    ).toEqual([]);
   });
 });

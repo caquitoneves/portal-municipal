@@ -15,6 +15,19 @@ export interface DadosColetaSite {
 export function verificarSite(dados: DadosColetaSite): Evidencia {
   const https = dados.url.startsWith("https://");
 
+  // Página que terminou fora de um endereço http(s) (about:blank,
+  // chrome-error://) não carregou: nada sobre ela pode ser concluído. Erro real
+  // do lote de 30/11/2026: Lagoa Real saiu "sem HTTPS" com evidência about:blank.
+  if (!/^https?:\/\//i.test(dados.url)) {
+    return {
+      item: "site",
+      resultado: "nao_verificado",
+      url: dados.url,
+      coletadoEm: dados.coletadoEm,
+      trecho: `a página não carregou (endereço final: ${dados.url}); disponibilidade e HTTPS não confirmados`,
+    };
+  }
+
   if (dados.statusHttp === null) {
     return {
       item: "site",
