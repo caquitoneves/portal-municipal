@@ -26,10 +26,10 @@ Boninal: índice 80,12% (Elevado).
 ## O que foi conferido e está ok
 
 - **1.1 — Sítio oficial no ar** (atende): HTTPS, HTTP 200 em 1381ms — https://www.soutosoares.ba.gov.br/, coletado em 29/11/2026, 16:58.
-- **3.1 — Receitas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares, coletado em 29/11/2026, 17:00.
-- **4.1 — Despesas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares, coletado em 29/11/2026, 17:00.
-- **11.6 — RREO: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo, coletado em 29/11/2026, 16:59.
-- **11.5 — RGF: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf, coletado em 29/11/2026, 16:59.
+- **3.1 — Receitas: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares, coletado em 29/11/2026, 17:00.
+- **4.1 — Despesas: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares, coletado em 29/11/2026, 17:00.
+- **11.6 — RREO: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo, coletado em 29/11/2026, 16:59.
+- **11.5 — RGF: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf, coletado em 29/11/2026, 16:59.
 - **12.3 — e-SIC: página** (atende): link encontrado e confirmado (HTTP 200) — https://www.gov.br/acessoainformacao/pt-br, coletado em 29/11/2026, 17:00.
 
 ## Até 3 achados principais

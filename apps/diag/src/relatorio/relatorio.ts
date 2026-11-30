@@ -218,9 +218,33 @@ export function montarConferidoOk(evidencias: Evidencia[]): string {
     (i) => i.resultado === "atende",
   );
   if (positivos.length === 0) return "Nenhum item positivo foi confirmado nesta coleta.";
+  const conferidos = new Set(evidencias.map((e) => e.item));
   return positivos
-    .map((i) => `- **${nomeDoItem(i.item)}** (atende): ${provas(i.evidencias, "")}.`)
+    .map(
+      (i) =>
+        `- **${nomeDoItem(i.item)}** (${situacaoDoOk(i.item, conferidos)}): ${provas(i.evidencias, "")}.`,
+    )
     .join("\n");
+}
+
+/** Categorias cuja "página da seção" não é o critério inteiro (3.1, 4.1, 11.5, 11.6). */
+const PAGINAS_DE_CRITERIO_COM_DADOS = ["receitas", "despesas", "rgf", "rreo"];
+
+/**
+ * Pedido do fundador (29/11/2026): achar a página de despesas não é atender o
+ * 4.1 (achado real: o Radar reprovou o 4.1 de Souto Soares na série
+ * histórica). Para essas páginas, "página encontrada" e, se a atualidade e a
+ * série histórica da categoria não estiverem no relatório, o aviso de que não
+ * foram conferidas.
+ */
+function situacaoDoOk(item: string, conferidos: Set<string>): string {
+  const categoria = item.startsWith("pagina:") ? item.slice("pagina:".length) : null;
+  if (!categoria || !PAGINAS_DE_CRITERIO_COM_DADOS.includes(categoria)) return "atende";
+  const conferiuDados =
+    conferidos.has(`${categoria}:atualidade`) && conferidos.has(`${categoria}:serie_historica`);
+  return conferiuDados
+    ? "página encontrada"
+    : "página encontrada; atualidade e série histórica não conferidas";
 }
 
 /** A linha "Fornecedores: ..." sai da evidência de plataforma; sem ela, nada. */

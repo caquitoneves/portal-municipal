@@ -21,9 +21,9 @@ Andaraí: índice 84,77% (Elevado).
 ## O que foi conferido e está ok
 
 - **1.1 — Sítio oficial no ar** (atende): HTTPS, HTTP 200 em 1480ms — https://www.ibitiara.ba.gov.br/, coletado em 29/11/2026, 17:00.
-- **3.1 — Receitas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/renuncia-de-receita, coletado em 29/11/2026, 17:02.
-- **11.6 — RREO: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-resumido-de-execucao-orcamentaria-rreo, coletado em 29/11/2026, 17:02.
-- **11.5 — RGF: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-de-gestao-fiscal-rgf, coletado em 29/11/2026, 17:02.
+- **3.1 — Receitas: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/renuncia-de-receita, coletado em 29/11/2026, 17:02.
+- **11.6 — RREO: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-resumido-de-execucao-orcamentaria-rreo, coletado em 29/11/2026, 17:02.
+- **11.5 — RGF: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-de-gestao-fiscal-rgf, coletado em 29/11/2026, 17:02.
 - **12.3 — e-SIC: página** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/e-sic, coletado em 29/11/2026, 17:01.
 - **14.2 — Ouvidoria: canal eletrônico** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/ouvidoria, coletado em 29/11/2026, 17:01.
 - **15.1 — Encarregado de dados (LGPD): página** (atende): link encontrado e confirmado (HTTP 200) — https://www.ibitiara.ba.gov.br/portal-da-transparencia/regulamentacao-da-lgpd, coletado em 29/11/2026, 17:02.

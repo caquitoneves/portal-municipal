@@ -25,10 +25,10 @@ Gongogi: índice 76,96% (Elevado).
 
 - **1.1 — Sítio oficial no ar** (atende): HTTPS, HTTP 200 em 2432ms — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 29/11/2026, 17:03.
 - **Links do menu de transparência** (atende): 11 link(s) verificado(s), nenhum com erro. — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 29/11/2026, 17:04.
-- **3.1 — Receitas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
-- **4.1 — Despesas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/despesa.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
-- **11.6 — RREO: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rreo, coletado em 29/11/2026, 17:05.
-- **11.5 — RGF: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rgf, coletado em 29/11/2026, 17:05.
+- **3.1 — Receitas: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
+- **4.1 — Despesas: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/despesa.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
+- **11.6 — RREO: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rreo, coletado em 29/11/2026, 17:05.
+- **11.5 — RGF: página da seção** (página encontrada; atualidade e série histórica não conferidas): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rgf, coletado em 29/11/2026, 17:05.
 - **12.3 — e-SIC: página** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/lei-acesso-informacao, coletado em 29/11/2026, 17:04.
 - **14.2 — Ouvidoria: canal eletrônico** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/ouvidoria, coletado em 29/11/2026, 17:03.
 - **15.1 — Encarregado de dados (LGPD): página** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/responsavel-lgpd, coletado em 29/11/2026, 17:05.

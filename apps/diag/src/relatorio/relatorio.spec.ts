@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   montarAchados,
   montarAvisoColeta,
+  montarConferidoOk,
   montarComparacao,
   montarNaoVerificados,
   montarRelatorio,
@@ -493,5 +494,36 @@ describe("capturas citadas nos achados (passo 6.4)", () => {
     expect(texto).toContain(
       "coletado em 29/11/2026, 09:00; sem captura (arquivo PDF: o documento está no link da evidência).",
     );
+  });
+});
+
+describe("página da seção não é o critério atendido (evidências reais de Souto Soares)", () => {
+  // Pedido do fundador (29/11/2026): "4.1 — Despesas (atende)" contradiz o
+  // Radar, que reprovou o 4.1 de Souto Soares na série histórica. A página foi
+  // encontrada; atualidade e série histórica não foram conferidas.
+  const evidencias = JSON.parse(
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "../../test/fixtures/pilotos/relatorios/souto-soares/evidencias-coleta-2026-11-29.json",
+      ),
+      "utf8",
+    ),
+  ) as Evidencia[];
+  const ok = montarConferidoOk(evidencias);
+
+  it("3.1 e 4.1: página encontrada, com atualidade e série histórica não conferidas", () => {
+    expect(ok).toContain(
+      "**4.1 — Despesas: página da seção** (página encontrada; atualidade e série histórica não conferidas):",
+    );
+    expect(ok).toContain(
+      "**3.1 — Receitas: página da seção** (página encontrada; atualidade e série histórica não conferidas):",
+    );
+    expect(ok).not.toMatch(/Despesas: página da seção\*\* \(atende\)/);
+  });
+
+  it("11.5 e 11.6: página encontrada, sem o aviso quando atualidade e série estão no relatório", () => {
+    expect(ok).toContain("**11.5 — RGF: página da seção** (página encontrada):");
+    expect(ok).toContain("**11.6 — RREO: página da seção** (página encontrada):");
   });
 });
