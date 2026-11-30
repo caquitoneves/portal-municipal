@@ -3,6 +3,9 @@ import {
   publicHostSchema,
   publicOrgSchema,
   publicSiteEntriesSchema,
+  publicSiteEntrySchema,
+  siteCacheTags,
+  siteSearchResultsSchema,
   siteApiOriginSchema,
   type SiteKind,
 } from "@portal/contracts";
@@ -27,15 +30,36 @@ export async function resolveHost(host: string) {
   return publicOrgSchema.parse(await response.json());
 }
 
-export async function publishedEntries(host: string, kind: SiteKind) {
-  const response = await fetch(
-    new URL("/api/public/site/" + encodeURIComponent(host) + "/" + kind, apiBase),
-    {
-      cache: "no-store",
-    },
-  );
+function publicSiteUrl(host: string, resource: string) {
+  return new URL("/api/public/site/" + encodeURIComponent(host) + "/" + resource, apiBase);
+}
+
+function fetchPublished(host: string, orgId: string, kind: SiteKind, slug?: string) {
+  const url = publicSiteUrl(host, kind + (slug ? "/" + encodeURIComponent(slug) : ""));
+  url.searchParams.set("org", orgId);
+  if (!process.env.SITE_REVALIDATION_TOKEN) return fetch(url, { cache: "no-store" });
+  return fetch(url, { next: { revalidate: 60, tags: siteCacheTags({ orgId, kind, slug }) } });
+}
+
+export async function publishedEntries(host: string, orgId: string, kind: SiteKind) {
+  const response = await fetchPublished(host, orgId, kind);
   if (!response.ok) throw new Error("Falha ao consultar o conteúdo publicado.");
   return publicSiteEntriesSchema.parse(await response.json());
+}
+
+export async function publishedEntry(host: string, orgId: string, kind: SiteKind, slug: string) {
+  const response = await fetchPublished(host, orgId, kind, slug);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Falha ao consultar o conteúdo publicado.");
+  return publicSiteEntrySchema.parse(await response.json());
+}
+
+export async function searchPortal(host: string, query: string) {
+  const url = publicSiteUrl(host, "search");
+  url.searchParams.set("q", query);
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Falha ao buscar no portal.");
+  return siteSearchResultsSchema.parse(await response.json());
 }
 
 export async function publishedAppearance(host: string) {

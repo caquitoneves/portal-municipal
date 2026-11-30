@@ -56,7 +56,7 @@ export default async function PortalLayout({ children, params }: Props & { child
   const { host, profile, isHome } = await portalContext((await params).org);
   const [{ appearance, modulos }, menus] = await Promise.all([
     visibleAppearance(host, profile.slug),
-    publishedEntries(host, "menu"),
+    publishedEntries(host, profile.orgId, "menu"),
   ]);
   const links = menus.flatMap(({ payload }) => (payload.kind === "menu" ? payload.links : []));
   const optional = links.filter(
@@ -130,7 +130,7 @@ export default async function PortalLayout({ children, params }: Props & { child
           <div className="wrap">
             {brand}
             <nav className="menu portal-menu" id="menu" tabIndex={-1} aria-label="Menu principal">
-              <a href="/#servicos">Serviços</a>
+              <a href="/servicos">Serviços</a>
               <a href="/noticias">Notícias</a>
               <a href="/paginas">A Prefeitura</a>
               {optional.map(({ href, label }, index) => (
@@ -173,6 +173,7 @@ export default async function PortalLayout({ children, params }: Props & { child
                 {rotulo}
               </a>
             ))}
+            <a href="/estrutura-organizacional">Estrutura organizacional</a>
             <a href="/acessibilidade">Acessibilidade</a>
             <a href="/protecao-de-dados">Proteção de dados</a>
             <a href="#conteudo">Voltar ao conteúdo</a>

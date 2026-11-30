@@ -366,6 +366,13 @@
 .table-scroll p {
   margin: 0;
 }
+.directory-fields dt {
+  margin-top: 1.1rem;
+  font-weight: 700;
+}
+.directory-fields dd {
+  white-space: pre-line;
+}
 .page-tree {
   list-style: disc;
   padding-inline-start: 1.3rem;

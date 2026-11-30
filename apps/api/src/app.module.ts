@@ -11,6 +11,7 @@ import { IdentityController } from "./modules/identity/identity.controller.ts";
 import { PublicOrganizations } from "./modules/orgs/index.ts";
 import { OrgsController } from "./modules/orgs/orgs.controller.ts";
 import { DatabaseService } from "./platform/db/database.service.ts";
+import { RevalidationQueue } from "./platform/queue/revalidation.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
@@ -31,6 +32,7 @@ export class AppModule {
       providers: [
         { provide: API_ENV, useValue: env },
         DatabaseService,
+        RevalidationQueue,
         AdminAccess,
         LocalStorage,
         PublicOrganizations,

@@ -15,7 +15,8 @@ portal/
 │  │  │  ├─ layout.tsx              tema, navegação e barra de acessibilidade
 │  │  │  ├─ page.tsx                home
 │  │  │  ├─ [...path]/page.tsx       páginas, notícias, busca e acessibilidade
-│  │  │  ├─ servicos/               Carta de Serviços
+│  │  │  ├─ /servicos               Carta de Serviços em [...path]/page.tsx
+│  │  │  ├─ /estrutura-organizacional  unidades em [...path]/page.tsx
 │  │  │  ├─ legislacao/             atos (M6)
 │  │  │  ├─ diario-oficial/         edições e verificação (M6)
 │  │  │  ├─ transparencia/          consultas e exportações (M3)
@@ -23,7 +24,7 @@ portal/
 │  │  │  ├─ ouvidoria/              (M4)
 │  │  │  └─ not-found.tsx           conteúdo público ausente
 │  │  ├─ src/app/api/media/[id]/    lê imagem publicada pelo host atual
-│  │  ├─ src/app/api/revalidate/    recebe tags do worker (2.7)
+│  │  ├─ src/app/api/revalidate/    recebe da fila a publicação e expira tags do órgão
 │  │  ├─ src/components/            layout, barra de acessibilidade, blocos de conteúdo
 │  │  ├─ src/appearance.ts          tema e identidade publicados pelo órgão
 │  │  ├─ src/portal-context.ts      perfil resolvido pelo proxy, por requisição
@@ -47,7 +48,7 @@ portal/
 │     │  │  │  ├─ setup.ts          provisão administrativa e migrações via scripts/db-prepare.ts
 │     │  │  │  ├─ schema/           Drizzle, um arquivo por módulo
 │     │  │  │  └─ migrations/       SQL versionado (tabelas, RLS, papéis, funções)
-│     │  │  ├─ queue/               pg-boss
+│     │  │  ├─ queue/               pg-boss: preparo local, envio transacional e worker de revalidação
 │     │  │  ├─ storage/             interface única: pasta local (dev) e S3 (produção)
 │     │  │  ├─ mail/                adaptador de e-mail
 │     │  │  ├─ documents/           cliente HTTP do services/documentos

@@ -19,11 +19,36 @@ export const publicOrgSchema = z.object({
 export type PublicOrg = z.infer<typeof publicOrgSchema>;
 
 export const siteKindSchema = z.enum(["page", "news", "menu", "org-unit", "service"]);
+export const siteSearchQuerySchema = z.string().trim().min(1).max(100);
 export const siteStateSchema = z.enum(["draft", "review", "published"]);
 export const siteSlugSchema = z
   .string()
   .max(100)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const siteSearchResultsSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    kind: z.enum(["page", "news"]),
+    slug: siteSlugSchema,
+    title: z.string(),
+  }),
+);
+export type SiteSearchResult = z.infer<typeof siteSearchResultsSchema>[number];
+
+export const revalidationSchema = z.strictObject({
+  orgId: z.uuid(),
+  kind: siteKindSchema,
+  slug: siteSlugSchema.optional(),
+});
+export type Revalidation = z.infer<typeof revalidationSchema>;
+
+export function siteCacheTags({ orgId, kind, slug }: Revalidation): string[] {
+  const org = "org:" + orgId;
+  if (kind === "news") return [org, org + ":news"];
+  if (kind === "page" && slug) return [org, org + ":page:" + slug];
+  return [org];
+}
+
 const label = z.string().trim().min(1).max(180);
 const details = z.string().trim().min(1).max(2000);
 export const siteLinkSchema = z

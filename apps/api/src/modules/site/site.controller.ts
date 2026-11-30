@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   StreamableFile,
 } from "@nestjs/common";
@@ -18,6 +19,7 @@ import {
   siteEditSchema,
   siteKindSchema,
   siteMediaUploadSchema,
+  siteSearchQuerySchema,
   siteSlugSchema,
   siteTransitionSchema,
 } from "@portal/contracts";
@@ -26,6 +28,7 @@ import { z } from "zod";
 import { AdminAccess } from "../../platform/auth/admin-access.ts";
 import { DatabaseService } from "../../platform/db/database.service.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
+import { RevalidationQueue } from "../../platform/queue/revalidation.ts";
 import { LocalStorage } from "../../platform/storage/local-storage.ts";
 import { appendAudit, listAudit } from "../audit/index.ts";
 import { PublicOrganizations } from "../orgs/index.ts";
@@ -40,6 +43,7 @@ import {
   unpublishEntry,
 } from "./site-content.ts";
 import { readMedia, uploadMedia } from "./site-media.ts";
+import { searchPublished } from "./site-search.ts";
 
 const editors = ["admin", "editor"] as const;
 const publishers = ["admin", "publicador"] as const;
@@ -57,6 +61,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 export class AdminSiteController {
   constructor(
     @Inject(AdminAccess) private readonly admin: AdminAccess,
+    @Inject(RevalidationQueue) private readonly revalidation: RevalidationQueue,
     @Inject(LocalStorage) private readonly storage: LocalStorage,
   ) {}
 
@@ -91,17 +96,39 @@ export class AdminSiteController {
   @Post("entries/:id/publish")
   @HttpCode(200)
   publish(@Req() req: FastifyRequest, @Param("id") id: string, @Body() body: unknown) {
-    return this.admin.run(req, publishers, (tx, context) =>
-      publishEntry(tx, context, parse(idSchema, id), parse(siteTransitionSchema, body).revision),
-    );
+    return this.admin.run(req, publishers, async (tx, context) => {
+      const entry = await publishEntry(
+        tx,
+        context,
+        parse(idSchema, id),
+        parse(siteTransitionSchema, body).revision,
+      );
+      await this.revalidation.enqueue(tx, {
+        orgId: context.orgId,
+        kind: entry.payload.kind,
+        slug: entry.slug,
+      });
+      return entry;
+    });
   }
 
   @Post("entries/:id/unpublish")
   @HttpCode(200)
   unpublish(@Req() req: FastifyRequest, @Param("id") id: string, @Body() body: unknown) {
-    return this.admin.run(req, publishers, (tx, context) =>
-      unpublishEntry(tx, context, parse(idSchema, id), parse(siteTransitionSchema, body).revision),
-    );
+    return this.admin.run(req, publishers, async (tx, context) => {
+      const entry = await unpublishEntry(
+        tx,
+        context,
+        parse(idSchema, id),
+        parse(siteTransitionSchema, body).revision,
+      );
+      await this.revalidation.enqueue(tx, {
+        orgId: context.orgId,
+        kind: entry.payload.kind,
+        slug: entry.slug,
+      });
+      return entry;
+    });
   }
 
   @Get("entries/:id/versions")
@@ -154,17 +181,25 @@ export class PublicSiteController {
   private async withHost<T>(
     host: string,
     operation: (tx: OrgTransaction, orgId: string) => Promise<T>,
+    expectedOrg?: string,
   ) {
     const org = await this.organizations.resolve(
       parse(hostnameSchema, host.toLowerCase().replace(/\.$/, "")),
     );
-    if (!org) throw new NotFoundException("Órgão não encontrado.");
+    if (!org || (expectedOrg !== undefined && parse(idSchema, expectedOrg) !== org.orgId))
+      throw new NotFoundException("Órgão não encontrado.");
     return (await this.database.access()).withOrg(org.orgId, (tx) => operation(tx, org.orgId));
   }
 
+  @Get(":host/search")
+  @Header("Cache-Control", "no-store")
+  search(@Param("host") host: string, @Query("q") query: unknown) {
+    return this.withHost(host, (tx) => searchPublished(tx, parse(siteSearchQuerySchema, query)));
+  }
+
   @Get(":host/:kind")
-  list(@Param("host") host: string, @Param("kind") kind: string) {
-    return this.withHost(host, (tx) => listPublicEntries(tx, parse(siteKindSchema, kind)));
+  list(@Param("host") host: string, @Param("kind") kind: string, @Query("org") org?: string) {
+    return this.withHost(host, (tx) => listPublicEntries(tx, parse(siteKindSchema, kind)), org);
   }
 
   @Get(":host/:kind/:slug")
@@ -172,9 +207,12 @@ export class PublicSiteController {
     @Param("host") host: string,
     @Param("kind") kind: string,
     @Param("slug") slug: string,
+    @Query("org") org?: string,
   ) {
-    const [entry] = await this.withHost(host, (tx) =>
-      listPublicEntries(tx, parse(siteKindSchema, kind), parse(siteSlugSchema, slug)),
+    const [entry] = await this.withHost(
+      host,
+      (tx) => listPublicEntries(tx, parse(siteKindSchema, kind), parse(siteSlugSchema, slug)),
+      org,
     );
     if (!entry) throw new NotFoundException("Conteúdo não encontrado.");
     return entry;

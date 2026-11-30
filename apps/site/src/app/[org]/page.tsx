@@ -65,9 +65,9 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
   const { host, profile } = await portalContext((await params).org);
   const [{ appearance, configured }, pages, news, services] = await Promise.all([
     visibleAppearance(host, profile.slug),
-    publishedEntries(host, "page"),
-    publishedEntries(host, "news"),
-    publishedEntries(host, "service"),
+    publishedEntries(host, profile.orgId, "page"),
+    publishedEntries(host, profile.orgId, "news"),
+    publishedEntries(host, profile.orgId, "service"),
   ]);
   const demo = profile.slug === "demo";
   const showSamples = configured || demo;
@@ -75,7 +75,7 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
     ? appearance.atalhos
     : services.slice(0, 6).map((entry) => ({
         rotulo: entry.payload.title,
-        href: "/busca?q=" + encodeURIComponent(entry.payload.title),
+        href: entryHref(entry),
       }));
   const inUse = shortcuts.length > 0;
   const lead = news[0];
@@ -135,8 +135,8 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
         <div className="wrap">
           <div className="titulo-secao">
             <h2 id="titulo-servicos">Serviços por assunto</h2>
-            <a className="ver-todos" href="/busca">
-              Buscar no portal <span aria-hidden="true">→</span>
+            <a className="ver-todos" href="/servicos">
+              Carta de Serviços <span aria-hidden="true">→</span>
             </a>
           </div>
           {showSamples ? (
@@ -150,8 +150,8 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
                 </li>
               ))}
               <li className="so-celular">
-                <a className="tema tema-todos" href="/busca">
-                  <strong>Buscar no portal</strong>
+                <a className="tema tema-todos" href="/servicos">
+                  <strong>Carta de Serviços</strong>
                 </a>
               </li>
             </ul>
@@ -159,7 +159,7 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
             <ul className="temas">
               {services.map((entry) => (
                 <li key={entry.id}>
-                  <a className="tema" href={"/busca?q=" + encodeURIComponent(entry.payload.title)}>
+                  <a className="tema" href={entryHref(entry)}>
                     <strong>{entry.payload.title}</strong>
                   </a>
                 </li>

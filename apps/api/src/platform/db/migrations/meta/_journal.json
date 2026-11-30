@@ -43,6 +43,13 @@
       "when": 1795996800005,
       "tag": "0005_org_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795996800006,
+      "tag": "0006_public_search",
+      "breakpoints": true
     }
   ]
 }

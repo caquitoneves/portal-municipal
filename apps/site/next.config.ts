@@ -1,4 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import type { NextConfig } from "next";
+
+// In the local monorepo, db:prepare provides a token shared by both services.
+const localEnv = new URL("../../infra/.env", import.meta.url);
+if (!process.env.SITE_REVALIDATION_TOKEN && existsSync(localEnv)) {
+  const { SITE_REVALIDATION_TOKEN } = parseEnv(readFileSync(localEnv, "utf8"));
+  if (SITE_REVALIDATION_TOKEN) process.env.SITE_REVALIDATION_TOKEN = SITE_REVALIDATION_TOKEN;
+}
 
 const config: NextConfig = {
   // Os pacotes do monorepo são publicados como TypeScript (sem build próprio).

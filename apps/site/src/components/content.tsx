@@ -4,8 +4,16 @@ import type { PublicSiteEntry, SitePayload } from "@portal/contracts";
 type Document = Extract<SitePayload, { kind: "page" }>["body"];
 type Paragraph = Extract<Document["content"][number], { type: "paragraph" }>;
 
+const entryPaths = {
+  page: "/paginas/",
+  news: "/noticias/",
+  service: "/servicos/",
+  "org-unit": "/estrutura-organizacional/",
+  menu: "/",
+} satisfies Record<SitePayload["kind"], string>;
+
 export function entryHref(entry: PublicSiteEntry) {
-  return (entry.payload.kind === "news" ? "/noticias/" : "/paginas/") + entry.slug;
+  return entryPaths[entry.payload.kind] + entry.slug;
 }
 
 export const isNews = (
@@ -21,26 +29,6 @@ export function synopsis(document: Document) {
       ?.content?.map((part) => part.text)
       .join("") ?? "";
   return text.length > 155 ? text.slice(0, 152).trimEnd() + "…" : text;
-}
-
-export function documentText(document: Document): string {
-  return document.content
-    .flatMap((block) => {
-      if (block.type === "table")
-        return block.content.flatMap((row) =>
-          row.content.flatMap((cell) =>
-            cell.content.flatMap((p) => p.content?.map((part) => part.text) ?? []),
-          ),
-        );
-      if (block.type === "bulletList" || block.type === "orderedList")
-        return block.content.flatMap((item) =>
-          item.content.flatMap((p) => p.content?.map((part) => part.text) ?? []),
-        );
-      if (block.type === "paragraph" || block.type === "heading")
-        return block.content?.map((part) => part.text) ?? [];
-      return [];
-    })
-    .join(" ");
 }
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { PublicSiteEntry } from "@portal/contracts";
+import { siteSlugSchema, type PublicSiteEntry } from "@portal/contracts";
 import {
   DocumentBody,
-  documentText,
   NewsCards,
   PublishedDate,
   entryHref,
   isNews,
 } from "../../../components/content.tsx";
 import { portalContext } from "../../../portal-context.ts";
-import { publishedEntries } from "../../../site-api.ts";
+import { Directory, DirectoryEntry, directorySection } from "../../../components/directory.tsx";
+import { publishedEntries, publishedEntry, searchPortal } from "../../../site-api.ts";
 
 type Props = {
   params: Promise<{ org: string; path: string[] }>;
@@ -32,10 +32,17 @@ function sectionName(section: string | undefined) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const {
+    org,
     path: [section, slug],
   } = await params;
-  if (slug) return {};
-  return { title: sectionName(section) };
+  const directory = directorySection(section);
+  const kind =
+    directory?.kind ?? (section === "paginas" ? "page" : section === "noticias" ? "news" : null);
+  if (!slug || !kind || !siteSlugSchema.safeParse(slug).success)
+    return { title: directory?.title ?? sectionName(section) };
+  const { host, profile } = await portalContext(org);
+  const entry = await publishedEntry(host, profile.orgId, kind, slug);
+  return { title: entry?.payload.title };
 }
 
 function PageTree({
@@ -59,30 +66,31 @@ function PageTree({
   );
 }
 
-function normalized(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
-function containsQuery(entry: PublicSiteEntry, query: string): boolean {
-  if (entry.payload.kind !== "page" && entry.payload.kind !== "news") return false;
-  const content = normalized(entry.payload.title + " " + documentText(entry.payload.body));
-  return normalized(query)
-    .split(/\s+/)
-    .every((term) => content.includes(term));
-}
-
 export default async function PortalPage({ params, searchParams }: Props) {
   const {
     org,
     path: [section, slug, ...rest],
   } = await params;
-  const title = sectionName(section);
-  if (!title || rest.length || (slug && section !== "paginas" && section !== "noticias"))
+  const directory = directorySection(section);
+  const title = directory?.title ?? sectionName(section);
+  if (
+    !title ||
+    rest.length ||
+    (slug &&
+      (!siteSlugSchema.safeParse(slug).success ||
+        (!directory && section !== "paginas" && section !== "noticias")))
+  )
     notFound();
-  const { host } = await portalContext(org);
+  const { host, profile } = await portalContext(org);
+  if (directory) {
+    if (!slug) {
+      const entries = await publishedEntries(host, profile.orgId, directory.kind);
+      return <Directory title={directory.title} kind={directory.kind} entries={entries} />;
+    }
+    const entry = await publishedEntry(host, profile.orgId, directory.kind, slug);
+    if (!entry || entry.payload.kind !== directory.kind) notFound();
+    return <DirectoryEntry entry={entry} />;
+  }
   const back = slug ? (section === "paginas" ? "/paginas" : "/noticias") : "/";
   const kind = section === "paginas" ? "page" : "news";
 
@@ -135,11 +143,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
   if (section === "busca") {
     const { q } = await searchParams;
     const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
-    const results = query
-      ? (await Promise.all([publishedEntries(host, "page"), publishedEntries(host, "news")]))
-          .flat()
-          .filter((entry) => containsQuery(entry, query))
-      : [];
+    const results = query ? await searchPortal(host, query) : [];
     return (
       <div className="portal-wrap interior">
         <a className="back-link" href="/">
@@ -156,7 +160,9 @@ export default async function PortalPage({ params, searchParams }: Props) {
               <ul className="page-tree">
                 {results.map((entry) => (
                   <li key={entry.id}>
-                    <a href={entryHref(entry)}>{entry.payload.title}</a>
+                    <a href={(entry.kind === "news" ? "/noticias/" : "/paginas/") + entry.slug}>
+                      {entry.title}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -166,7 +172,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
     );
   }
 
-  const entries = await publishedEntries(host, kind);
+  const entries = !slug || kind === "page" ? await publishedEntries(host, profile.orgId, kind) : [];
   if (!slug)
     return (
       <div className="portal-wrap interior">
@@ -186,7 +192,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
       </div>
     );
 
-  const entry = entries.find((published) => published.slug === slug);
+  const entry = await publishedEntry(host, profile.orgId, kind, slug);
   if (!entry || (entry.payload.kind !== "page" && entry.payload.kind !== "news")) notFound();
   const parent = entries.find((published) => published.id === entry.parentId);
   const news = isNews(entry) ? entry.payload : null;

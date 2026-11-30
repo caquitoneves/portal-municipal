@@ -9,6 +9,8 @@ import {
   siteVersionSchema,
 } from "@portal/contracts";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { eq } from "drizzle-orm";
@@ -22,6 +24,8 @@ import { verifyAuditChain } from "../../src/modules/audit/index.ts";
 import { auditEvents } from "../../src/platform/db/schema/audit.ts";
 import { siteAssets, siteEntries, siteVersions } from "../../src/platform/db/schema/site.ts";
 import { orgModules } from "../../src/platform/db/schema/orgs.ts";
+import { RevalidationQueue } from "../../src/platform/queue/revalidation.ts";
+import { queueName, queueSchema } from "../../src/platform/queue/schema.ts";
 
 const password = "local-fixture-only-16";
 const schemaTables = {
@@ -69,6 +73,11 @@ async function inspectTables(client: pg.Client) {
     JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = t.table_name
     WHERE t.table_schema NOT IN ('information_schema', 'portal_migrations')
       AND t.table_schema !~ '^pg_' AND t.table_type = 'BASE TABLE'
+      AND (t.table_schema <> 'portal_queue' OR EXISTS (
+        SELECT 1 FROM information_schema.columns c
+        WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name
+          AND c.column_name = 'org_id'
+      ))
     ORDER BY t.table_schema, t.table_name
   `);
   return rows;
@@ -402,6 +411,64 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     expect(await counter(bucket("ip-limitado"), bucket("conta-nova"))).toBe(false);
   });
 
+  it("entrega a revalidação após o commit e descarta o job junto com o rollback", async () => {
+    const token = "credencial-de-teste-de-revalidacao";
+    const publications: unknown[] = [];
+    const listener = createServer(async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk);
+      if (
+        req.method !== "POST" ||
+        req.url !== "/api/revalidate" ||
+        req.headers.authorization !== "Bearer " + token
+      ) {
+        res.writeHead(401).end();
+        return;
+      }
+      publications.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      res.writeHead(204).end();
+    });
+    listener.listen(0, "127.0.0.1");
+    await once(listener, "listening");
+    const address = listener.address();
+    if (!address || typeof address === "string") throw new Error("Endereço de teste ausente.");
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        SITE_REVALIDATION_ORIGIN: "http://127.0.0.1:" + address.port,
+        SITE_REVALIDATION_TOKEN: token,
+      }),
+    );
+    try {
+      await web.init();
+      const queue = web.get(RevalidationQueue);
+      const publication = { orgId: a, kind: "news", slug: "fila-confirmada" } as const;
+      await expect(
+        app!.withOrg(b, async (tx) => {
+          await queue.enqueue(tx, { ...publication, orgId: b, slug: "fila-revertida" });
+          throw new Error("rollback");
+        }),
+      ).rejects.toThrow("rollback");
+      expect(
+        await rawApp!.query(
+          "select has_schema_privilege(current_user, $1, 'CREATE') as can_create",
+          [queueSchema],
+        ),
+      ).toMatchObject({ rows: [{ can_create: false }] });
+      expect(
+        await rawApp!.query(
+          "select id from portal_queue.job where name = $1 and data->>'slug' = 'fila-revertida'",
+          [queueName],
+        ),
+      ).toMatchObject({ rowCount: 0 });
+      await app!.withOrg(a, (tx) => queue.enqueue(tx, publication));
+      await expect.poll(() => publications, { timeout: 4500 }).toEqual([publication]);
+    } finally {
+      await web.close();
+      await new Promise<void>((resolve) => listener.close(() => resolve()));
+    }
+  }, 15_000);
+
   it("isola a publicação editorial, grava histórico e detecta alteração da trilha", async () => {
     const pass = "credencial local da fixture";
     const secret = await hash(pass);
@@ -451,6 +518,8 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         payload: { orgId: a },
       });
     const get = (url: string) => web.inject({ method: "GET", url });
+    const search = (origin: string, q: string) =>
+      get(origin + "/search?q=" + encodeURIComponent(q));
     await web.init();
     try {
       expect((await get(entries + "/page")).statusCode).toBe(401);
@@ -638,6 +707,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(newsResponse.statusCode).toBe(201);
       const news = adminSiteEntrySchema.parse(newsResponse.json());
       expect((await get(publicA + "/page/institucional")).statusCode).toBe(404);
+      expect((await search(publicA, "conteúdos")).json()).toEqual([]);
 
       const transition = (
         id: string,
@@ -672,6 +742,17 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         payload: { title: "Notícia" },
       });
       expect((await get(publicB + "/news/noticia")).statusCode).toBe(404);
+      expect((await get(publicA + "/news?org=" + b)).statusCode).toBe(404);
+      expect((await search(publicA, "noticia")).json()).toEqual([
+        expect.objectContaining({ id: news.id, kind: "news", title: "Notícia" }),
+      ]);
+      expect((await search(publicA, "conteúdos")).json()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: news.id }),
+          expect.objectContaining({ id: page.id }),
+        ]),
+      );
+      expect((await search(publicB, "noticia")).json()).toEqual([]);
       const media = await get(publicA + "/media/" + assetId);
       expect(media.headers["content-type"]).toBe("image/png");
       expect(media.rawPayload).toEqual(Buffer.from(image, "base64"));
@@ -691,6 +772,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         payload: { title: "Institucional" },
       });
       expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+      expect((await search(publicA, "rascunho")).json()).toEqual([]);
       const revision = adminSiteEntrySchema.parse(newDraft.json()).revision;
       expect((await transition(page.id, "submit", revision, editor)).statusCode).toBe(200);
       expect((await transition(page.id, "publish", revision + 1, publisher)).statusCode).toBe(200);
@@ -758,6 +840,9 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         payload: newsDraft.payload,
       });
       expect((await get(newsUrl)).statusCode).toBe(404);
+      expect((await search(publicA, "noticia")).json()).toEqual([
+        expect.objectContaining({ id: shared.id }),
+      ]);
       expect((await get(publicA + "/news")).json()).toEqual([
         expect.objectContaining({ slug: "noticia-compartilhada" }),
       ]);

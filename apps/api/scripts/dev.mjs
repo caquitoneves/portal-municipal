@@ -15,13 +15,19 @@ if (inicial.status !== 0) process.exit(inicial.status ?? 1);
 
 const envApi = { ...process.env };
 const composeEnv = new URL("../../../infra/.env", import.meta.url);
-if (!envApi.DATABASE_URL && existsSync(composeEnv)) {
-  const { PORTAL_APP_PASSWORD } = parseEnv(readFileSync(composeEnv, "utf8"));
-  if (PORTAL_APP_PASSWORD) {
+if (existsSync(composeEnv)) {
+  const { PORTAL_APP_PASSWORD, SITE_REVALIDATION_TOKEN } = parseEnv(
+    readFileSync(composeEnv, "utf8"),
+  );
+  if (!envApi.DATABASE_URL && PORTAL_APP_PASSWORD) {
     const url = new URL("postgresql://portal_app@127.0.0.1:5432/portal");
     url.password = PORTAL_APP_PASSWORD;
     envApi.DATABASE_URL = url.href;
   }
+  envApi.SITE_REVALIDATION_TOKEN ||= SITE_REVALIDATION_TOKEN;
+}
+if (envApi.SITE_REVALIDATION_TOKEN) {
+  envApi.SITE_REVALIDATION_ORIGIN ||= "http://127.0.0.1:3000";
 }
 
 const filhos = [

@@ -168,7 +168,7 @@ Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz bin�
 
 Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizado no site com HTML semântico. Isso garante cabeçalhos em ordem, `alt` obrigatório e tabelas com cabeçalho.
 
-No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens são servidas pelo host do órgão quando vinculadas a notícias ou à aparência publicada. A prévia de imagens no painel requer sessão e vínculo ativo e serve a mídia dentro do mesmo RLS, sem cache. Em `POST /api/admin/site/entries/:id/unpublish`, `admin` e `publicador` podem retirar uma publicação com controle de revisão. A retirada volta o item a rascunho, preserva o histórico e bloqueia a retirada de um pai com filhos publicados. O painel do 2.6 reúne escolha do órgão, edição, revisão, publicação, retirada, versões e auditoria por objeto. A fila de revalidação de publicação e retirada entra no 2.7.
+No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens são servidas pelo host do órgão quando vinculadas a notícias ou à aparência publicada. A prévia de imagens no painel requer sessão e vínculo ativo e serve a mídia dentro do mesmo RLS, sem cache. Em `POST /api/admin/site/entries/:id/unpublish`, `admin` e `publicador` podem retirar uma publicação com controle de revisão. A retirada volta o item a rascunho, preserva o histórico e bloqueia a retirada de um pai com filhos publicados. O painel do 2.6 reúne escolha do órgão, edição, revisão, publicação, retirada, versões e auditoria por objeto. A publicação e a retirada enfileiram a revalidação dentro da mesma transação (§7). As rotas `/servicos` e `/estrutura-organizacional` exibem as listagens e os detalhes do órgão ativo.
 
 No 2.5b, `org_appearance` guarda rascunho e versão publicada por órgão, com RLS forçado e controle de revisão. A rota administrativa `/api/admin/appearance` exige papel `admin` e registra as alterações na auditoria. O site recebe a versão publicada em `/api/public/appearance/:host`. Brasões e capas usam a mídia do próprio órgão. A V7 oferece os temas Cidade, Sereno e Vivo, com paleta, cantos, capa, atalhos e contatos configuráveis. Cidade é o padrão da demonstração. Sereno usa diagonais e Vivo inicia com uma capa geométrica.
 
@@ -291,7 +291,7 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 
 ### 6.9 `search`
 
-- Coluna `tsvector` gerada com `unaccent` e configuração `portuguese` em cada tabela pesquisável, com índice GIN.
+- Coluna `tsvector` gerada com `unaccent` e configuração `portuguese` em cada tabela pesquisável, com índice GIN. No M2a, o vetor dá peso maior ao título e indexa o texto dos blocos da versão publicada de páginas e notícias. A consulta `websearch_to_tsquery` é executada sob o RLS do órgão resolvido pelo host.
 - Uma visão unificada por órgão, com ranking e destaque do trecho.
 - Sinônimos simples em `rules/search/`.
 
@@ -345,7 +345,8 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 - React Server Components por padrão; JavaScript no cliente só em componentes interativos (busca, filtros, barra de acessibilidade);
 - `next/image` com AVIF/WebP, tamanhos responsivos e imagens servidas pela CDN;
 - fontes do sistema, ou uma fonte variável auto-hospedada;
-- O 2.5 lê conteúdo publicado sob demanda. A busca provisória usa os títulos e os textos de páginas e notícias públicas do órgão. Busca indexada e ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`) entram no 2.7, com revalidação na publicação e na retirada do ar. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.
+- O site renderiza por requisição a partir do host e usa o cache de dados do Next.js para conteúdo publicado. A chave inclui host e ID do órgão, que a API confere na leitura. Publicação e retirada inserem um job do pg-boss na mesma transação do conteúdo. O worker envia ao `POST /api/revalidate` autenticado as informações da publicação, e o Next expira as tags `org:<id>` e, conforme o tipo, `org:<id>:page:<slug>` ou `org:<id>:news`. A próxima requisição após a expiração espera por dados novos. A busca consulta a API diretamente. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.
+- `db:prepare` inicializa o esquema `portal_queue` com o papel de migração e gera o token local em `infra/.env`. O worker usa `portal_app`, com acesso operacional à fila e sem permissão para criar objetos nesse esquema. Fora do ambiente local, configure o mesmo `SITE_REVALIDATION_TOKEN` na API e no site e informe `SITE_REVALIDATION_ORIGIN` à API. Sem token no site, as leituras públicas usam `no-store`.
 
 **Acessibilidade:**
 

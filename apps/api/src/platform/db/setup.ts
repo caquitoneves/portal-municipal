@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import { prepareRevalidationQueue, queueSchema } from "../queue/schema.ts";
 
 const roles = ["portal_owner", "portal_app"] as const;
 
@@ -60,6 +61,15 @@ export async function migrateDatabase(ownerUrl: string) {
       migrationsFolder: fileURLToPath(new URL("./migrations/", import.meta.url)),
       migrationsSchema: "portal_migrations",
     });
+    await prepareRevalidationQueue(ownerUrl);
+    await client.query(`
+      REVOKE ALL ON SCHEMA ${queueSchema} FROM PUBLIC;
+      GRANT USAGE ON SCHEMA ${queueSchema} TO portal_app;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${queueSchema} TO portal_app;
+      GRANT USAGE ON ALL SEQUENCES IN SCHEMA ${queueSchema} TO portal_app;
+      REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA ${queueSchema} FROM PUBLIC;
+      GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ${queueSchema} TO portal_app;
+    `);
   } finally {
     await client.end();
   }
