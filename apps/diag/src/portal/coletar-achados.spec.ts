@@ -239,3 +239,33 @@ describe("coletarAchados sem homepage disponível", () => {
     );
   });
 });
+
+describe("coletarAchados com tempo máximo por cidade", () => {
+  // Pedido do fundador (29/11/2026): no máximo 10 minutos por cidade; se
+  // estourar, a cidade fica "não verificada" em vez de travar o lote. Achado
+  // real: a primeira coleta de Piatã (com OCR de dois RREOs) passou de 10 min.
+  it("ao estourar o tempo, fecha o navegador e falha com o motivo", async () => {
+    let encerrado = false;
+    let liberar: (() => void) | null = null;
+    const coletorPresso = {
+      // Página que nunca termina de carregar, até o navegador ser fechado.
+      visitarPagina: () =>
+        new Promise<PaginaColetada>((_, rejeitar) => {
+          liberar = () => rejeitar(new Error("Target page, context or browser has been closed"));
+        }),
+      encerrar: async () => {
+        encerrado = true;
+        liberar?.();
+      },
+    } as unknown as Coletor;
+
+    await expect(
+      coletarAchados(
+        "https://www.exemplo.ba.gov.br/",
+        { semCache: false, sinal: AbortSignal.timeout(50), limiteDescricao: "10 minutos" },
+        async () => coletorPresso,
+      ),
+    ).rejects.toThrow("tempo máximo de 10 minutos por cidade esgotado");
+    expect(encerrado).toBe(true);
+  }, 5_000);
+});

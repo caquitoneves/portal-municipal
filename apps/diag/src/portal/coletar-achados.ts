@@ -316,7 +316,7 @@ export function semConclusaoNegativaSeIncompleta(
  */
 export async function coletarAchados(
   urlPortal: string,
-  opcoes: { semCache: boolean },
+  opcoes: { semCache: boolean; sinal?: AbortSignal; limiteDescricao?: string },
   abrirColetor: FabricaColetor = criarColetor,
   abrirLeitorOcr: FabricaLeitorOcr = criarLeitorOcr,
 ): Promise<ResultadoColeta> {
@@ -324,7 +324,35 @@ export async function coletarAchados(
   // Só abre Chromium e tesseract se algum PDF tiver página ilegível.
   const ocr = abrirLeitorOcr(join(REPO_ROOT, ".cache"));
 
+  // Tempo máximo por cidade: ao estourar, fecha o navegador e o OCR para que
+  // as operações pendentes falhem logo, e a cidade fica "não verificada"
+  // (coleta não concluída) em vez de travar o lote.
+  const { sinal } = opcoes;
+  const erroDeTempo = () =>
+    new Error(`tempo máximo de ${opcoes.limiteDescricao ?? "coleta"} por cidade esgotado`);
+  const aoEstourar = () => {
+    coletor.encerrar().catch(() => {});
+    ocr.encerrar().catch(() => {});
+  };
+  sinal?.addEventListener("abort", aoEstourar, { once: true });
+
   try {
+    const resultado = await coletarComColetor();
+    if (sinal?.aborted) throw erroDeTempo();
+    return resultado;
+  } catch (erro) {
+    if (sinal?.aborted) throw erroDeTempo();
+    throw erro;
+  } finally {
+    sinal?.removeEventListener("abort", aoEstourar);
+    try {
+      await coletor.encerrar().catch(() => {});
+    } finally {
+      await ocr.encerrar().catch(() => {});
+    }
+  }
+
+  async function coletarComColetor(): Promise<ResultadoColeta> {
     const pagina = await coletor.visitarPagina(urlPortal, opcoes);
     const evidenciaSite = verificarSite(pagina);
 
@@ -565,11 +593,5 @@ export async function coletarAchados(
         ...evidenciasRreoRgf,
       ],
     };
-  } finally {
-    try {
-      await coletor.encerrar();
-    } finally {
-      await ocr.encerrar();
-    }
   }
 }

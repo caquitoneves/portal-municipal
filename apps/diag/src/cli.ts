@@ -132,6 +132,13 @@ export function gerarDiagnostico(args: Pick<CliArgs, "ibge" | "url">): Diagnosti
   return { resultado, comparaveis, urlPortal, relatorioMarkdown, outDir };
 }
 
+/**
+ * Tempo máximo de coleta por cidade (pedido do fundador, 29/11/2026; spec M1
+ * §5: menos de 10 minutos por prefeitura). Estourou: a coleta é interrompida e
+ * o relatório sai com "coleta do portal não concluída", sem acusação nenhuma.
+ */
+const TEMPO_MAXIMO_POR_CIDADE_MS = 10 * 60 * 1000;
+
 export interface ResultadoExecucao {
   municipio: string;
   outDir: string;
@@ -157,13 +164,19 @@ export async function executarDiagnostico(
 
   let evidencias: Evidencia[] = [];
   let motivoFalhaColeta: string | null = null;
+  const inicio = Date.now();
   try {
-    const coleta = await coletarAchados(diagnostico.urlPortal, { semCache: args.semCache });
+    const coleta = await coletarAchados(diagnostico.urlPortal, {
+      semCache: args.semCache,
+      sinal: AbortSignal.timeout(TEMPO_MAXIMO_POR_CIDADE_MS),
+      limiteDescricao: "10 minutos",
+    });
     evidencias = coleta.evidencias;
   } catch (erro) {
     motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
     console.error(`Não foi possível coletar evidências no portal: ${motivoFalhaColeta}`);
   }
+  log(`Coleta: ${Math.round((Date.now() - inicio) / 1000)} s.`);
 
   const relatorioFinal = montarRelatorio(
     diagnostico.resultado,
