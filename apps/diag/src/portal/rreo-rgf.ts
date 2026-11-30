@@ -243,6 +243,26 @@ export function verificarAtualidade(
     (p) => p.ano === exigivel.ano && p.periodo === exigivel.periodo,
   );
 
+  // Rótulo trocado: o mesmo número e ano com o outro tipo de período.
+  // Achado real (Souto Soares): o RREO do 4º bimestre de 2026 foi publicado
+  // como "RREO - 4º QUADRIMESTRE -2026". Pode ser o relatório certo com o
+  // nome errado, então a ausência não é afirmada.
+  const rotuloTrocado = !encontrado
+    ? periodos.find(
+        (p) => p.tipo !== tipo && p.ano === exigivel.ano && p.periodo === exigivel.periodo,
+      )
+    : undefined;
+  if (rotuloTrocado) {
+    const publicado = rotuloTrocado.publicadoEm
+      ? `, publicado em ${formatarDataBr(paraDataLocal(rotuloTrocado.publicadoEm))}`
+      : "";
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `O ${rotulo} não aparece com esse nome, mas a listagem tem "${rotuloTrocado.trecho}"${publicado}, possivelmente o mesmo relatório com o rótulo trocado; a ausência não foi confirmada.`,
+    };
+  }
+
   if (!encontrado) {
     return {
       ...base,

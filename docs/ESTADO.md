@@ -7,8 +7,8 @@
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
 - **Passo atual:** correções do passo 5, na ordem 5.8 → 5.10 → 5.9 → 5.11 → 5.12 → 5.7 → 5.6 → 5.5 → fechamento. O 5.11 e o 5.12 entraram antes do 5.7 pela regra aprovada (erros que já aconteceram em relatórios reais vêm antes dos possíveis).
-- **Concluídos:** 5.8, 5.10, 5.9 (código e nova geração dos 5 relatórios dos pilotos), 5.11.
-- **Próximo:** 5.12 (rótulo trocado no RREO de Souto Soares).
+- **Concluídos:** 5.8, 5.10, 5.9 (código e nova geração dos 5 relatórios dos pilotos), 5.11, 5.12.
+- **Próximo:** 5.7 (RGF semestral).
 
 ## Prazo
 
@@ -37,7 +37,7 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 2. ~~**5.10** Anexo do RREO pelo título do demonstrativo.~~ Feito. O erro real estava em **Jitaúna** (não em Piatã, que já reconhecia todos os anexos pelo OCR): o Contabilis escreve "Anexo I", "Anexo VI", "ANEXO VIII" em romanos, e só os anexos 4 e 14 eram achados. Agora: romanos no cabeçalho e, como reserva, o título do demonstrativo no topo da página (caso real: OCR leu "Anexo III" como "Anexo Il!").
 3. ~~**5.9**~~ Feito no código ("atende" só com fonte no domínio do município ou de fornecedor; renúncia não conta como receitas; uma evidência por categoria e item numa só seção, com prioridade problema > prova > incerteza; atalho quebrado com página válida vira item `atalho:`). Os 5 relatórios foram regerados em Markdown e PDF. Texto original: "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
 4. ~~**5.11**~~ Feito. LOA de Jitaúna: "não atende" falso. A coluna de ano mostra 2025 (ano da lei) e a descrição diz "para o exercício financeiro de 2026". Agora vale também a frase explícita "exercício (financeiro) de AAAA" nas outras células da linha do instrumento (nunca uma data solta).
-5. **5.12** Rótulo trocado no RREO de Souto Soares ("RREO - 4º QUADRIMESTRE -2026", 22/09/2026, na listagem do RREO): hoje vira "4º bimestre de 2026 não está na listagem" (não atende falso). Passa a "não verificado", citando o item. Puxado do 5.5.
+5. ~~**5.12**~~ Feito. Rótulo trocado no RREO de Souto Soares ("RREO - 4º QUADRIMESTRE -2026", 22/09/2026, na listagem do RREO): hoje vira "4º bimestre de 2026 não está na listagem" (não atende falso). Passa a "não verificado", citando o item. Puxado do 5.5.
 6. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
 7. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
 8. **5.5** Limite de 10 min por cidade (estourou → "não verificado"); depois listagem em cartões (Ibitiara), período por extenso ("SEGUNDO QUADRIMESTRE") e erro de digitação ("QUADIMESTRE"), rótulo trocado ("RREO - 4º QUADRIMESTRE") como "não verificado" em vez de ausência. Piatã não travou: a coleta terminou, mas demorou muito mais que os ~2 min medidos antes; medir onde vai o tempo.
@@ -60,8 +60,8 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 | Cidade | Achado no relatório | Conferência |
 | --- | --- | --- |
 | Souto Soares | LDO 2026 ausente da listagem | Certo (reproduz o achado manual e o 11.9 reprovado no PNTP). |
-| Souto Soares | RREO: 4º bim. 2026 não está na listagem | **Errado**: está, com rótulo "4º QUADRIMESTRE". Corrige no 5.12. |
-| Souto Soares | RGF: 2º quadr. 2026 não está na listagem | A listagem do RGF de fato não tem; o item "4º QUADRIMESTRE -2026" da listagem do RREO pode ser ele. Rever no 5.12. |
+| Souto Soares | RREO: 4º bim. 2026 não está na listagem | **Errado**: está, com rótulo "4º QUADRIMESTRE". Corrigido no 5.12 (vira "não verificado", citando o item). |
+| Souto Soares | RGF: 2º quadr. 2026 não está na listagem | Mantido. A listagem do RGF não tem o 2º quadrimestre de 2026, e o item trocado da listagem do RREO tem o número 4 (é o RREO do 4º bimestre, não um RGF). A prefeitura publica o RGF por quadrimestre (tem o 1º de 2026), então o RGF semestral do 5.7 não se aplica a ela. |
 | Jitaúna | LOA 2026 ausente | **Errado**: corrigido no 5.11. |
 | Aiquara | PPA vigente ausente | Certo: a listagem só tem "PPA 2022 - 2025 EM EXECUÇÃO". O PNTP aprovou o 11.8, então o avaliador pode ter achado o PPA em outro lugar; o trecho já diz que outros canais não foram verificados. |
 | Aiquara | RREO: 4º bim. 2026 não está na listagem | Em revisão (ver acima). |

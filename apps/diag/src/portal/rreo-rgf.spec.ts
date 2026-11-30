@@ -106,10 +106,18 @@ describe("extrairPeriodos", () => {
 
 describe("verificarAtualidade", () => {
   it(
-    "teste de regressao (achado real: Souto Soares) -- o 4º bimestre de 2026 (RREO), exigivel " +
-      "desde 30/09/2026, nao aparece na listagem consultada: nao_atende",
+    "ausência de verdade continua nao_atende: a listagem real de Souto Soares sem o item " +
+      'com rótulo trocado ("RREO - 4º QUADRIMESTRE -2026") não tem o 4º bimestre de 2026',
     () => {
-      const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rreo.html"));
+      // Antes do 5.12 este teste esperava nao_atende com a listagem inteira: era
+      // a acusação falsa. A linha do rótulo trocado é removida aqui para provar
+      // que uma ausência real ainda é apontada.
+      const html = lerFixture("souto-soares/gestaofiscal-rreo.html")
+        .split(/(?=<tr)/)
+        .filter((pedaco) => !pedaco.includes("4º QUADRIMESTRE -2026"))
+        .join("");
+      expect(html).not.toContain("4º QUADRIMESTRE -2026");
+      const periodos = extrairPeriodos(html);
       const evidencia = verificarAtualidade(
         periodos,
         "bimestre",
@@ -265,5 +273,35 @@ describe("verificarSerieHistorica", () => {
       2026,
     );
     expect(evidencia.resultado).toBe("nao_verificado");
+  });
+});
+
+describe("rótulo trocado na listagem do RREO (fixture real de Souto Soares)", () => {
+  const html = readFileSync(
+    join(REPO_ROOT, "apps/diag/test/fixtures/pilotos/souto-soares/gestaofiscal-rreo.html"),
+    "utf8",
+  );
+  const pagina = {
+    url: "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo",
+    coletadoEm: "2026-11-29T19:59:43.277Z",
+    conteudoEstavel: true,
+  };
+
+  // Erro real (29/11/2026): "O 4º bimestre de 2026 ... não está na listagem".
+  // Está: a prefeitura publicou em 22/09/2026 como "RREO - 4º QUADRIMESTRE
+  // -2026" (não existe 4º quadrimestre). Atualidade do RREO: Cartilha PNTP
+  // 2026, p. 148.
+  it("não acusa ausência quando há um item do mesmo número e ano com o rótulo trocado", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(html),
+      "bimestre",
+      "rreo",
+      pagina,
+      new Date(2026, 10, 29),
+    );
+
+    expect(evidencia.resultado).toBe("nao_verificado");
+    expect(evidencia.trecho).toContain("4º QUADRIMESTRE");
+    expect(evidencia.trecho).toContain("22/09/2026");
   });
 });
