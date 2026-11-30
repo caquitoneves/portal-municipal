@@ -54,6 +54,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 ```bash
 pnpm install
 pnpm --filter diag dev -- <url-do-portal> --ibge <codigo>
+pnpm --filter diag dev -- --lote alvos.csv   # várias prefeituras (formato na spec do M1, seção 2)
 pnpm test
 pnpm lint
 ```

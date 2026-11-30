@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
@@ -20,6 +20,7 @@ import { coletarAchados } from "./portal/coletar-achados.ts";
 import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
 import { gerarPdfRelatorio } from "./relatorio/pdf.ts";
+import { executarLote, montarResumoLote, parseArquivoLote } from "./lote.ts";
 
 const cliArgsSchema = z
   .object({
@@ -199,8 +200,19 @@ async function main(): Promise<void> {
     const args = parseCliArgs(process.argv.slice(2));
 
     if (args.lote) {
-      console.error("Modo --lote ainda não implementado.");
-      process.exitCode = 1;
+      // `pnpm --filter diag` roda com cwd em apps/diag; INIT_CWD é a pasta
+      // onde o comando foi digitado, de onde o caminho relativo faz sentido.
+      const caminho = resolve(process.env.INIT_CWD ?? process.cwd(), args.lote);
+      const alvos = parseArquivoLote(readFileSync(caminho, "utf8"));
+      console.log(`Lote: ${alvos.length} prefeitura(s) de ${caminho}`);
+      const situacoes = await executarLote(alvos, (alvo) =>
+        executarDiagnostico({ ...alvo, semCache: args.semCache }),
+      );
+      console.log("");
+      console.log(montarResumoLote(situacoes));
+      if (situacoes.some((s) => s.situacao !== "concluido")) {
+        process.exitCode = 1;
+      }
       return;
     }
 

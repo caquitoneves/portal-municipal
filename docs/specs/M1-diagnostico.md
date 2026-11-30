@@ -17,6 +17,14 @@ pnpm --filter diag dev -- --lote alvos.csv          # vários municípios
 
 Com `--ibge` sozinho, a URL do portal vem da coluna `site` do CSV oficial, normalizada (ex.: `WWW.PIATA.BA.GOV.BR` vira `https://www.piata.ba.gov.br`). Se a URL for passada explicitamente, ela tem prioridade sobre a do CSV.
 
+Arquivo do `--lote` (mesmo padrão do CSV oficial): cabeçalho obrigatório com a coluna `ibge` e, opcionalmente, `url`; separador `;` (ou `,`); linhas em branco e iniciadas por `#` são ignoradas. URL vazia usa a do CSV oficial. O caminho é relativo à pasta onde o comando foi digitado. As prefeituras rodam uma por vez; um erro numa delas não interrompe as demais, e o resumo final lista o que concluiu, o que teve a coleta incompleta e o que falhou (código de saída 1 se alguma não concluiu).
+
+```csv
+ibge;url
+2924306;
+2930808;https://www.soutosoares.ba.gov.br
+```
+
 Flag `--sem-cache`: força uma nova coleta, ignorando o cache em `.cache/` (chaveado por URL, com a data da coleta).
 
 Saída em `out/<cidade>-<ibge>-<aaaa-mm-dd>/`, com o nome da cidade normalizado em minúsculas e sem acentos (ex.: `piata-2924306-2026-11-29`):
