@@ -12,20 +12,21 @@ portal/
 │  ├─ site/                         Next.js 16: sites públicos de todos os órgãos
 │  │  ├─ src/proxy.ts               Host → órgão; reescreve para /[org]/...
 │  │  ├─ src/app/[org]/             rotas públicas (fixas para os itens do PNTP)
+│  │  │  ├─ layout.tsx              tema, navegação e barra de acessibilidade
 │  │  │  ├─ page.tsx                home
-│  │  │  ├─ paginas/[...slug]/      páginas institucionais
-│  │  │  ├─ noticias/               lista e [slug]
+│  │  │  ├─ [...path]/page.tsx       páginas, notícias, busca e acessibilidade
 │  │  │  ├─ servicos/               Carta de Serviços
 │  │  │  ├─ legislacao/             atos (M6)
 │  │  │  ├─ diario-oficial/         edições e verificação (M6)
 │  │  │  ├─ transparencia/          consultas e exportações (M3)
 │  │  │  ├─ acesso-a-informacao/    itens da LAI, e-SIC (M4)
 │  │  │  ├─ ouvidoria/              (M4)
-│  │  │  ├─ busca/
-│  │  │  └─ acessibilidade/
-│  │  ├─ src/app/api/revalidate/    recebe tags do worker
+│  │  │  └─ not-found.tsx           conteúdo público ausente
+│  │  ├─ src/app/api/media/[id]/    lê imagem publicada pelo host atual
+│  │  ├─ src/app/api/revalidate/    recebe tags do worker (2.7)
 │  │  ├─ src/components/            layout, barra de acessibilidade, blocos de conteúdo
-│  │  └─ src/lib/api.ts             cliente da API pública (tipado por @portal/contracts)
+│  │  ├─ src/portal-context.ts      perfil resolvido pelo proxy, por requisição
+│  │  └─ src/site-api.ts            cliente da API pública (tipado por @portal/contracts)
 │  │
 │  ├─ admin/                        React + Vite: painel do servidor público
 │  │  └─ src/

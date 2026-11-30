@@ -28,6 +28,7 @@ import { DatabaseService } from "../../platform/db/database.service.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import { LocalStorage } from "../../platform/storage/local-storage.ts";
 import { appendAudit, listAudit } from "../audit/index.ts";
+import { PublicOrganizations } from "../orgs/index.ts";
 import {
   createEntry,
   editEntry,
@@ -135,6 +136,7 @@ export class AdminSiteController {
 export class PublicSiteController {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Inject(PublicOrganizations) private readonly organizations: PublicOrganizations,
     @Inject(LocalStorage) private readonly storage: LocalStorage,
   ) {}
 
@@ -142,12 +144,11 @@ export class PublicSiteController {
     host: string,
     operation: (tx: OrgTransaction, orgId: string) => Promise<T>,
   ) {
-    const access = await this.database.access();
-    const org = await access.resolveOrgByHost(
+    const org = await this.organizations.resolve(
       parse(hostnameSchema, host.toLowerCase().replace(/\.$/, "")),
     );
     if (!org) throw new NotFoundException("Órgão não encontrado.");
-    return access.withOrg(org.orgId, (tx) => operation(tx, org.orgId));
+    return (await this.database.access()).withOrg(org.orgId, (tx) => operation(tx, org.orgId));
   }
 
   @Get(":host/:kind")

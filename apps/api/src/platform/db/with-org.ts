@@ -1,3 +1,4 @@
+import { publicOrgSchema } from "@portal/contracts";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -44,6 +45,29 @@ export async function createDatabaseAccess(connectionString: string, max = 10) {
         sql`select org_id as "orgId", slug from portal.resolve_org_by_host(${hostname})`,
       );
       return result.rows[0] ?? null;
+    },
+
+    async publicOrgProfile(host: string) {
+      const hostname = hostnameSchema.parse(host.trim().toLowerCase().replace(/\.$/, ""));
+      const { rows } = await db.execute<{
+        orgId: string;
+        slug: string;
+        name: string;
+        primary: unknown;
+      }>(sql`select org_id as "orgId", slug, name, primary_color as "primary"
+        from portal.public_org_profile(${hostname})`);
+      const row = rows[0];
+      if (!row) return null;
+      const primary =
+        typeof row.primary === "string" && /^#[0-9a-f]{6}$/i.test(row.primary)
+          ? row.primary
+          : undefined;
+      return publicOrgSchema.parse({
+        orgId: row.orgId,
+        slug: row.slug,
+        name: row.name,
+        theme: { primary },
+      });
     },
 
     close: () => pool.end(),

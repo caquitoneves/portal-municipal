@@ -4,6 +4,7 @@ import { AdminAccess } from "./platform/auth/admin-access.ts";
 import { LocalStorage } from "./platform/storage/local-storage.ts";
 import { API_ENV, type Env } from "./env.ts";
 import { IdentityController } from "./modules/identity/identity.controller.ts";
+import { PublicOrganizations } from "./modules/orgs/index.ts";
 import { OrgsController } from "./modules/orgs/orgs.controller.ts";
 import { DatabaseService } from "./platform/db/database.service.ts";
 import { HealthController } from "./health/health.controller.ts";
@@ -21,7 +22,13 @@ export class AppModule {
   static configure(env: Env): DynamicModule {
     return {
       module: AppModule,
-      providers: [{ provide: API_ENV, useValue: env }, DatabaseService, AdminAccess, LocalStorage],
+      providers: [
+        { provide: API_ENV, useValue: env },
+        DatabaseService,
+        AdminAccess,
+        LocalStorage,
+        PublicOrganizations,
+      ],
     };
   }
 }

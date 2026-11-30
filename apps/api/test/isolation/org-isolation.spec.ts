@@ -289,7 +289,12 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         url: "/api/public/orgs/by-host/a.localhost",
       });
       expect(publicOrg.statusCode).toBe(200);
-      expect(publicOrg.json()).toEqual({ orgId: a, slug: "demo-a" });
+      expect(publicOrg.json()).toEqual({
+        orgId: a,
+        slug: "demo-a",
+        name: expect.any(String),
+        theme: {},
+      });
       const missing = await web.inject({
         method: "GET",
         url: "/api/public/orgs/by-host/ausente.localhost",

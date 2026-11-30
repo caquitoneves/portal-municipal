@@ -144,7 +144,7 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 ### 5.3 Resolução do órgão no site
 
-O `proxy.ts` do Next 16 lê o `Host`, consulta `GET /public/orgs/by-host/:host` com cache de 5 minutos e reescreve a rota para `/[org]/...` internamente. Domínio desconhecido devolve 404 estático. Em desenvolvimento, `*.localhost` (ex.: `demo.localhost:3000`) resolve pelo slug.
+O `proxy.ts` do Next 16 normaliza o `Host`, consulta `GET /api/public/orgs/by-host/:host` e reescreve a rota para `/[org]/...` internamente. A API mantém o cache de perfis válidos por 5 minutos, compartilhado com a leitura de conteúdo e imagens. O perfil vem de `public_org_profile(host)`, com `SECURITY DEFINER`, `search_path` fixo e apenas nome, slug, identificador e cor pública. O proxy devolve 404 para host desconhecido e 503 quando a API está indisponível. Em desenvolvimento, `demo.localhost:3000` resolve pelo domínio registrado no banco. No M2b, a alteração de um domínio deve invalidar o cache de perfis.
 
 ## 6. Módulos
 
@@ -341,7 +341,7 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 - React Server Components por padrão; JavaScript no cliente só em componentes interativos (busca, filtros, barra de acessibilidade);
 - `next/image` com AVIF/WebP, tamanhos responsivos e imagens servidas pela CDN;
 - fontes do sistema, ou uma fonte variável auto-hospedada;
-- ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`), com revalidação na publicação. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.
+- O 2.5 lê conteúdo publicado sob demanda. A busca provisória usa os títulos e os textos de páginas e notícias públicas do órgão. Busca indexada e ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`) entram no 2.7, com revalidação na publicação e na retirada do ar. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.
 
 **Acessibilidade:**
 

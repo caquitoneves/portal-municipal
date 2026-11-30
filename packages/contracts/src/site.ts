@@ -1,5 +1,23 @@
 import { z } from "zod";
 
+export const publicHostSchema = z.hostname();
+export const siteApiOriginSchema = z.url({ protocol: /^https?$/ }).refine((value) => {
+  const url = new URL(value);
+  return url.origin === value.replace(/\/$/, "");
+}, "Informe a origem HTTP(S) da API do portal.");
+export const publicAssetIdSchema = z.uuid();
+
+export const publicOrgSchema = z.object({
+  orgId: z.uuid(),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .max(63),
+  name: z.string().min(1).max(180),
+  theme: z.object({ primary: z.string().max(7).optional() }),
+});
+export type PublicOrg = z.infer<typeof publicOrgSchema>;
+
 export const siteKindSchema = z.enum(["page", "news", "menu", "org-unit", "service"]);
 export const siteStateSchema = z.enum(["draft", "review", "published"]);
 export const siteSlugSchema = z
@@ -158,6 +176,7 @@ export const publicSiteEntrySchema = z.object({
   payload: sitePayloadSchema,
   publishedAt: z.iso.datetime(),
 });
+export const publicSiteEntriesSchema = z.array(publicSiteEntrySchema);
 export const adminSiteEntrySchema = z.object({
   id: z.uuid(),
   slug: siteSlugSchema,

@@ -1,37 +1,60 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
-import { orgSlugFromHost, proxy } from "./proxy.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { proxy } from "./proxy.ts";
+import { normalizeHost } from "./site-api.ts";
 
-describe("orgSlugFromHost", () => {
-  it("lê o slug do subdomínio de localhost, com ou sem porta", () => {
-    expect(orgSlugFromHost("demo.localhost:3000")).toBe("demo");
-    expect(orgSlugFromHost("Teste-2.localhost")).toBe("teste-2");
-  });
+const profile = {
+  orgId: "745ae72f-4430-481d-bd65-beb960e49841",
+  slug: "demo-a",
+  name: "Prefeitura de Demonstração",
+  theme: {},
+};
+function request(host: string, path: string, extraHeaders: Record<string, string> = {}) {
+  return new NextRequest("http://localhost:3000" + path, { headers: { host, ...extraHeaders } });
+}
 
-  it("não reconhece host sem órgão nem host de fora", () => {
-    expect(orgSlugFromHost("localhost:3000")).toBeNull();
-    expect(orgSlugFromHost("demo.exemplo.gov.br")).toBeNull();
-    expect(orgSlugFromHost("a.b.localhost")).toBeNull();
-    expect(orgSlugFromHost(null)).toBeNull();
-  });
-});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("proxy", () => {
-  function requisicao(host: string, caminho: string): NextRequest {
-    return new NextRequest(`http://${host}${caminho}`, { headers: { host } });
-  }
-
-  it("reescreve a home e as páginas do órgão para /[org]", () => {
-    const home = proxy(requisicao("demo.localhost:3000", "/"));
-    const noticias = proxy(requisicao("demo.localhost:3000", "/noticias"));
-
-    expect(new URL(home.headers.get("x-middleware-rewrite")!).pathname).toBe("/demo");
-    expect(new URL(noticias.headers.get("x-middleware-rewrite")!).pathname).toBe("/demo/noticias");
+  it("valida o host e remove a porta antes de consultar a API", () => {
+    expect(normalizeHost("DEMO.Localhost.:3000")).toBe("demo.localhost");
+    expect(normalizeHost("portal.exemplo.gov.br")).toBe("portal.exemplo.gov.br");
+    expect(normalizeHost("portal.exemplo.gov.br/caminho")).toBeNull();
+    expect(normalizeHost("org.localhost, outro.localhost")).toBeNull();
+    expect(normalizeHost(null)).toBeNull();
   });
 
-  it("não reescreve host sem órgão", () => {
-    const resposta = proxy(requisicao("localhost:3000", "/"));
+  it("reescreve pelo órgão retornado pela API e substitui cabeçalhos internos enviados pelo cliente", async () => {
+    const fetcher = vi.fn(async () => Response.json(profile));
+    vi.stubGlobal("fetch", fetcher);
+    const response = await proxy(
+      request("portal.exemplo.gov.br:3000", "/noticias?q=1", {
+        "x-portal-resolved-host": "outro.localhost",
+        "x-portal-resolved-org": "forjado",
+      }),
+    );
+    expect(fetcher.mock.calls).toHaveLength(1);
+    expect(String((fetcher.mock.calls[0] as unknown[])[0])).toContain(
+      "/api/public/orgs/by-host/portal.exemplo.gov.br",
+    );
+    const rewritten = new URL(response.headers.get("x-middleware-rewrite")!);
+    expect(rewritten.pathname + rewritten.search).toBe("/demo-a/noticias?q=1");
+    expect(response.headers.get("x-middleware-request-x-portal-resolved-host")).toBe(
+      "portal.exemplo.gov.br",
+    );
+    const encoded = response.headers.get("x-middleware-request-x-portal-resolved-org")!;
+    expect(JSON.parse(decodeURIComponent(encoded))).toEqual(profile);
+  });
 
-    expect(resposta.headers.get("x-middleware-rewrite")).toBeNull();
+  it("devolve 404 para órgão desconhecido e 503 se a API estiver indisponível", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 404 }))
+        .mockRejectedValueOnce(new Error("offline")),
+    );
+    expect((await proxy(request("desconhecido.localhost", "/"))).status).toBe(404);
+    expect((await proxy(request("demo.localhost", "/"))).status).toBe(503);
   });
 });
