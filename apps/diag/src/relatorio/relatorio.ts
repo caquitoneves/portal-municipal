@@ -1,6 +1,6 @@
 import { ESSENCIAIS_TOTAL_2026, type ResultadoOficial } from "../pntp/resultado-oficial.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
-import type { Evidencia } from "../portal/evidencia.ts";
+import type { Evidencia, ResultadoVerificacao } from "../portal/evidencia.ts";
 
 function formatarPercentual(valor: number): string {
   return `${new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)}%`;
@@ -78,10 +78,54 @@ export function montarComparacao(comparaveis: ResultadoComparaveis): string | nu
   return linhas.join("\n");
 }
 
-const PESO_SEVERIDADE_CONFIRMADA: Record<"nao_atende" | "parcial", number> = {
+/**
+ * Prioridade para escolher a seção de um item: problema confirmado > prova >
+ * incerteza. Um "não verificado" (falha de coleta num link extra) não desfaz
+ * uma prova (caso real: e-SIC de Ibitiara confirmado e outro link do e-SIC sem
+ * resposta); um problema confirmado, sim, vence o "ok".
+ */
+const GRAVIDADE: Record<ResultadoVerificacao, number> = {
   nao_atende: 0,
   parcial: 1,
+  atende: 2,
+  nao_verificado: 3,
 };
+
+export interface ItemConsolidado {
+  item: string;
+  /** O resultado mais prioritário entre as evidências do item; decide a seção. */
+  resultado: ResultadoVerificacao;
+  /** Só as evidências com esse resultado. */
+  evidencias: Evidencia[];
+}
+
+/**
+ * Cada item vai para uma única seção do relatório, a do resultado mais
+ * prioritário (não atende > parcial > atende > não verificado; ver
+ * `GRAVIDADE`), e sai numa única linha
+ * com as evidências desse resultado. Achados reais: `pagina:ouvidoria` saiu
+ * duas vezes em Souto Soares; um RREO com um bimestre completo e outro sem
+ * anexo não pode aparecer ao mesmo tempo em "ok" e em "achados".
+ */
+export function consolidarPorItem(evidencias: Evidencia[]): ItemConsolidado[] {
+  const porItem = new Map<string, Evidencia[]>();
+  for (const evidencia of evidencias) {
+    porItem.set(evidencia.item, [...(porItem.get(evidencia.item) ?? []), evidencia]);
+  }
+  return [...porItem.entries()].map(([item, lista]) => {
+    const resultado = lista.reduce<ResultadoVerificacao>(
+      (pior, e) => (GRAVIDADE[e.resultado] < GRAVIDADE[pior] ? e.resultado : pior),
+      lista[0]!.resultado,
+    );
+    return { item, resultado, evidencias: lista.filter((e) => e.resultado === resultado) };
+  });
+}
+
+function provas(evidencias: Evidencia[], rotulo: string): string {
+  return evidencias
+    .map((e) => `${e.trecho} — ${rotulo}${e.url}, coletado em ${e.coletadoEm}`)
+    .join("; ");
+}
 
 const MAX_ACHADOS = 3;
 
@@ -90,25 +134,19 @@ function categoriaDoItem(item: string): string {
 }
 
 /**
- * Ate 3 achados principais (spec M1 secao 4.3): so problemas CONFIRMADOS
- * (nao_atende, depois parcial). "nao_verificado" nao e um achado -- e
- * incerteza nossa, nao um problema do portal; fica em `montarNaoVerificados`,
- * numa secao separada, para o relatorio nao misturar "achamos um problema"
- * com "nao conseguimos confirmar" (CLAUDE.md regra 4).
+ * Até 3 achados principais (spec M1 seção 4.3): só problemas CONFIRMADOS
+ * (nao_atende, depois parcial). "nao_verificado" não é um achado -- é
+ * incerteza nossa, não um problema do portal; fica em `montarNaoVerificados`,
+ * numa seção separada, para o relatório não misturar "achamos um problema"
+ * com "não conseguimos confirmar" (CLAUDE.md regra 4).
  */
 export function montarAchados(evidencias: Evidencia[]): string | null {
-  const confirmadosOrdenados = evidencias
-    .filter(
-      (e): e is Evidencia & { resultado: "nao_atende" | "parcial" } =>
-        e.resultado === "nao_atende" || e.resultado === "parcial",
-    )
-    .sort(
-      (a, b) => PESO_SEVERIDADE_CONFIRMADA[a.resultado] - PESO_SEVERIDADE_CONFIRMADA[b.resultado],
-    );
   const vistos = new Set<string>();
-  const confirmados = confirmadosOrdenados
-    .filter((e) => {
-      const categoria = categoriaDoItem(e.item);
+  const confirmados = consolidarPorItem(evidencias)
+    .filter((i) => i.resultado === "nao_atende" || i.resultado === "parcial")
+    .sort((a, b) => GRAVIDADE[a.resultado] - GRAVIDADE[b.resultado])
+    .filter((i) => {
+      const categoria = categoriaDoItem(i.item);
       if (vistos.has(categoria)) return false;
       vistos.add(categoria);
       return true;
@@ -120,48 +158,38 @@ export function montarAchados(evidencias: Evidencia[]): string | null {
   }
 
   return confirmados
-    .map(
-      (e) =>
-        `- **${e.item}** (${e.resultado}): ${e.trecho} — evidência: ${e.url}, coletado em ${e.coletadoEm}.`,
-    )
+    .map((i) => `- **${i.item}** (${i.resultado}): ${provas(i.evidencias, "evidência: ")}.`)
     .join("\n");
 }
 
 /**
- * Itens que a coleta automatica nao conseguiu confirmar (nem "atende" nem
+ * Itens que a coleta automática não conseguiu confirmar (nem "atende" nem
  * problema confirmado) -- lista separada dos achados, para ficar claro que
- * e algo a conferir, nao uma falha encontrada.
+ * é algo a conferir, não uma falha encontrada. Itens com exatamente a mesma
+ * prova (ex.: a homepage não respondeu) saem juntos numa linha.
  */
 export function montarNaoVerificados(evidencias: Evidencia[]): string | null {
-  const pendentes = evidencias.filter((e) => e.resultado === "nao_verificado");
+  const pendentes = consolidarPorItem(evidencias).filter((i) => i.resultado === "nao_verificado");
 
   if (pendentes.length === 0) {
     return null;
   }
 
-  const grupos = new Map<string, Evidencia[]>();
-  for (const evidencia of pendentes) {
-    const chave = `${evidencia.url}\n${evidencia.coletadoEm}\n${evidencia.trecho}`;
-    const grupo = grupos.get(chave) ?? [];
-    grupo.push(evidencia);
-    grupos.set(chave, grupo);
+  const grupos = new Map<string, string[]>();
+  for (const { item, evidencias: lista } of pendentes) {
+    const prova = provas(lista, "evidência: ");
+    grupos.set(prova, [...(grupos.get(prova) ?? []), item]);
   }
 
-  return [...grupos.values()]
-    .map((grupo) => {
-      const itens = [...new Set(grupo.map((e) => e.item))].join(", ");
-      const evidencia = grupo[0]!;
-      return `- **${itens}**: ${evidencia.trecho} — evidência: ${evidencia.url}, coletado em ${evidencia.coletadoEm}.`;
-    })
+  return [...grupos.entries()]
+    .map(([prova, itens]) => `- **${itens.join(", ")}**: ${prova}.`)
     .join("\n");
 }
 
 export function montarConferidoOk(evidencias: Evidencia[]): string {
-  const positivos = evidencias.filter((e) => e.resultado === "atende");
+  const positivos = consolidarPorItem(evidencias).filter((i) => i.resultado === "atende");
   if (positivos.length === 0) return "Nenhum item positivo foi confirmado nesta coleta.";
-  return positivos
-    .map((e) => `- **${e.item}**: ${e.trecho} — ${e.url}, coletado em ${e.coletadoEm}.`)
-    .join("\n");
+  return positivos.map((i) => `- **${i.item}**: ${provas(i.evidencias, "")}.`).join("\n");
 }
 
 const RODAPE =

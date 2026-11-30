@@ -1,0 +1,167 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:09:18.355Z",
+    "trecho": "HTTPS, HTTP 200 em 4820ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:09:18.355Z",
+    "trecho": "Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site)"
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "nao_verificado",
+    "url": "https://www.ibitiara.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:10:12.862Z",
+    "trecho": "2 destino(s) não confirmado(s) (código observado, disponibilidade em aberto): \"Radar da Transparência Pública\" (HTTP 403), \"Radar da Transparência Pública\" (HTTP 403)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Radar da Transparência Pública",
+        "origem": "https://www.ibitiara.ba.gov.br/",
+        "destino": "https://radardatransparencia.atricon.org.br/panel.html"
+      },
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Radar da Transparência Pública",
+        "origem": "https://www.ibitiara.ba.gov.br/",
+        "destino": "https://radardatransparencia.atricon.org.br/index.html"
+      }
+    ]
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/renuncia-de-receita",
+    "coletadoEm": "2026-11-30T01:11:04.451Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "nao_verificado",
+    "url": "https://www.ibitiara.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:09:18.355Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-resumido-de-execucao-orcamentaria-rreo",
+    "coletadoEm": "2026-11-30T01:10:59.804Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-de-gestao-fiscal-rgf",
+    "coletadoEm": "2026-11-30T01:10:55.143Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/e-sic",
+    "coletadoEm": "2026-11-30T01:10:24.900Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/ouvidoria",
+    "coletadoEm": "2026-11-30T01:10:20.261Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "atende",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/regulamentacao-da-lgpd",
+    "coletadoEm": "2026-11-30T01:10:49.026Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo",
+    "coletadoEm": "2026-11-30T01:10:30.829Z",
+    "trecho": "Nenhuma listagem de LDO pertinente foi confirmada (página genérica, link quebrado ou falha na coleta)."
+  },
+  {
+    "item": "pagina:ldo",
+    "resultado": "parcial",
+    "url": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo",
+    "coletadoEm": "2026-11-30T01:10:30.829Z",
+    "trecho": "link quebrado em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site (\"Prefeitura de Ibitiara-BA - Portal da Transparência - Lei de Diretrizes Orçamentárias (LDO)\", destino https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo: leva a uma página de erro 404 (rota https://www.ibitiara.ba.gov.br/erro/404))",
+    "atalhos": [
+      {
+        "categoria": "ldo",
+        "rotulo": "Prefeitura de Ibitiara-BA - Portal da Transparência - Lei de Diretrizes Orçamentárias (LDO)",
+        "origem": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site",
+        "destino": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo",
+        "destinoFinal": "https://www.ibitiara.ba.gov.br/erro/404"
+      }
+    ]
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa",
+    "coletadoEm": "2026-11-30T01:10:34.275Z",
+    "trecho": "Nenhuma listagem de LOA pertinente foi confirmada (página genérica, link quebrado ou falha na coleta)."
+  },
+  {
+    "item": "pagina:loa",
+    "resultado": "parcial",
+    "url": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa",
+    "coletadoEm": "2026-11-30T01:10:34.275Z",
+    "trecho": "link quebrado em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site (\"Prefeitura de Ibitiara-BA - Portal da Transparência - Lei Orçamentária Anual (LOA)\", destino https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa: leva a uma página de erro 404 (rota https://www.ibitiara.ba.gov.br/erro/404))",
+    "atalhos": [
+      {
+        "categoria": "loa",
+        "rotulo": "Prefeitura de Ibitiara-BA - Portal da Transparência - Lei Orçamentária Anual (LOA)",
+        "origem": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site",
+        "destino": "https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa",
+        "destinoFinal": "https://www.ibitiara.ba.gov.br/erro/404"
+      }
+    ]
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/plano-plurianual-ppa",
+    "coletadoEm": "2026-11-30T01:10:44.381Z",
+    "trecho": "Nenhuma listagem de PPA pertinente foi confirmada (página genérica, link quebrado ou falha na coleta)."
+  },
+  {
+    "item": "rreo:atualidade",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-resumido-de-execucao-orcamentaria-rreo",
+    "coletadoEm": "2026-11-30T01:10:59.804Z",
+    "resultado": "nao_verificado",
+    "trecho": "Nenhum período de bimestre foi identificado nesta listagem."
+  },
+  {
+    "item": "rreo:serie_historica",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-resumido-de-execucao-orcamentaria-rreo",
+    "coletadoEm": "2026-11-30T01:10:59.804Z",
+    "resultado": "nao_verificado",
+    "trecho": "Nenhum período de bimestre foi identificado nesta listagem."
+  },
+  {
+    "item": "rgf:atualidade",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-de-gestao-fiscal-rgf",
+    "coletadoEm": "2026-11-30T01:10:55.143Z",
+    "resultado": "nao_verificado",
+    "trecho": "Nenhum período de quadrimestre foi identificado nesta listagem."
+  },
+  {
+    "item": "rgf:serie_historica",
+    "url": "https://www.ibitiara.ba.gov.br/portal-da-transparencia/publicacoes/relatorios-de-gestao-fiscal-rgf",
+    "coletadoEm": "2026-11-30T01:10:55.143Z",
+    "resultado": "nao_verificado",
+    "trecho": "Nenhum período de quadrimestre foi identificado nesta listagem."
+  }
+]

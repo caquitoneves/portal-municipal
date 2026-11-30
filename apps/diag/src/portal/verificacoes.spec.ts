@@ -6,7 +6,10 @@ import {
   verificarSite,
   type StatusLink,
 } from "./verificacoes.ts";
-import type { SinalPlataforma } from "./plataformas.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { REPO_ROOT } from "../util/repo-root.ts";
+import { carregarPlataformas, dominiosFornecedores, type SinalPlataforma } from "./plataformas.ts";
 import type { CandidatoPaginaChave, ChavePaginaChave } from "./paginas-chave.ts";
 import type { PaginaColetada } from "../rede/coletar.ts";
 import type { ResultadoVisitaCandidatos } from "./visitar-candidatos.ts";
@@ -327,7 +330,7 @@ describe("verificarPaginasChave", () => {
   });
 
   it(
-    "teste de regressao: um 404 num candidato continua como achado de navegacao mesmo " +
+    "um 404 num candidato continua como achado de navegacao (item atalho:) mesmo " +
       "quando outro candidato da mesma categoria confirma a pagina",
     () => {
       const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
@@ -351,16 +354,18 @@ describe("verificarPaginasChave", () => {
         ],
       ]);
 
-      const evidencias = verificarPaginasChave(porCategoria, "https://x/", COLETADO_EM).filter(
-        (e) => e.item === "pagina:receitas",
-      );
+      const evidencias = verificarPaginasChave(porCategoria, "https://x/", COLETADO_EM);
+      const pagina = evidencias.filter((e) => e.item === "pagina:receitas");
+      const atalho = evidencias.filter((e) => e.item === "atalho:receitas");
 
-      expect(
-        evidencias.some((e) => e.resultado === "atende" && e.url === "https://x/receitas-novo"),
-      ).toBe(true);
-      expect(
-        evidencias.some((e) => e.resultado === "parcial" && e.url === "https://x/receitas-velho"),
-      ).toBe(true);
+      // Cada item em uma única seção do relatório: a página é "atende" e o
+      // atalho quebrado é outro item, não um "parcial" da mesma página.
+      expect(pagina).toEqual([
+        expect.objectContaining({ resultado: "atende", url: "https://x/receitas-novo" }),
+      ]);
+      expect(atalho).toEqual([
+        expect.objectContaining({ resultado: "parcial", url: "https://x/receitas-velho" }),
+      ]);
     },
   );
 
@@ -398,5 +403,77 @@ describe("verificarPaginasChave", () => {
     const evidencias = verificarPaginasChave(new Map(), "https://www.piata.ba.gov.br", COLETADO_EM);
 
     expect(evidencias.every((e) => e.resultado !== "nao_atende")).toBe(true);
+  });
+});
+
+describe("verificarPaginasChave: fonte aceita e item único (casos reais de Souto Soares)", () => {
+  const PORTAL = "https://www.soutosoares.ba.gov.br/";
+  const fornecedores = dominiosFornecedores(
+    carregarPlataformas(readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8")),
+  );
+
+  function soPara(chave: ChavePaginaChave, resultado: ResultadoVisitaCandidatos) {
+    return verificarPaginasChave(
+      new Map([[chave, resultado]]),
+      PORTAL,
+      COLETADO_EM,
+      fornecedores,
+    ).filter((e) => e.item === `pagina:${chave}` || e.item === `atalho:${chave}`);
+  }
+
+  // Erro real (29/11/2026): o link "Acesso à Informação" da home aponta para
+  // a página genérica do governo federal e virou "atende" para o e-SIC. O
+  // link tem de levar às informações do próprio órgão (Cartilha PNTP 2026,
+  // p. 50, item g).
+  it("página fora do domínio do município e de fornecedor reconhecido não é prova", () => {
+    const evidencias = soPara(
+      "e_sic",
+      resultadoValido("https://www.gov.br/acessoainformacao/pt-br"),
+    );
+
+    expect(evidencias).toEqual([
+      expect.objectContaining({ item: "pagina:e_sic", resultado: "nao_verificado" }),
+    ]);
+    expect(evidencias[0]!.trecho).toContain("www.gov.br");
+  });
+
+  it("página de fornecedor reconhecido (rules/plataformas.yaml) é aceita", () => {
+    const evidencias = soPara(
+      "receitas",
+      resultadoValido("https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares"),
+    );
+
+    expect(evidencias).toEqual([
+      expect.objectContaining({ item: "pagina:receitas", resultado: "atende" }),
+    ]);
+  });
+
+  it("subdomínio do município é aceito", () => {
+    const evidencias = soPara(
+      "rreo",
+      resultadoValido("https://transparencia.soutosoares.ba.gov.br/rreo"),
+    );
+
+    expect(evidencias[0]?.resultado).toBe("atende");
+  });
+
+  // Erro real: pagina:ouvidoria apareceu duas vezes no relatório ("falha de
+  // coleta em ..." e "Nenhum dos 1 candidato(s) pôde ser confirmado").
+  it("uma categoria sem página confirmada gera uma única evidência", () => {
+    const evidencias = soPara("ouvidoria", {
+      valido: null,
+      quebrados: [
+        {
+          candidato: candidatoFalso("http://www.sgouve.com.br/", PORTAL),
+          pagina: paginaFalsa("http://www.sgouve.com.br/", 0),
+          confirmado: false,
+          motivo: "sem resposta na coleta",
+        },
+      ],
+    });
+
+    expect(evidencias.filter((e) => e.item === "pagina:ouvidoria")).toHaveLength(1);
+    expect(evidencias[0]).toMatchObject({ resultado: "nao_verificado" });
+    expect(evidencias[0]!.trecho).toContain("sem resposta na coleta");
   });
 });

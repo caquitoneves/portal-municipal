@@ -237,29 +237,71 @@ export function verificarLinksMenu(
   };
 }
 
+/** Domínio-base do portal: "https://www.soutosoares.ba.gov.br/" → "soutosoares.ba.gov.br". */
+function dominioBase(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+function hostDentroDe(host: string, dominio: string): boolean {
+  return host === dominio || host.endsWith(`.${dominio}`);
+}
+
 /**
- * Para cada categoria de pagina-chave, usa o resultado de visitar TODOS os
- * candidatos plausiveis (`visitarCandidatos`), nao so o primeiro achado no
- * HTML. "Atende" exige uma pagina de fato confirmada (sem erro nem 404
- * suave), nao so a existencia de um link no menu (CLAUDE.md regra 4). Um
- * candidato com erro CONFIRMADO (404 real ou suave) gera um achado de
- * navegacao separado; um candidato com resultado incerto (timeout, 403,
- * 500, 502...) fica "nao verificado", com o codigo observado, sem contar
- * como atalho quebrado confirmado.
+ * Uma página só serve de prova se estiver no domínio do município (ou num
+ * subdomínio dele) ou no de um fornecedor reconhecido. Achado real: o link
+ * "Acesso à Informação" de Souto Soares leva à página genérica do governo
+ * federal, que não tem as informações do órgão (Cartilha PNTP 2026, p. 50,
+ * item g).
+ */
+export function fonteAceita(
+  urlFinal: string,
+  urlPortal: string,
+  dominiosFornecedores: readonly string[],
+): boolean {
+  const host = dominioBase(urlFinal);
+  const base = dominioBase(urlPortal);
+  if (!host || !base) return false;
+  return (
+    hostDentroDe(host, base) || dominiosFornecedores.some((dominio) => hostDentroDe(host, dominio))
+  );
+}
+
+/**
+ * Para cada categoria de página-chave, usa o resultado de visitar TODOS os
+ * candidatos plausíveis (`visitarCandidatos`), não só o primeiro achado no
+ * HTML. Gera **uma única** evidência `pagina:<categoria>` (cada item fica em
+ * uma só seção do relatório):
+ *
+ * - "atende": página confirmada (sem erro nem 404 suave) no domínio do
+ *   município ou de fornecedor reconhecido (CLAUDE.md regra 4);
+ * - "parcial": nenhuma página aceita e ao menos um link com erro CONFIRMADO;
+ * - "nao_verificado": o resto (sem link, falha de coleta incerta como
+ *   timeout/403/500, ou página fora das fontes aceitas), com todos os
+ *   motivos num só trecho.
+ *
+ * Um link com erro confirmado quando a categoria tem página aceita vira o
+ * item separado `atalho:<categoria>` ("parcial"): continua sendo achado de
+ * navegação, sem contradizer o "atende" da página.
  */
 export function verificarPaginasChave(
   resultadosPorCategoria: Map<ChavePaginaChave, ResultadoVisitaCandidatos>,
   urlPagina: string,
   coletadoEmPadrao: string,
+  dominiosFornecedores: readonly string[] = [],
 ): Evidencia[] {
   const evidencias: Evidencia[] = [];
 
   for (const { chave } of CATEGORIAS_PAGINA_CHAVE) {
+    const item = `pagina:${chave}`;
     const resultado = resultadosPorCategoria.get(chave);
 
     if (!resultado || (resultado.valido === null && resultado.quebrados.length === 0)) {
       evidencias.push({
-        item: `pagina:${chave}`,
+        item,
         resultado: "nao_verificado",
         url: urlPagina,
         coletadoEm: coletadoEmPadrao,
@@ -269,65 +311,85 @@ export function verificarPaginasChave(
     }
 
     const quebradosConfirmados = resultado.quebrados.filter((q) => q.confirmado);
+    const incertos = resultado.quebrados.filter((q) => !q.confirmado);
+    const valido = resultado.valido;
+    const validoAceito =
+      valido !== null && fonteAceita(valido.pagina.url, urlPagina, dominiosFornecedores);
+
+    const atalhos = quebradosConfirmados.map((q) => ({
+      categoria: chave,
+      rotulo: q.candidato.texto,
+      origem: q.candidato.paginaOrigem,
+      destino: q.candidato.url,
+      destinoFinal: q.pagina.url !== q.candidato.url ? q.pagina.url : undefined,
+    }));
+    const trechoQuebrados = quebradosConfirmados
+      .map(
+        (q) =>
+          `link quebrado em ${q.candidato.paginaOrigem} ("${q.candidato.texto}", destino ${q.candidato.url}: ${q.motivo ?? "erro 404"})`,
+      )
+      .join("; ");
+
+    if (validoAceito) {
+      evidencias.push({
+        item,
+        resultado: "atende",
+        url: valido.pagina.url,
+        coletadoEm: valido.pagina.coletadoEm,
+        trecho: `link encontrado e confirmado (HTTP ${valido.pagina.statusHttp})`,
+      });
+      if (quebradosConfirmados.length > 0) {
+        evidencias.push({
+          item: `atalho:${chave}`,
+          resultado: "parcial",
+          url: quebradosConfirmados[0]!.candidato.url,
+          coletadoEm: quebradosConfirmados[0]!.pagina.coletadoEm,
+          trecho: `a página existe (${valido.pagina.url}), mas há ${trechoQuebrados}`,
+          atalhos,
+        });
+      }
+      continue;
+    }
+
     if (quebradosConfirmados.length > 0) {
       evidencias.push({
-        item: `pagina:${chave}`,
+        item,
         resultado: "parcial",
         url: quebradosConfirmados[0]!.candidato.url,
         coletadoEm: quebradosConfirmados[0]!.pagina.coletadoEm,
-        trecho: quebradosConfirmados
-          .map(
-            (q) =>
-              `link quebrado em ${q.candidato.paginaOrigem} ("${q.candidato.texto}", destino ${q.candidato.url}: ${q.motivo ?? "erro 404"})`,
-          )
-          .join("; "),
-        atalhos: quebradosConfirmados.map((q) => ({
-          categoria: chave,
-          rotulo: q.candidato.texto,
-          origem: q.candidato.paginaOrigem,
-          destino: q.candidato.url,
-          destinoFinal: q.pagina.url !== q.candidato.url ? q.pagina.url : undefined,
-        })),
+        trecho: trechoQuebrados,
+        atalhos,
       });
+      continue;
     }
 
-    for (const incerto of resultado.quebrados.filter((q) => !q.confirmado)) {
-      evidencias.push({
-        item: `pagina:${chave}`,
-        resultado: "nao_verificado",
-        url: incerto.candidato.url,
-        coletadoEm: incerto.pagina.coletadoEm,
-        trecho: `falha de coleta em ${incerto.candidato.paginaOrigem}: ${incerto.motivo ?? "sem resposta"}`,
-        atalhos: [
-          {
-            categoria: chave,
-            rotulo: incerto.candidato.texto || chave.toUpperCase(),
-            origem: incerto.candidato.paginaOrigem,
-            destino: incerto.candidato.url,
-            destinoFinal:
-              incerto.pagina.url !== incerto.candidato.url ? incerto.pagina.url : undefined,
-          },
-        ],
-      });
+    const motivos: string[] = [];
+    if (valido) {
+      const host = dominioBase(valido.pagina.url) ?? valido.pagina.url;
+      motivos.push(
+        `a página encontrada (${valido.pagina.url}) fica em ${host}, fora do domínio do município e dos fornecedores reconhecidos; não serve de prova`,
+      );
     }
-
-    if (resultado.valido) {
-      evidencias.push({
-        item: `pagina:${chave}`,
-        resultado: "atende",
-        url: resultado.valido.pagina.url,
-        coletadoEm: resultado.valido.pagina.coletadoEm,
-        trecho: `link encontrado e confirmado (HTTP ${resultado.valido.pagina.statusHttp})`,
-      });
-    } else if (resultado.quebrados.every((q) => !q.confirmado)) {
-      evidencias.push({
-        item: `pagina:${chave}`,
-        resultado: "nao_verificado",
-        url: urlPagina,
-        coletadoEm: coletadoEmPadrao,
-        trecho: `Nenhum dos ${resultado.quebrados.length} candidato(s) pôde ser confirmado.`,
-      });
+    for (const incerto of incertos) {
+      motivos.push(
+        `falha de coleta em ${incerto.candidato.url} (link em ${incerto.candidato.paginaOrigem}): ${incerto.motivo ?? "sem resposta"}`,
+      );
     }
+    const primeiro = valido ?? incertos[0]!;
+    evidencias.push({
+      item,
+      resultado: "nao_verificado",
+      url: primeiro.pagina.url || primeiro.candidato.url,
+      coletadoEm: primeiro.pagina.coletadoEm || coletadoEmPadrao,
+      trecho: `${motivos.join("; ")}.`,
+      atalhos: [...(valido ? [valido] : []), ...incertos].map((c) => ({
+        categoria: chave,
+        rotulo: c.candidato.texto || chave.toUpperCase(),
+        origem: c.candidato.paginaOrigem,
+        destino: c.candidato.url,
+        destinoFinal: c.pagina.url !== c.candidato.url ? c.pagina.url : undefined,
+      })),
+    });
   }
 
   return evidencias;

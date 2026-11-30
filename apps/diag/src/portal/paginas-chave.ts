@@ -2,7 +2,9 @@ import type { LinkEncontrado } from "./html.ts";
 import { resolverUrl } from "./html.ts";
 
 export const CATEGORIAS_PAGINA_CHAVE = [
-  { chave: "receitas", padroes: [/receita/i] },
+  // Renúncia de receita é o critério 16 (Cartilha PNTP 2026, p. 196), não o
+  // 3.1 (receitas com previsão e realização, p. 65-66). Achado real: Ibitiara.
+  { chave: "receitas", padroes: [/receita/i], excluir: [/ren[uú]ncia/i] },
   { chave: "despesas", padroes: [/despesa/i] },
   {
     chave: "rreo",
@@ -16,6 +18,15 @@ export const CATEGORIAS_PAGINA_CHAVE = [
   { chave: "ouvidoria", padroes: [/ouvidoria/i] },
   { chave: "lgpd", padroes: [/\blgpd\b/i, /encarregado/i, /\bdpo\b/i] },
 ] as const;
+
+/** Padrões que tiram um link da categoria mesmo quando ele bate em `padroes`. */
+function excluidoDaCategoria(
+  categoria: (typeof CATEGORIAS_PAGINA_CHAVE)[number],
+  link: LinkEncontrado,
+): boolean {
+  const excluir: readonly RegExp[] = "excluir" in categoria ? categoria.excluir : [];
+  return excluir.some((padrao) => padrao.test(link.texto) || padrao.test(link.href));
+}
 
 export type ChavePaginaChave = (typeof CATEGORIAS_PAGINA_CHAVE)[number]["chave"];
 
@@ -64,6 +75,7 @@ export function classificarPaginasChave(
     }
 
     for (const categoria of CATEGORIAS_PAGINA_CHAVE) {
+      if (excluidoDaCategoria(categoria, link)) continue;
       const bateuNoTexto = categoria.padroes.some((padrao) => padrao.test(link.texto));
       const bateuNoHref =
         !bateuNoTexto && categoria.padroes.some((padrao) => padrao.test(link.href));

@@ -37,8 +37,7 @@ Boninal: índice 80,12% (Elevado).
 
 ## Itens não verificados automaticamente
 
-- **pagina:ouvidoria**: falha de coleta em https://www.soutosoares.ba.gov.br/: sem resposta na coleta — evidência: http://www.sgouve.com.br/, coletado em 2026-11-29T20:00:07.165Z.
-- **pagina:ouvidoria**: Nenhum dos 1 candidato(s) pôde ser confirmado. — evidência: https://www.soutosoares.ba.gov.br/, coletado em 2026-11-29T19:58:54.480Z.
+- **pagina:ouvidoria**: falha de coleta em https://www.soutosoares.ba.gov.br/: sem resposta na coleta — evidência: http://www.sgouve.com.br/, coletado em 2026-11-29T20:00:07.165Z; Nenhum dos 1 candidato(s) pôde ser confirmado. — evidência: https://www.soutosoares.ba.gov.br/, coletado em 2026-11-29T19:58:54.480Z.
 - **pagina:lgpd**: Nenhum link foi encontrado para esta categoria na página inicial. — evidência: https://www.soutosoares.ba.gov.br/, coletado em 2026-11-29T19:58:54.480Z.
 - **ldo:exercicio_vigente**: A listagem de LDO não terminou de carregar a tempo. Tente novamente. — evidência: https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ldo, coletado em 2026-11-29T20:00:13.679Z.
 - **loa:exercicio_vigente**: A listagem de LOA não terminou de carregar a tempo. Tente novamente. — evidência: https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=loa, coletado em 2026-11-29T20:00:17.785Z.

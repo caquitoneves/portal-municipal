@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   montarAchados,
@@ -329,5 +331,92 @@ describe("montarAvisoColeta", () => {
 
   it("inclui o motivo da falha quando a coleta nao foi concluida", () => {
     expect(montarAvisoColeta("timeout ao navegar")).toContain("timeout ao navegar");
+  });
+});
+
+describe("cada item em uma única seção e uma única linha (evidências reais de Souto Soares)", () => {
+  const evidencias = JSON.parse(
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "../../test/fixtures/pilotos/relatorios/souto-soares/evidencias-coleta-2026-11-29.json",
+      ),
+      "utf8",
+    ),
+  ) as Evidencia[];
+
+  function linhasPorItem(relatorio: string): Map<string, string[]> {
+    const porItem = new Map<string, string[]>();
+    let secao = "";
+    for (const linha of relatorio.split("\n")) {
+      if (linha.startsWith("## ")) secao = linha.slice(3);
+      const m = /^- \*\*([^*]+)\*\*/.exec(linha);
+      if (!m) continue;
+      for (const item of m[1]!.split(", ")) {
+        porItem.set(item, [...(porItem.get(item) ?? []), secao]);
+      }
+    }
+    return porItem;
+  }
+
+  it("pagina:ouvidoria (duas evidências não verificadas) sai numa linha só", () => {
+    const relatorio = montarRelatorio(
+      resultadoBase(),
+      { disponivel: false },
+      "2026-11-29",
+      evidencias,
+    );
+
+    for (const [item, secoes] of linhasPorItem(relatorio)) {
+      expect({ item, secoes }).toEqual({ item, secoes: [secoes[0]] });
+    }
+    expect(linhasPorItem(relatorio).get("pagina:ouvidoria")).toEqual([
+      "Itens não verificados automaticamente",
+    ]);
+  });
+
+  // Caso real (Ibitiara): página do e-SIC confirmada e, além dela, outro link
+  // da mesma categoria que não respondeu na coleta. Uma incerteza não desfaz
+  // uma prova: o item fica em "ok".
+  it("um item com um ok e uma falha de coleta fica em ok", () => {
+    const relatorio = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
+      {
+        item: "pagina:e_sic",
+        resultado: "atende",
+        url: "https://www.ibitiara.ba.gov.br/portal-da-transparencia/e-sic",
+        coletadoEm: "2026-11-29T20:01:50.821Z",
+        trecho: "link encontrado e confirmado (HTTP 200)",
+      },
+      {
+        item: "pagina:e_sic",
+        resultado: "nao_verificado",
+        url: "https://www.ibitiara.ba.gov.br/portal-da-transparencia/conheca-a-lei",
+        coletadoEm: "2026-11-29T20:58:40.856Z",
+        trecho: "falha de coleta: sem resposta na coleta",
+      },
+    ]);
+
+    expect(linhasPorItem(relatorio).get("pagina:e_sic")).toEqual(["O que foi conferido e está ok"]);
+  });
+
+  it("um item com um problema confirmado e um ok fica só na seção do problema", () => {
+    const relatorio = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
+      {
+        item: "rreo:anexos",
+        resultado: "atende",
+        url: "https://x/a.pdf",
+        coletadoEm: "2026-11-29T10:00:00Z",
+        trecho: "6º bimestre de 2025 completo",
+      },
+      {
+        item: "rreo:anexos",
+        resultado: "parcial",
+        url: "https://x/b.pdf",
+        coletadoEm: "2026-11-29T10:00:00Z",
+        trecho: "3º bimestre de 2026 sem o anexo 3",
+      },
+    ]);
+
+    expect(linhasPorItem(relatorio).get("rreo:anexos")).toEqual(["Até 3 achados principais"]);
   });
 });

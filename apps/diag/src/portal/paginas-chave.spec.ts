@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { extrairLinks } from "./html.ts";
 import { classificarPaginasChave, resolverPaginasChave } from "./paginas-chave.ts";
 
 const ORIGEM = "https://www.piata.ba.gov.br/";
@@ -132,5 +135,23 @@ describe("resolverPaginasChave", () => {
       "https://transparencia.piata.ba.gov.br/ldo-portal",
       "https://www.piata.ba.gov.br/ldo-home",
     ]);
+  });
+});
+
+describe("categoria certa (fixture real de Ibitiara)", () => {
+  // Erro real (29/11/2026): "Renúncia de Receitas" foi aceita como a página
+  // de receitas do município. Renúncia é o critério 16 da Cartilha PNTP
+  // 2026 (p. 196); receitas com previsão e realização é o 3.1 (p. 65-66).
+  it("renúncia de receita não é candidata a receitas", () => {
+    const html = readFileSync(
+      join(import.meta.dirname, "../../test/fixtures/pilotos/ibitiara/mapa-do-site.html"),
+      "utf8",
+    );
+    const candidatos = resolverPaginasChave(
+      classificarPaginasChave(extrairLinks(html), "https://www.ibitiara.ba.gov.br/"),
+    );
+
+    const receitas = candidatos.get("receitas") ?? [];
+    expect(receitas.some((c) => /ren[uú]ncia/i.test(`${c.texto} ${c.url}`))).toBe(false);
   });
 });

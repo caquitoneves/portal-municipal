@@ -71,3 +71,18 @@ export function identificarSinaisPlataforma(
 
   return encontrados;
 }
+
+/**
+ * Domínios dos fornecedores de `rules/plataformas.yaml` (só os sinais que
+ * são nomes de domínio, não trechos de HTML como "<title>SAI -"). Uma página
+ * nesses domínios pode ser a fonte de uma informação do município (Cartilha
+ * PNTP 2026, p. 50, item g: a informação pode estar em outro site, desde que
+ * o link leve direto às informações do órgão).
+ */
+export function dominiosFornecedores(regras: RegraPlataforma[]): string[] {
+  return regras.flatMap((regra) =>
+    regra.sinais
+      .map((sinal) => sinal.trim().toLowerCase())
+      .filter((sinal) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(sinal)),
+  );
+}

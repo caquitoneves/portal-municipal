@@ -7,7 +7,7 @@
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
 - **Passo atual:** correções do passo 5, na ordem aprovada 5.8 → 5.10 → 5.9 → 5.7 → 5.6 → 5.5 → fechamento.
-- **Concluídos:** 5.8, 5.10.
+- **Concluídos:** 5.8, 5.10, 5.9 (código). Falta regerar os 5 relatórios dos pilotos e mostrar ao fundador.
 - **Próximo:** 5.9 ("atende" só com fonte válida e da categoria certa). Ao fim dele, parar e mostrar os 5 relatórios regerados ao fundador.
 
 ## Prazo
@@ -35,7 +35,7 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 
 1. ~~**5.8** "N itens de verificação essenciais pendentes (de 38)" no relatório, na spec e no ARCHITECTURE.md.~~ Feito.
 2. ~~**5.10** Anexo do RREO pelo título do demonstrativo.~~ Feito. O erro real estava em **Jitaúna** (não em Piatã, que já reconhecia todos os anexos pelo OCR): o Contabilis escreve "Anexo I", "Anexo VI", "ANEXO VIII" em romanos, e só os anexos 4 e 14 eram achados. Agora: romanos no cabeçalho e, como reserva, o título do demonstrativo no topo da página (caso real: OCR leu "Anexo III" como "Anexo Il!").
-3. **5.9** "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
+3. ~~**5.9**~~ Feito no código ("atende" só com fonte no domínio do município ou de fornecedor; renúncia não conta como receitas; uma evidência por categoria e item numa só seção, com prioridade problema > prova > incerteza; atalho quebrado com página válida vira item `atalho:`). Pendente: regerar os 5 relatórios. Texto original: "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
 4. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
 5. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
 6. **5.5** Limite de 10 min por cidade (estourou → "não verificado"); depois listagem em cartões (Ibitiara), período por extenso ("SEGUNDO QUADRIMESTRE") e erro de digitação ("QUADIMESTRE"), rótulo trocado ("RREO - 4º QUADRIMESTRE") como "não verificado" em vez de ausência. Piatã não travou: a coleta terminou, mas demorou muito mais que os ~2 min medidos antes; medir onde vai o tempo.

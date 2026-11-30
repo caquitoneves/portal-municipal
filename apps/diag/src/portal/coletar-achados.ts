@@ -24,7 +24,11 @@ import {
 } from "./paginas-chave.ts";
 import { carregarRegrasAnexosRreo } from "./anexos-rreo.ts";
 import { criarLeitorOcr, type LeitorOcr } from "./ocr-pdf.ts";
-import { carregarPlataformas, identificarSinaisPlataforma } from "./plataformas.ts";
+import {
+  carregarPlataformas,
+  dominiosFornecedores,
+  identificarSinaisPlataforma,
+} from "./plataformas.ts";
 import {
   escolherPeriodosParaAnexos,
   extrairDocumentosPorPeriodo,
@@ -462,6 +466,7 @@ export async function coletarAchados(
       resultadosPorCategoria,
       pagina.url,
       pagina.coletadoEm,
+      dominiosFornecedores(regrasPlataforma),
     ).filter(
       (evidencia) =>
         !INSTRUMENTOS_COM_EXERCICIO.some(

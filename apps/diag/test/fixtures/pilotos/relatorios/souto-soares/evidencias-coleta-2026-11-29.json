@@ -1,0 +1,159 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:03:18.818Z",
+    "trecho": "HTTPS, HTTP 200 em 4402ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:03:18.818Z",
+    "trecho": "Mais de um fornecedor observado: Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/); SGOuve (ouvidoria) (sinal \"sgouve.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php)"
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "parcial",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:03:48.548Z",
+    "trecho": "1 destino(s) com atalho(s) quebrado(s) (HTTP 404): \"Patrimônio Municipal\" (origem https://www.soutosoares.ba.gov.br/, destino http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Patrimônio Municipal",
+        "origem": "https://www.soutosoares.ba.gov.br/",
+        "destino": "http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/",
+        "destinoFinal": "https://transparencia.sudoesteinformatica.com.br/webrun5/portalPmSoutoSoares/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares",
+    "coletadoEm": "2026-11-30T01:04:14.220Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares",
+    "coletadoEm": "2026-11-30T01:04:14.220Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo",
+    "coletadoEm": "2026-11-30T01:04:03.626Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf",
+    "coletadoEm": "2026-11-30T01:04:00.744Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "atende",
+    "url": "https://www.gov.br/acessoainformacao/pt-br",
+    "coletadoEm": "2026-11-30T01:04:21.153Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "http://www.sgouve.com.br/",
+    "coletadoEm": "2026-11-30T01:04:21.160Z",
+    "trecho": "falha de coleta em https://www.soutosoares.ba.gov.br/: sem resposta na coleta",
+    "atalhos": [
+      {
+        "categoria": "ouvidoria",
+        "rotulo": "Acessar a Ouvidoria",
+        "origem": "https://www.soutosoares.ba.gov.br/",
+        "destino": "http://www.sgouve.com.br/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:03:18.818Z",
+    "trecho": "Nenhum dos 1 candidato(s) pôde ser confirmado."
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "nao_verificado",
+    "url": "https://www.soutosoares.ba.gov.br/",
+    "coletadoEm": "2026-11-30T01:03:18.818Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ldo",
+    "coletadoEm": "2026-11-30T01:03:51.357Z",
+    "trecho": "exercício 2026 não localizado na listagem consultada; exercícios encontrados: https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ldo (2022, 2023, 2024, 2027). Outros canais, como edições do Diário Oficial, não foram verificados."
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=loa",
+    "coletadoEm": "2026-11-30T01:03:54.398Z",
+    "trecho": "exercício 2026 encontrado na listagem"
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "atende",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=ppa",
+    "coletadoEm": "2026-11-30T01:03:57.500Z",
+    "trecho": "exercício 2026 encontrado na listagem"
+  },
+  {
+    "item": "rreo:atualidade",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo",
+    "coletadoEm": "2026-11-30T01:04:03.626Z",
+    "resultado": "nao_atende",
+    "trecho": "O 4º bimestre de 2026, exigível desde 30/09/2026, não está na listagem consultada."
+  },
+  {
+    "item": "rreo:serie_historica",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rreo",
+    "coletadoEm": "2026-11-30T01:04:03.626Z",
+    "resultado": "parcial",
+    "trecho": "Série histórica incompleta na listagem consultada (2023: 2/6, 2024: 6/6, 2025: 6/6)."
+  },
+  {
+    "item": "rreo:anexos",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/upload/f5914d9366efaf2a51b85fa6d673492b.pdf",
+    "coletadoEm": "2026-11-30T01:04:24.743Z",
+    "resultado": "nao_verificado",
+    "trecho": "RREO do 3º bimestre de 2026: os anexos 3 não foram reconhecidos, mas parte do texto veio do OCR, que pode errar o cabeçalho; a ausência não foi confirmada; anexos encontrados no PDF: 1 (p. 1), 2 (p. 4), 4 (p. 9), 6 (p. 13), 7 (p. 16), 8 (p. 17), 9 (p. 20), 10 (p. 21), 11 (p. 23), 12 (p. 24), 13 (p. 27), 14 (p. 29). Texto de 2 de 30 páginas (p. 5, 7) obtido por OCR, porque o PDF não tem texto legível nelas."
+  },
+  {
+    "item": "rreo:anexos",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/upload/e613d29648d4d98bb26b8b26a119105d.pdf",
+    "coletadoEm": "2026-11-30T01:05:24.099Z",
+    "resultado": "nao_verificado",
+    "trecho": "RREO do 6º bimestre de 2025: os anexos 3 não foram reconhecidos, mas parte do texto veio do OCR, que pode errar o cabeçalho; a ausência não foi confirmada; anexos encontrados no PDF: 1 (p. 1), 2 (p. 4), 4 (p. 9), 6 (p. 14), 7 (p. 17), 8 (p. 18), 9 (p. 21), 10 (p. 22), 11 (p. 23), 12 (p. 24), 13 (p. 27), 14 (p. 28). Texto de 2 de 29 páginas (p. 5, 7) obtido por OCR, porque o PDF não tem texto legível nelas."
+  },
+  {
+    "item": "rgf:atualidade",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf",
+    "coletadoEm": "2026-11-30T01:04:00.744Z",
+    "resultado": "nao_atende",
+    "trecho": "O 2º quadrimestre de 2026, exigível desde 30/09/2026, não está na listagem consultada."
+  },
+  {
+    "item": "rgf:serie_historica",
+    "url": "https://www.soutosoares.ba.gov.br/transparencia/gestaofiscal.php?id=rgf",
+    "coletadoEm": "2026-11-30T01:04:00.744Z",
+    "resultado": "parcial",
+    "trecho": "Série histórica incompleta na listagem consultada (2023: 2/3, 2024: 3/3, 2025: 1/3)."
+  }
+]
