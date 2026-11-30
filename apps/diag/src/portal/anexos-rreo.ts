@@ -39,13 +39,75 @@ export function carregarRegrasAnexosRreo(textoYaml: string): RegrasAnexosRreo {
  * (achado real: "Meta fixada no Anexo de Metas Fiscais da LDO" aparece
  * dentro do Anexo 6 e do Anexo 14).
  */
-const REGEX_CABECALHO_ANEXO = /RREO\s*[-–—]\s*ANEXO\s*(?:N[º°o.]?\s*)?(\d{1,2})\b/gi;
+const REGEX_CABECALHO_ANEXO = /RREO\s*[-–—]\s*ANEXO\s*(?:N[º°o.]?\s*)?(\d{1,2}|[IVX]{1,5})\b/gi;
 /**
  * Nas páginas lidas por OCR, a palavra "Anexo" pode sair truncada ou
  * trocada (achado real: "RREO - Anes 7 (LRF, ..." na p. 15 do RREO de
  * Piatã, 6º bim. 2025). O prefixo "RREO -" e o número continuam exigidos.
  */
-const REGEX_CABECALHO_ANEXO_OCR = /RREO\s*[-–—]\s*AN\p{L}{1,4}\.?\s*(?:N[º°o.]?\s*)?(\d{1,2})\b/giu;
+const REGEX_CABECALHO_ANEXO_OCR =
+  /RREO\s*[-–—]\s*AN\p{L}{1,4}\.?\s*(?:N[º°o.]?\s*)?(\d{1,2}|[IVX]{1,5})\b/giu;
+
+const ROMANOS: Record<string, number> = { I: 1, V: 5, X: 10 };
+
+/** "8" → 8; "VIII" → 8; "XIV" → 14. */
+function numeroDoAnexo(texto: string): number {
+  if (/^\d+$/.test(texto)) return Number(texto);
+  const letras = texto.toUpperCase().split("");
+  return letras.reduce((total, letra, i) => {
+    const valor = ROMANOS[letra]!;
+    const proximo = ROMANOS[letras[i + 1] ?? ""] ?? 0;
+    return total + (valor < proximo ? -valor : valor);
+  }, 0);
+}
+
+/**
+ * Título de cada demonstrativo do RREO de municípios (Manual de
+ * Demonstrativos Fiscais da STN). Achado real (Jitaúna, 4º bim. 2026,
+ * sistema Contabilis): várias páginas trazem só o título, sem
+ * "RREO - Anexo N". O título só vale no topo da página
+ * (`ZONA_CABECALHO`), para não confundir com citações no corpo, como as
+ * linhas do Demonstrativo Simplificado (Anexo 14).
+ */
+const TITULOS_DEMONSTRATIVOS: Array<{ numero: number; titulo: RegExp }> = [
+  { numero: 1, titulo: /balan[çc]o\s+or[çc]ament[áa]rio/i },
+  {
+    numero: 2,
+    titulo: /demonstrativo\s+da\s+execu[çc][ãa]o\s+das\s+despesas\s+por\s+fun[çc][ãa]o/i,
+  },
+  { numero: 3, titulo: /demonstrativo\s+da\s+receita\s+corrente\s+l[íi]quida/i },
+  {
+    numero: 4,
+    titulo: /demonstrativo\s+das\s+receitas\s+e\s+despesas\s+previdenci[áa]rias/i,
+  },
+  { numero: 6, titulo: /demonstrativo\s+dos?\s+resultados?\s+prim[áa]rio\s+e\s+nominal/i },
+  { numero: 7, titulo: /demonstrativo\s+dos\s+restos\s+a\s+pagar/i },
+  {
+    numero: 8,
+    titulo:
+      /demonstrativo\s+das\s+receitas\s+e\s+despesas\s+com\s+manuten[çc][ãa]o\s+e\s+desenvolvimento\s+do\s+ensino/i,
+  },
+  {
+    numero: 9,
+    titulo: /demonstrativo\s+das\s+receitas\s+de\s+opera[çc][õo]es\s+de\s+cr[ée]dito/i,
+  },
+  { numero: 10, titulo: /demonstrativo\s+da\s+proje[çc][ãa]o\s+atuarial/i },
+  { numero: 11, titulo: /demonstrativo\s+da\s+receita\s+de\s+aliena[çc][ãa]o\s+de\s+ativos/i },
+  {
+    numero: 12,
+    titulo:
+      /demonstrativo\s+das\s+receitas\s+e\s+despesas\s+com\s+a[çc][õo]es\s+e\s+servi[çc]os\s+p[úu]blicos\s+de\s+sa[úu]de/i,
+  },
+  { numero: 13, titulo: /demonstrativo\s+das\s+parcerias\s+p[úu]blico[\s-]*privadas/i },
+  { numero: 14, titulo: /demonstrativo\s+simplificado\s+do\s+relat[óo]rio\s+resumido/i },
+];
+
+/**
+ * Caracteres do início da página em que um título conta como cabeçalho. Nas
+ * edições do Diário, o carimbo ("Sexta-feira 25 de Setembro de 2026 ...
+ * CERTIFICAÇÃO DIGITAL: ...") ocupa os primeiros ~230 caracteres.
+ */
+const ZONA_CABECALHO = 600;
 
 /** "1º Bimestre de 2026", "(Janeiro a Fevereiro) - 1º Bimestre de 2026". */
 const REGEX_PERIODO_NO_PDF = /(\d)\s*º?\s*bimestre\s+de\s+(20\d{2})/gi;
@@ -57,6 +119,8 @@ export interface AnexoEncontrado {
   trecho: string;
   /** O cabeçalho foi lido por OCR nessa página. */
   porOcr: boolean;
+  /** Reconhecido só pelo título do demonstrativo, sem "RREO - Anexo N". */
+  porTitulo: boolean;
 }
 
 export function detectarAnexosRreo(texto: TextoPdf): AnexoEncontrado[] {
@@ -67,13 +131,32 @@ export function detectarAnexosRreo(texto: TextoPdf): AnexoEncontrado[] {
     const porOcr = paginasOcr.has(indice + 1);
     const regex = porOcr ? REGEX_CABECALHO_ANEXO_OCR : REGEX_CABECALHO_ANEXO;
     for (const m of conteudo.matchAll(regex)) {
-      const numero = Number(m[1]);
+      const numero = numeroDoAnexo(m[1]!);
       if (numero < 1 || numero > 20 || porNumero.has(numero)) continue;
       porNumero.set(numero, {
         numero,
         pagina: indice + 1,
         trecho: m[0].replace(/\s+/g, " "),
         porOcr,
+        porTitulo: false,
+      });
+    }
+  });
+
+  // Segunda passada, só para os anexos sem cabeçalho "RREO - Anexo N":
+  // o título do demonstrativo no topo da página.
+  texto.paginas.forEach((conteudo, indice) => {
+    const topo = conteudo.slice(0, ZONA_CABECALHO);
+    for (const { numero, titulo } of TITULOS_DEMONSTRATIVOS) {
+      if (porNumero.has(numero)) continue;
+      const m = titulo.exec(topo);
+      if (!m) continue;
+      porNumero.set(numero, {
+        numero,
+        pagina: indice + 1,
+        trecho: m[0].replace(/\s+/g, " "),
+        porOcr: paginasOcr.has(indice + 1),
+        porTitulo: true,
       });
     }
   });
@@ -191,8 +274,8 @@ export function verificarAnexosRreo(
   const faltantes = exigidos.filter((n) => !numerosEncontrados.has(n));
   const achadosTexto =
     encontrados.length > 0
-      ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina}${a.porOcr ? ", OCR" : ""})`).join(", ")}`
-      : 'nenhum cabeçalho "RREO - Anexo N" encontrado no PDF';
+      ? `anexos encontrados no PDF: ${encontrados.map((a) => `${a.numero} (p. ${a.pagina}${a.porOcr ? ", OCR" : ""}${a.porTitulo ? ", pelo título" : ""})`).join(", ")}`
+      : "nenhum anexo reconhecido no PDF";
   const ilegiveis = paginasIlegiveis(texto);
   const ressalva = regras.rascunho
     ? ` Lista de referência ainda em rascunho (rules/lrf/rreo-anexos.yaml, versão ${regras.versao}), a validar contra o Manual de Demonstrativos Fiscais da STN.`
@@ -202,7 +285,7 @@ export function verificarAnexosRreo(
     return {
       ...base,
       resultado: "nao_verificado",
-      trecho: `RREO do ${rotulo}: nenhum cabeçalho "RREO - Anexo N" foi reconhecido no texto do PDF (${texto.paginas.length} páginas); os anexos não foram conferidos.${ocr}`,
+      trecho: `RREO do ${rotulo}: nenhum anexo (cabeçalho "RREO - Anexo N" ou título do demonstrativo) foi reconhecido no texto do PDF (${texto.paginas.length} páginas); os anexos não foram conferidos.${ocr}`,
     };
   }
 

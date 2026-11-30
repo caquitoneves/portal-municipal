@@ -147,7 +147,7 @@ describe("verificarAnexosRreo com texto sintético", () => {
     const texto = { paginas: [paginaLonga("Demonstrativo da receita")] };
     const evidencia = verificarAnexosRreo(texto, pdf, regrasValidadas);
     expect(evidencia.resultado).toBe("nao_verificado");
-    expect(evidencia.trecho).toContain("nenhum cabeçalho");
+    expect(evidencia.trecho).toContain("nenhum anexo");
   });
 
   it("PDF que declara outro bimestre fica não verificado", () => {
@@ -155,6 +155,49 @@ describe("verificarAnexosRreo com texto sintético", () => {
     const evidencia = verificarAnexosRreo(texto, pdf, regrasRascunho);
     expect(evidencia.resultado).toBe("nao_verificado");
     expect(evidencia.trecho).toContain("3º bimestre de 2025");
+  });
+});
+
+describe("Jitaúna, RREO do 4º bim. 2026 (texto real do PDF da SAI, sem rede)", () => {
+  const jitauna = JSON.parse(
+    readFileSync(join(PILOTOS, "jitauna", "rreo-4bim-2026.texto.json"), "utf8"),
+  ) as TextoPdf;
+
+  // Erro real (29/11/2026): só os anexos 4 e 14 eram reconhecidos. O
+  // sistema contábil (Contabilis) escreve "RREO – Anexo I", "Anexo VI",
+  // "ANEXO VIII" em algarismos romanos (Cartilha PNTP 2026, p. 148: RREO
+  // "com todos os anexos obrigatórios").
+  it("reconhece anexos em algarismos romanos", () => {
+    expect(detectarAnexosRreo(jitauna).map((a) => a.numero)).toEqual([
+      1, 2, 3, 4, 6, 7, 8, 12, 13, 14,
+    ]);
+  });
+
+  it("o anexo 3 sai do cabeçalho em romanos, não do título", () => {
+    const anexo3 = detectarAnexosRreo(jitauna).find((a) => a.numero === 3);
+    expect(anexo3).toMatchObject({ pagina: 7, porTitulo: false, trecho: "RREO – Anexo III" });
+  });
+
+  // OCR real da mesma p. 7: "Anexo III" saiu como "Anexo Il!". Sem o
+  // título do demonstrativo no topo da página, o anexo 3 se perderia.
+  it("no OCR que estraga o número romano, reconhece o anexo pelo título", () => {
+    const ocr = JSON.parse(
+      readFileSync(join(PILOTOS, "jitauna", "rreo-4bim-2026.ocr-p7.json"), "utf8"),
+    ) as { paginas: PaginaOcr[] };
+    const anexos = detectarAnexosRreo({ paginas: [ocr.paginas[0]!.texto], paginasOcr: [1] });
+    expect(anexos).toEqual([expect.objectContaining({ numero: 3, porOcr: true, porTitulo: true })]);
+    expect(anexos[0]!.trecho).toMatch(/Demonstrativo da Receita Corrente Líquida/);
+  });
+
+  it("um título citado no meio da página não conta como anexo", () => {
+    const texto: TextoPdf = {
+      paginas: [
+        "RREO - Anexo 14 (LRF, Art. 48) Demonstrativo Simplificado " +
+          "x".repeat(800) +
+          " Demonstrativo da Receita Corrente Líquida",
+      ],
+    };
+    expect(detectarAnexosRreo(texto).map((a) => a.numero)).toEqual([14]);
   });
 });
 
@@ -235,12 +278,12 @@ describe("Piatã, RREO do 6º bim. 2025 (SAI, fonte sem mapeamento Unicode)", ()
       regrasValidadas,
     );
     expect(evidencia).toMatchObject({ resultado: "nao_verificado", url: fixture.url });
-    expect(evidencia.trecho).toContain("nenhum cabeçalho");
+    expect(evidencia.trecho).toContain("nenhum anexo");
   });
 });
 
 describe("cabeçalho tolerante só nas páginas lidas por OCR", () => {
-  const pagina = `RREO - Anes 7 (LRF, art. 53) Demonstrativo dos restos a pagar ${"x".repeat(300)}`;
+  const pagina = `RREO - Anes 7 (LRF, art. 53) Restos a pagar por poder e órgão ${"x".repeat(300)}`;
 
   it("no texto do próprio PDF, 'Anes 7' não conta", () => {
     expect(detectarAnexosRreo({ paginas: [pagina] })).toEqual([]);
@@ -248,7 +291,7 @@ describe("cabeçalho tolerante só nas páginas lidas por OCR", () => {
 
   it("na página do OCR, conta, e o achado fica marcado como OCR", () => {
     expect(detectarAnexosRreo({ paginas: [pagina], paginasOcr: [1] })).toEqual([
-      { numero: 7, pagina: 1, trecho: "RREO - Anes 7", porOcr: true },
+      { numero: 7, pagina: 1, trecho: "RREO - Anes 7", porOcr: true, porTitulo: false },
     ]);
   });
 

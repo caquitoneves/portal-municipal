@@ -7,8 +7,8 @@
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
 - **Passo atual:** correções do passo 5, na ordem aprovada 5.8 → 5.10 → 5.9 → 5.7 → 5.6 → 5.5 → fechamento.
-- **Concluídos:** 5.8.
-- **Próximo:** 5.10 (anexo do RREO pelo título do demonstrativo). Depois do 5.9, parar e mostrar os 5 relatórios regerados ao fundador.
+- **Concluídos:** 5.8, 5.10.
+- **Próximo:** 5.9 ("atende" só com fonte válida e da categoria certa). Ao fim dele, parar e mostrar os 5 relatórios regerados ao fundador.
 
 ## Prazo
 
@@ -34,7 +34,7 @@ Até 30/04/2027: 60 diagnósticos enviados, pelo menos 5 respostas de controlado
 Primeiro os erros que já apareceram em relatórios reais, depois os possíveis. Cada subpasso: teste com fixture real que falha antes e passa depois; commit e push com este arquivo atualizado.
 
 1. ~~**5.8** "N itens de verificação essenciais pendentes (de 38)" no relatório, na spec e no ARCHITECTURE.md.~~ Feito.
-2. **5.10** Anexo do RREO também pelo título do demonstrativo (ex.: "Demonstrativo da Receita Corrente Líquida" = Anexo 3). Hoje só se reconhece o cabeçalho "RREO - Anexo N". Erro real: Piatã, cidade que vai receber e-mail.
+2. ~~**5.10** Anexo do RREO pelo título do demonstrativo.~~ Feito. O erro real estava em **Jitaúna** (não em Piatã, que já reconhecia todos os anexos pelo OCR): o Contabilis escreve "Anexo I", "Anexo VI", "ANEXO VIII" em romanos, e só os anexos 4 e 14 eram achados. Agora: romanos no cabeçalho e, como reserva, o título do demonstrativo no topo da página (caso real: OCR leu "Anexo III" como "Anexo Il!").
 3. **5.9** "Atende" só com página do município ou de fornecedor reconhecido, e só da categoria certa; cada item uma única vez no relatório. Erros reais: e-SIC de Souto Soares aceito com a página genérica do gov.br; "receitas" de Ibitiara aceito com a página de renúncia de receita. **Ao fim: parar e mostrar os 5 relatórios regerados.**
 4. **5.7** RGF semestral (municípios até 50 mil habitantes podem publicar por semestre; Cartilha p. 147).
 5. **5.6** Paginação por link comum (IPM `?inicio=&final=`, `/rreop/2`): evita "parcial" falso na série histórica.
@@ -48,6 +48,10 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 | Anexo do RREO pelo título do demonstrativo | **Não feita**: só o cabeçalho "RREO - Anexo N" (`anexos-rreo.ts`). Vai para o 5.10. |
 | "Ok" só com página do município ou de fornecedor reconhecido | **Não feita**: dois "atende" errados nos relatórios reais. Vai para o 5.9. |
 | Cada item em uma única seção do relatório | **Feita** entre seções; dentro de "não verificados" o mesmo item ainda pode aparecer duas vezes (`pagina:ouvidoria` em Souto Soares). Entra no 5.9. |
+
+## Para conferir na parada do 5.9
+
+- **Aiquara, RREO:** o relatório real diz "4º bimestre de 2026 não está na listagem" (não atende) e série histórica 2023: 0/6, 2024: 0/6 (parcial). Pode ser filtro por ano ou paginação da listagem SAI. É acusação em cidade que vai receber e-mail: conferir antes de enviar.
 
 ## Pendências conhecidas (fora da ordem acima)
 
