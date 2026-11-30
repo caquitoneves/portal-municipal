@@ -44,7 +44,7 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 - Turborepo entra agora (decisão já registrada: "entra com o segundo pacote").
 - `apps/api` (NestJS + Fastify), `apps/site` (Next.js 16 estável, com App Router), `apps/admin` (React + Vite + TanStack Router e Query), `packages/contracts` (Zod), `packages/ui` (shadcn/ui sobre Radix + preset Tailwind).
 - `apps/diag` continua como está, sem depender dos pacotes novos.
-- `infra/docker-compose.yml` com PostgreSQL 16, MinIO e Mailpit. `pnpm dev` sobe os apps; o banco sobe pelo Compose.
+- `infra/docker-compose.yml` com PostgreSQL 16, MinIO e Mailpit. O armazenamento de arquivos fica por trás de `platform/storage`; no desenvolvimento, o adaptador grava em pasta local (o serviço S3 local é decisão em aberto, ARCHITECTURE §14). `pnpm dev` sobe os apps; o banco sobe pelo Compose.
 - CI local por script: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 - **Origens locais:** site em `demo.localhost:3000`; painel no Vite, que encaminha `/api` para a API pelo proxy do próprio Vite. O painel e a API ficam na mesma origem, e o cookie de sessão pode ser `SameSite=Strict`.
 - **Segurança da sessão (ARCHITECTURE §6.1):** cookie `HttpOnly`, `Secure` (exceto em `localhost`), `SameSite=Strict`, guardado no banco; rotas que alteram dados conferem o cabeçalho `Origin` (CSRF). Senhas com Argon2id pelo `@node-rs/argon2` (binário pronto, sem compilação no Windows).

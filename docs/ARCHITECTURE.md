@@ -53,7 +53,9 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 | Observabilidade | pino (logs JSON), OpenTelemetry, Sentry, página pública de status | |
 | Testes | Vitest, Testcontainers (Postgres real), Playwright, axe-core, Lighthouse CI, JUnit 5 | |
 
-**Turborepo adiado:** entra junto com o segundo pacote do monorepo (no M2a, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
+**Turborepo:** entrou no passo 2.1 do M2a (30/11/2026), com o segundo pacote do monorepo, como previsto. `pnpm test`, `pnpm lint` e `pnpm typecheck` rodam pelo Turborepo em todos os pacotes; `apps/diag` e `apps/pncp` seguem sem depender dos pacotes novos.
+
+**Pacotes auxiliares da stack (aprovados pelo fundador em 30/11/2026, passo 2.1):** `@nestjs/platform-fastify`, `reflect-metadata` e `rxjs` (exigidos pelo NestJS com Fastify); `@vitejs/plugin-react`, `@tailwindcss/vite` e `@tailwindcss/postcss` (React e Tailwind no Vite e no Next); `clsx`, `tailwind-merge`, `class-variance-authority` e `@radix-ui/react-slot` (base dos componentes shadcn/ui); `eslint-plugin-react-hooks` (lint do React). Os componentes React são testados com `react-dom/server`, sem testing-library nem jsdom. A API compila com `tsc` (decorators do NestJS), sem SWC. Versões fixas no `package.json`, escolhidas com pelo menos duas semanas de publicadas.
 
 **Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
 
@@ -470,3 +472,4 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 - **Primeiro fornecedor de Siafic** com adaptador: depende do primeiro cliente.
 - **Nuvem:** AWS ou Magalu Cloud, se algum edital exigir nuvem nacional.
 - **Nome definitivo** do produto e domínio.
+- **Serviço S3 de desenvolvimento** (registrado em 30/11/2026): o MinIO deixou de publicar imagens no Docker Hub, e a tag do Quay não foi confirmada. Isso não trava o 2.2. No 2.4, o armazenamento entra por trás da interface `platform/storage`, com um adaptador em pasta local no desenvolvimento; o adaptador S3 de produção (M2b) usa a mesma interface. O serviço S3 local (MinIO com tag confirmada ou outro) fica para decidir depois.

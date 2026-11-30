@@ -67,9 +67,23 @@ pnpm install
 pnpm --filter diag dev -- <url-do-portal> --ibge <codigo>
 pnpm --filter diag dev -- --lote alvos.csv   # várias prefeituras (formato na spec do M1, seção 2)
 pnpm diag:ver                                # abre out/ em http://127.0.0.1:4173/, só leitura
-pnpm test
+pnpm dev                                     # api (127.0.0.1:3001), site (demo.localhost:3000), painel (127.0.0.1:5173)
+pnpm test                                    # Turborepo: todos os pacotes
 pnpm lint
+pnpm typecheck
+docker compose -f infra/docker-compose.yml up -d   # Postgres, MinIO, Mailpit (a partir do 2.2; exige infra/.env)
 ```
+
+**Lotes do diagnóstico em worktree separado** (depois que o repositório for para `C:/dev/portal-municipal`): os lotes rodam em `C:/dev/portal-lote`, um worktree só para eles, com `node_modules` próprio. Assim um lote longo não trava o desenvolvimento (install, testes, troca de branch) no repositório principal.
+
+```bash
+git worktree add --detach C:/dev/portal-lote main   # uma vez, a partir de C:/dev/portal-municipal
+cd C:/dev/portal-lote
+git checkout --detach main && pnpm install          # antes de cada lote: código do main atual
+pnpm --filter diag dev -- --lote alvos.csv --sem-cache
+```
+
+O worktree fica em `--detach` porque o git não deixa o `main` aberto em dois worktrees; os dois compartilham o mesmo repositório, então o `main` local já tem os commits mais recentes, sem `git pull`. Corrija sempre no repositório principal, nunca no worktree do lote. A saída do lote fica em `C:/dev/portal-lote/out/`.
 
 ## Contexto que ajuda a decidir
 

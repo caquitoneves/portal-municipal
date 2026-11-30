@@ -45,7 +45,7 @@ portal/
 │     │  │  │  ├─ schema/           Drizzle, um arquivo por módulo
 │     │  │  │  └─ migrations/       SQL versionado (tabelas, RLS, papéis, funções)
 │     │  │  ├─ queue/               pg-boss
-│     │  │  ├─ storage/             S3
+│     │  │  ├─ storage/             interface única: pasta local (dev) e S3 (produção)
 │     │  │  ├─ mail/                adaptador de e-mail
 │     │  │  ├─ documents/           cliente HTTP do services/documentos
 │     │  │  └─ auth/                sessão, MFA, guardas, contexto (usuário, órgão, papel)
