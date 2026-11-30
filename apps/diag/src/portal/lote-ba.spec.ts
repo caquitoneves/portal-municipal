@@ -1,0 +1,78 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { extrairPeriodos, verificarAtualidade } from "./rreo-rgf.ts";
+
+/**
+ * Erros reais do lote de 10 cidades da Bahia (30/11/2026), conferidos pelo
+ * fundador no portal. Fixtures: páginas renderizadas pelo coletor nesse lote.
+ */
+const LOTE = join(import.meta.dirname, "../../test/fixtures/lote-ba");
+
+function lerFixture(caminho: string): string {
+  return readFileSync(join(LOTE, caminho), "utf8");
+}
+
+function pagina(url: string) {
+  return { url, coletadoEm: "2026-11-30T03:24:13.703Z", conteudoEstavel: true };
+}
+
+// Hora local da coleta (Brasília): 30/11/2026, 00:24.
+const NO_DIA_DO_PRAZO = new Date(2026, 10, 30, 0, 24);
+const DIA_SEGUINTE = new Date(2026, 11, 1, 0, 1);
+
+describe("correção 1: o 30º dia após o fim do período ainda está no prazo (LRF; Cartilha p. 148)", () => {
+  it("Apuarema (#3): em 30/11 o 5º bimestre ainda não é exigível", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(lerFixture("apuarema/rreo.html")),
+      "bimestre",
+      "rreo",
+      pagina("https://transparencia.apuarema.ba.gov.br/rreo"),
+      NO_DIA_DO_PRAZO,
+    );
+
+    expect(evidencia.resultado).not.toBe("nao_atende");
+    expect(evidencia.trecho).toContain("4º bimestre de 2026");
+  });
+
+  it("Taperoá (#13): em 30/11 o 5º bimestre ainda não é exigível", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(lerFixture("taperoa/rreo.html")),
+      "bimestre",
+      "rreo",
+      pagina("https://transparencia.taperoa.ba.gov.br/rreo"),
+      NO_DIA_DO_PRAZO,
+    );
+
+    expect(evidencia.resultado).not.toBe("nao_atende");
+    expect(evidencia.trecho).toContain("4º bimestre de 2026");
+  });
+
+  it("Barra da Estiva (#7): continua não atende, sem citar o 5º bimestre", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(lerFixture("barra-da-estiva/rreo.html")),
+      "bimestre",
+      "rreo",
+      pagina("https://transparencia.barradaestiva.ba.gov.br/rreo"),
+      NO_DIA_DO_PRAZO,
+    );
+
+    expect(evidencia.resultado).toBe("nao_atende");
+    expect(evidencia.trecho).toContain("O 4º bimestre de 2026, exigível desde 30/09/2026");
+    expect(evidencia.trecho).toContain("Bimestres exigíveis de 2026 ausentes: 3º e 4º.");
+    expect(evidencia.trecho).not.toContain("5º");
+  });
+
+  it("no dia seguinte ao prazo, o 5º bimestre passa a ser exigível", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(lerFixture("apuarema/rreo.html")),
+      "bimestre",
+      "rreo",
+      pagina("https://transparencia.apuarema.ba.gov.br/rreo"),
+      DIA_SEGUINTE,
+    );
+
+    expect(evidencia.resultado).toBe("nao_atende");
+    expect(evidencia.trecho).toContain("O 5º bimestre de 2026, exigível desde 30/11/2026");
+  });
+});

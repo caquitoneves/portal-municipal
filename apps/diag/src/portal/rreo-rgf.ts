@@ -53,10 +53,14 @@ export function ultimoPeriodoExigivel(
   hoje: Date,
 ): { ano: number; periodo: number } | null {
   const total = TOTAL_PERIODOS[tipo];
+  // "Até 30 dias" inclui o 30º dia: o período só é exigível a partir do dia
+  // seguinte ao prazo (erro real do lote de 30/11/2026: Apuarema e Taperoá,
+  // 5º bimestre acusado no próprio dia 30/11).
+  const inicioDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   for (let anosAtras = 0; anosAtras <= 1; anosAtras++) {
     const ano = hoje.getFullYear() - anosAtras;
     for (let periodo = total; periodo >= 1; periodo--) {
-      if (prazoPublicacao(tipo, ano, periodo) <= hoje) {
+      if (prazoPublicacao(tipo, ano, periodo) < inicioDeHoje) {
         return { ano, periodo };
       }
     }

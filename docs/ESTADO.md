@@ -27,6 +27,10 @@ Atualize a cada nova conferência do fundador.
 | --- | --- | --- | --- | --- | --- |
 | 29/11/2026 | não atende | 6 | 4 | 2 | Jitaúna, LOA (corrigido no 5.11) e Souto Soares, RREO (corrigido no 5.12). |
 | 29/11/2026 | parcial | 3 | 3 | 0 | |
+| 30/11/2026 | não atende | 8 | 5 | 3 | Lote de 10 cidades novas da BA. Errados: Apuarema e Taperoá, RREO do 5º bimestre (dia do prazo contado como vencido); Taperoá, LDO 2026 (coluna Período ignorada). Certo com texto errado: Barra da Estiva, RREO (cita o 5º bimestre à toa). Certo com prova errada: Macajuba, PPA (evidência de outra página). |
+| 30/11/2026 | parcial | 5 | 2 | 3 | Lote de 10 cidades novas da BA. Errados: Lagoa Real, "sem HTTPS" (coleta falhou, evidência `about:blank`); Macajuba, receitas (link de convênios, 5.1); Macajuba, e-SIC (link externo). |
+
+**Lote de 30/11/2026: 13 achados, 7 certos e 6 errados.** A ferramenta ainda não está pronta para cidades novas. Correções em andamento (M1, correção de erro), cada uma com fixture real: prazo inclusivo; coluna Período/Ano; coleta que falhou não vira achado; categoria de transferências/convênios; atalho quebrado só no domínio do município ou de fornecedor; evidência é a listagem examinada. Depois, o mesmo lote roda de novo; o monitor do PNCP só começa quando o lote corrigido passar sem erro, e depois vem um segundo lote com outras 10 cidades.
 
 ## Decisões recentes
 
