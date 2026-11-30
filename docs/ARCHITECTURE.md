@@ -146,7 +146,7 @@ Cada módulo da API é uma pasta em `apps/api/src/modules/<nome>` com `index.ts`
 
 ### 6.1 `identity` e `orgs`
 
-Login por e-mail e senha (Argon2id) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Lax` e é guardada no banco, com revogação. Convites por e-mail. Rate limit de login por IP e por conta.
+Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). Convites por e-mail. Rate limit de login por IP e por conta. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
 
 ### 6.2 `site` (site oficial)
 
@@ -350,7 +350,7 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 
 - **Navegador:**
   - cabeçalhos: CSP estrita com nonce, HSTS com preload, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`;
-  - CSRF por `SameSite` mais token de origem nas rotas administrativas.
+  - CSRF por cookie `SameSite=Strict` mais conferência do cabeçalho `Origin` nas rotas administrativas que alteram dados.
 - **Entradas:**
   - todas validadas com Zod na borda; o HTML do editor é gerado por nós a partir do JSON, nunca HTML livre;
   - uploads: tipo verificado pelo conteúdo, tamanho máximo, antivírus (ClamAV) antes de ficar público, nomes reescritos.

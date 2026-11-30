@@ -24,11 +24,12 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 | `rules/pntp/resultados/2026.csv` | Resultado oficial do PNTP 2026 de todos os órgãos do país (dados abertos do Radar da Transparência). |
 | `rules/lrf/rreo-anexos.yaml` | Anexos obrigatórios do RREO por bimestre (a validar). |
 
-## Marco atual: monitor interno do PNCP
+## Marco atual: M2a — base e site de demonstração
 
-- O monitor interno do PNCP segue `docs/specs/monitor-pncp.md`. Sua versão mínima tem limite de uma semana de trabalho, conforme `docs/ARCHITECTURE.md` §6.11.
-- O M1 está congelado e recebe somente correções de erro. A CLI de diagnóstico roda na máquina do fundador (Windows 11 + Node 24).
-- A sequência é M1 → monitor interno do PNCP → M2a. Troque o marco atual para M2a depois de concluir o monitor. Para iniciar o passo 2.1, siga os pré-requisitos de `docs/specs/M2-base-e-site.md` e aguarde o ok do fundador.
+- Siga `docs/specs/M2-base-e-site.md` (v0.3). Decisão do fundador de 30/11/2026: o M2a começa pelo passo 2.1, em paralelo ao lote corrigido do M1. O passo 2.2 em diante exige o Docker Desktop instalado e o repositório fora do OneDrive.
+- **M1 congelado:** só correção de erro. O M2a não toca em `apps/diag` nem em nada de que um lote em andamento dependa (inclusive o `node_modules` da raiz). Quando um lote do M1 aponta erro, a correção passa na frente: pare o M2a, corrija e volte.
+- **Monitor do PNCP:** a versão mínima (`docs/specs/monitor-pncp.md`) está implementada, sem o envio por e-mail, e aguarda a revisão do fundador. Não mexa nele sem pedido.
+- Pare ao fim de cada passo do M2a para o fundador ver.
 
 ## Prioridade do M1 (Plano Norte)
 

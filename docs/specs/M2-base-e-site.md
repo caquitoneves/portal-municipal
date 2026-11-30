@@ -1,7 +1,7 @@
 # M2 — Base e site oficial
 
-> Status: v0.2 · decisões do fundador incorporadas · 30/11/2026 · deriva do `ARCHITECTURE.md` (§3 a §7, §12) e do Plano Norte.
-> A implementação aguarda a conclusão dos pré-requisitos e autorização do fundador para iniciar o passo 2.1.
+> Status: v0.3 · 30/11/2026 · deriva do `ARCHITECTURE.md` (§3 a §7, §12) e do Plano Norte.
+> v0.3: o fundador autorizou o passo 2.1 em 30/11/2026, em paralelo ao lote corrigido do M1. Entram como pré-requisitos do 2.2 o Docker e o repositório fora do OneDrive; CSRF, proxy do Vite e `@node-rs/argon2` ficam definidos; a semana 1 foi redistribuída; o calendário e o segundo lote do M1 foram registrados.
 
 ## 1. Objetivo
 
@@ -22,10 +22,20 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 
 ## 3. Antes de começar
 
-1. O lote de 10 prefeituras do M1 foi conferido pelo fundador, e o M1 está congelado (só correção de erro encontrado no lote).
-2. Os 5 e-mails do piloto foram enviados, ou têm data marcada no `docs/ESTADO.md`.
-3. O `docs/ESTADO.md` registra o bloco fixo semanal de vendas (por exemplo, sexta de manhã: respostas, novos diagnósticos, ajuste do texto). O código não ocupa esse bloco.
-4. A versão mínima do monitor interno do PNCP está concluída, com limite de uma semana de trabalho, conforme `ARCHITECTURE.md` §6.11. O monitor terá uma especificação própria.
+**Decisão do fundador (30/11/2026):** o M2a começa agora, em paralelo ao lote corrigido do M1, pelo passo 2.1.
+
+**Prioridade do M1:** o M1 continua congelado (só correção de erro). Quando um lote do M1 aponta erro, a correção passa na frente do M2a: o M2a para, o M1 é corrigido e o M2a volta. O M2a não toca em `apps/diag` nem em nada de que o lote dependa.
+
+**Lotes do M1:** o lote de 10 prefeituras da Bahia precisa passar sem erro na conferência do fundador. Depois roda um segundo lote, com outras 10 cidades que a ferramenta nunca viu. Os dois têm prioridade sobre o M2a.
+
+**Monitor do PNCP:** a versão mínima está implementada sem o envio por e-mail (SES ainda não configurado). Fica como está, aguardando a revisão do fundador; não bloqueia o M2a.
+
+**Pré-requisitos do passo 2.2 em diante** (o 2.1 não depende deles):
+
+1. **Docker Desktop instalado, com WSL 2.** O Compose (Postgres, MinIO, Mailpit) e os testes de isolamento com Testcontainers dependem dele.
+2. **Repositório fora do OneDrive** (por exemplo, `C:\dev\portal-municipal`). Dentro do OneDrive, a sincronização trava arquivos do `node_modules` (`EBUSY`) e já derruba a suíte do M1; com cinco apps, piora. O GitHub é o backup.
+
+**Pendências de venda, sem bloquear o 2.1:** registrar no `docs/ESTADO.md` o envio (ou a data) dos 5 e-mails do piloto e o bloco fixo semanal de vendas (por exemplo, sexta de manhã: respostas, novos diagnósticos, ajuste do texto). O código não ocupa esse bloco.
 
 ## 4. Escopo do M2a
 
@@ -34,8 +44,10 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 - Turborepo entra agora (decisão já registrada: "entra com o segundo pacote").
 - `apps/api` (NestJS + Fastify), `apps/site` (Next.js 16 estável, com App Router), `apps/admin` (React + Vite + TanStack Router e Query), `packages/contracts` (Zod), `packages/ui` (shadcn/ui sobre Radix + preset Tailwind).
 - `apps/diag` continua como está, sem depender dos pacotes novos.
-- `infra/compose.yml` com PostgreSQL 16, MinIO e Mailpit. `pnpm dev` sobe tudo.
+- `infra/docker-compose.yml` com PostgreSQL 16, MinIO e Mailpit. `pnpm dev` sobe os apps; o banco sobe pelo Compose.
 - CI local por script: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
+- **Origens locais:** site em `demo.localhost:3000`; painel no Vite, que encaminha `/api` para a API pelo proxy do próprio Vite. O painel e a API ficam na mesma origem, e o cookie de sessão pode ser `SameSite=Strict`.
+- **Segurança da sessão (ARCHITECTURE §6.1):** cookie `HttpOnly`, `Secure` (exceto em `localhost`), `SameSite=Strict`, guardado no banco; rotas que alteram dados conferem o cabeçalho `Origin` (CSRF). Senhas com Argon2id pelo `@node-rs/argon2` (binário pronto, sem compilação no Windows).
 
 ### 4.2 Banco e isolamento (ARCHITECTURE §5.2, sem atalhos)
 
@@ -109,6 +121,10 @@ Cada passo com teste, commit em português, push e o `docs/ESTADO.md` atualizado
 | 2.7 | Revalidação por tag, busca, Carta de Serviços, estrutura organizacional | 3 |
 | 2.8 | Seed da prefeitura de demonstração, central de ajuda, Lighthouse/axe, checklist manual, roteiro e gravação | 3 |
 
-**Fim da semana 1:** medir uma página com VLibras no Lighthouse, em build de produção, e demonstrar uma publicação de ponta a ponta. Usar uma fatia mínima do fluxo para antecipar a medição, com as entregas completas nas etapas da tabela.
+**Fim da semana 1:** medir uma página com VLibras no Lighthouse, em build de produção (a página pode ser estática, sem banco).
+
+**Meio da semana 2:** demonstrar uma publicação de ponta a ponta (painel → API → fila → revalidação → home), com uma fatia mínima do fluxo.
+
+**Calendário:** os 15 dias úteis contam a partir do início do 2.2, que depende do Docker e do repositório fora do OneDrive. Começando no início de dezembro, o M2a termina perto do Natal. O Plano Norte põe os diagnósticos em escala em janeiro: se correções do M1 ou o segundo lote atrasarem, o M2a cede, não os diagnósticos.
 
 **Ordem de corte para cumprir o prazo:** versões de página, central de ajuda, Carta de Serviços, estrutura organizacional. Preservar busca mínima de páginas e notícias (atalho 3 do eMAG), isolamento, auditoria e metas de acessibilidade.

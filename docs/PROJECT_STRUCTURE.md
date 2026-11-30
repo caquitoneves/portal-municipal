@@ -80,7 +80,7 @@ portal/
 │  └─ holidays/                     feriados nacionais (municipais por órgão no banco)
 │
 ├─ infra/
-│  ├─ compose.yml                   Postgres, MinIO, Mailpit
+│  ├─ docker-compose.yml            Postgres, MinIO, Mailpit
 │  ├─ db/init.sql                   papéis portal_owner e portal_app
 │  └─ terraform/                    (M2b)
 │

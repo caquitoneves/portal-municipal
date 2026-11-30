@@ -4,12 +4,13 @@
 
 ## Onde estamos
 
-- **Marco atual:** monitor interno do PNCP. A CLI, a consulta oficial, os filtros e o resumo local estão implementados. A ativação diária e o teste de envio pelo SES aguardam configuração de e-mail. Veja [a especificação do monitor](specs/monitor-pncp.md).
+- **Marco atual:** M2a (base e site de demonstração), passo 2.1, em paralelo ao lote corrigido do M1 (decisão do fundador de 30/11/2026). O 2.2 em diante exige o Docker Desktop instalado e o repositório fora do OneDrive.
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
-- **M1 congelado:** só recebe correções de erro.
-- **Próxima ação:** o fundador confere o resultado do lote de 10 prefeituras da Bahia.
-- **Antes do M2a:** registrar a conferência do lote, o envio ou a data dos cinco e-mails e o bloco semanal fixo de vendas. Concluir o monitor e obter autorização para o passo 2.1 antes de iniciar os 15 dias úteis do M2a. O M2b aguarda uma prefeitura interessada.
+- **M1 congelado:** só recebe correções de erro. Quando um lote aponta erro, a correção passa na frente do M2a.
+- **Próxima ação:** terminar o passo 2.1 (esqueleto do monorepo) e conferir com o fundador a 3ª rodada do lote de 10 prefeituras da Bahia.
+- **Monitor do PNCP:** versão mínima implementada, sem o envio por e-mail (SES não configurado); aguarda a revisão do fundador.
+- **Pendências de venda (não bloqueiam o 2.1):** registrar o envio ou a data dos cinco e-mails do piloto e o bloco semanal fixo de vendas.
 
 ## Prazo
 
@@ -25,6 +26,7 @@ Atualize a cada nova conferência do fundador.
 
 | Data | Situação | Conferidos | Certos | Errados | Observação |
 | --- | --- | --- | --- | --- | --- |
+| 30/11/2026 | **M2a começa agora, pelo passo 2.1, em paralelo ao lote corrigido do M1.** O M2a não toca em `apps/diag` nem no que o lote usa; correções do M1 passam na frente. O monitor do PNCP fica como está, aguardando revisão. Spec do M2 na v0.3: Docker e repositório fora do OneDrive como pré-requisitos do 2.2; CSRF (`SameSite=Strict` + `Origin`), proxy do Vite e `@node-rs/argon2` definidos (ARCHITECTURE §6.1); semana 1 redistribuída; calendário e segundo lote do M1 registrados. |
 | 29/11/2026 | não atende | 6 | 4 | 2 | Jitaúna, LOA (corrigido no 5.11) e Souto Soares, RREO (corrigido no 5.12). |
 | 29/11/2026 | parcial | 3 | 3 | 0 | |
 | 30/11/2026 | não atende | 8 | 5 | 3 | Lote de 10 cidades novas da BA. Errados: Apuarema e Taperoá, RREO do 5º bimestre (dia do prazo contado como vencido); Taperoá, LDO 2026 (coluna Período ignorada). Certo com texto errado: Barra da Estiva, RREO (cita o 5º bimestre à toa). Certo com prova errada: Macajuba, PPA (evidência de outra página). |
