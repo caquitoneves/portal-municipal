@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "./globals.css";
-import "./base-v7.css";
-import "./refino-v7.css";
-import "./editorial-v7.css";
-import "./geometria-v7.css";
-import "./theme-v7.css";
+import "./portal.css";
 
 export const metadata: Metadata = {
   title: "Portal Municipal",
@@ -13,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <body className="bg-background text-foreground font-sans">{children}</body>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body>{children}</body>
     </html>
   );
 }

@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { siteSlugSchema, type PublicSiteEntry } from "@portal/contracts";
 import {
   DocumentBody,
-  NewsCards,
   PublishedDate,
+  Xadrez,
   entryHref,
+  fotoDaNoticia,
   isNews,
 } from "../../../components/content.tsx";
+import { Interna } from "../../../components/interna.tsx";
 import { portalContext } from "../../../portal-context.ts";
 import { Directory, DirectoryEntry, directorySection } from "../../../components/directory.tsx";
 import { publishedEntries, publishedEntry, searchPortal } from "../../../site-api.ts";
@@ -17,7 +19,7 @@ type Props = {
   searchParams: Promise<{ q?: string | string[] }>;
 };
 const sections = {
-  paginas: "Páginas",
+  paginas: "A Prefeitura",
   noticias: "Notícias",
   acessibilidade: "Acessibilidade",
   "protecao-de-dados": "Proteção de dados",
@@ -56,7 +58,7 @@ function PageTree({
   const branch = entries.filter((entry) => entry.parentId === parent);
   if (!branch.length) return null;
   return (
-    <ul className="page-tree">
+    <ul className="lista-paginas">
       {branch.map((entry) => (
         <li key={entry.id}>
           <a href={entryHref(entry)}>{entry.payload.title}</a>
@@ -66,6 +68,13 @@ function PageTree({
     </ul>
   );
 }
+
+const atalhos = [
+  ["Alt + 1", "Ir para o conteúdo da página"],
+  ["Alt + 2", "Ir para o menu principal"],
+  ["Alt + 3", "Ir para o campo de busca"],
+  ["Alt + 4", "Ir para o rodapé"],
+] as const;
 
 export default async function PortalPage({ params, searchParams }: Props) {
   const {
@@ -83,6 +92,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
   )
     notFound();
   const { host, profile } = await portalContext(org);
+  const demo = profile.slug === "demo";
   if (directory) {
     if (!slug) {
       const entries = await publishedEntries(host, profile.orgId, directory.kind);
@@ -92,21 +102,16 @@ export default async function PortalPage({ params, searchParams }: Props) {
     if (!entry || entry.payload.kind !== directory.kind) notFound();
     return <DirectoryEntry entry={entry} />;
   }
-  const back = slug ? (section === "paginas" ? "/paginas" : "/noticias") : "/";
   const kind = section === "paginas" ? "page" : "news";
 
   if (section === "mapa-do-site") {
     const pages = await publishedEntries(host, profile.orgId, "page");
     return (
-      <div className="portal-wrap interior">
-        <a className="back-link" href="/">
-          ← Início
-        </a>
-        <h1>{title}</h1>
-        <div className="document-body">
-          <ul>
+      <Interna titulo={title} trilha={[]}>
+        <div className="leitura conteudo-texto">
+          <ul className="lista-paginas">
             <li>
-              <a href="/paginas">Páginas institucionais</a>
+              <a href="/paginas">A Prefeitura</a>
               <PageTree entries={pages} />
             </li>
             <li>
@@ -129,18 +134,19 @@ export default async function PortalPage({ params, searchParams }: Props) {
             </li>
           </ul>
         </div>
-      </div>
+      </Interna>
     );
   }
 
   if (section === "protecao-de-dados")
     return (
-      <div className="portal-wrap interior">
-        <a className="back-link" href="/">
-          ← Início
-        </a>
-        <h1>{title}</h1>
-        <div className="document-body">
+      <Interna titulo={title} trilha={[]}>
+        <div className="leitura conteudo-texto">
+          <h2>Cookies</h2>
+          <p>
+            Este site não usa cookies de rastreamento nem de publicidade. As preferências de
+            acessibilidade (tamanho do texto e alto contraste) ficam guardadas só no seu navegador.
+          </p>
           <h2>Tradução em Libras</h2>
           <p>
             Para oferecer a tradução do conteúdo em Libras, este site usa o VLibras, ferramenta
@@ -155,36 +161,49 @@ export default async function PortalPage({ params, searchParams }: Props) {
             em Libras fica indisponível.
           </p>
         </div>
-      </div>
+      </Interna>
     );
 
   if (section === "acessibilidade")
     return (
-      <div className="portal-wrap interior">
-        <a className="back-link" href="/">
-          ← Início
-        </a>
-        <h1>{title}</h1>
-        <div className="document-body">
+      <Interna titulo={title} trilha={[]}>
+        <div className="leitura conteudo-texto">
           <p>
-            Os atalhos aparecem ao receber foco. O painel lateral oferece alto contraste e ajustes
-            de texto.
+            O botão com o símbolo de acessibilidade, no canto direito da tela, abre o painel com
+            tamanho do texto, alto contraste e tradução em Libras pelo VLibras.
           </p>
-          <h2>Teclado</h2>
+          <h2>Atalhos de teclado</h2>
           <p>
-            Use Tab e Shift+Tab para mudar o foco e Enter para abrir um link. Os atalhos numéricos
-            dependem do navegador.
+            Os atalhos aparecem ao usar a tecla Tab no início da página. No Firefox, use Alt + Shift
+            com o número; no Safari, Control + Option.
           </p>
-          <ul>
-            <li>1 — Conteúdo</li>
-            <li>2 — Menu principal</li>
-            <li>3 — Busca</li>
-            <li>4 — Rodapé</li>
-          </ul>
-          <h2>VLibras</h2>
-          <p>Acione o botão oficial na lateral ou use Abrir VLibras no painel de acessibilidade.</p>
+          <div className="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Atalho</th>
+                  <th scope="col">O que faz</th>
+                </tr>
+              </thead>
+              <tbody>
+                {atalhos.map(([tecla, acao]) => (
+                  <tr key={tecla}>
+                    <td>
+                      <kbd>{tecla}</kbd>
+                    </td>
+                    <td>{acao}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h2>Navegação</h2>
+          <p>
+            Use Tab e Shift + Tab para mudar o foco e Enter para abrir um link. O caminho de páginas
+            aparece no topo de cada página interna.
+          </p>
         </div>
-      </div>
+      </Interna>
     );
 
   if (section === "busca") {
@@ -192,88 +211,125 @@ export default async function PortalPage({ params, searchParams }: Props) {
     const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
     const results = query ? await searchPortal(host, query) : [];
     return (
-      <div className="portal-wrap interior">
-        <a className="back-link" href="/">
-          ← Início
-        </a>
-        <h1>{title}</h1>
-        {!query && <p>Digite um termo no campo de busca acima.</p>}
-        {query &&
-          (results.length === 0 ? (
-            <p>Nenhum resultado para “{query}”.</p>
-          ) : (
-            <>
-              <p>Resultados para “{query}”</p>
-              <ul className="page-tree">
-                {results.map((entry) => (
-                  <li key={entry.id}>
-                    <a href={(entry.kind === "news" ? "/noticias/" : "/paginas/") + entry.slug}>
-                      {entry.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ))}
-      </div>
+      <Interna titulo={title} trilha={[]}>
+        <div className="leitura conteudo-texto">
+          {!query && <p>Digite um termo no campo de busca acima.</p>}
+          {query &&
+            (results.length === 0 ? (
+              <p>Nenhum resultado para “{query}”.</p>
+            ) : (
+              <>
+                <p>Resultados para “{query}”</p>
+                <ul className="lista-paginas">
+                  {results.map((entry) => (
+                    <li key={entry.id}>
+                      <a href={(entry.kind === "news" ? "/noticias/" : "/paginas/") + entry.slug}>
+                        {entry.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+        </div>
+      </Interna>
     );
   }
 
   const entries = !slug || kind === "page" ? await publishedEntries(host, profile.orgId, kind) : [];
   if (!slug)
     return (
-      <div className="portal-wrap interior">
-        <a className="back-link" href="/">
-          ← Início
-        </a>
-        <h1>{title}</h1>
-        {kind === "news" ? (
-          <section aria-label="Notícias publicadas">
-            <NewsCards entries={entries} heading="h2" />
-          </section>
-        ) : entries.length ? (
-          <PageTree entries={entries} />
-        ) : (
-          <p className="empty-state">Nenhuma página publicada.</p>
-        )}
-      </div>
+      <Interna titulo={title} trilha={[]}>
+        <div className="wrap" style={{ paddingBlock: "2rem 3rem" }}>
+          {kind === "news" ? (
+            <div className="bloco-noticias">
+              <Xadrez entries={entries} demo={demo} heading="h2" />
+            </div>
+          ) : entries.length ? (
+            <PageTree entries={entries} />
+          ) : (
+            <p className="vazio">Nenhuma página publicada.</p>
+          )}
+        </div>
+      </Interna>
     );
 
   const entry = await publishedEntry(host, profile.orgId, kind, slug);
   if (!entry || (entry.payload.kind !== "page" && entry.payload.kind !== "news")) notFound();
   const parent = entries.find((published) => published.id === entry.parentId);
-  const news = isNews(entry) ? entry.payload : null;
+  const trilha = [
+    { href: kind === "news" ? "/noticias" : "/paginas", rotulo: title },
+    ...(parent ? [{ href: entryHref(parent), rotulo: parent.payload.title }] : []),
+  ];
+  if (!isNews(entry))
+    return (
+      <Interna titulo={entry.payload.title} trilha={trilha} busca={false}>
+        <article className="leitura">
+          <DocumentBody document={entry.payload.body} />
+          <PageTree entries={entries} parent={entry.id} />
+        </article>
+      </Interna>
+    );
+
+  const todas = await publishedEntries(host, profile.orgId, "news");
+  const relacionadas = todas.filter((n) => n.id !== entry.id).slice(0, 2);
+  const indice = Math.max(
+    0,
+    todas.findIndex((n) => n.id === entry.id),
+  );
+  const foto = fotoDaNoticia(entry, indice, demo);
+  const endereco = "https://" + host + "/noticias/" + entry.slug;
   return (
-    <div className="portal-wrap interior">
-      <nav className="breadcrumbs" aria-label="Caminho da página">
-        <a href="/">Início</a>
-        <span aria-hidden="true">/</span>
-        <a href={back}>{title}</a>
-        {parent && (
-          <>
-            <span aria-hidden="true">/</span>
-            <a href={entryHref(parent)}>{parent.payload.title}</a>
-          </>
-        )}
-      </nav>
-      <article className="article">
-        {news && (
-          <p className="article-date">
-            <PublishedDate date={entry.publishedAt} />
-            {news.category ? " · " + news.category : ""}
-          </p>
-        )}
-        <h1>{entry.payload.title}</h1>
-        {news?.image && (
-          <img
-            className="article-photo"
-            src={"/api/media/" + news.image.assetId}
-            alt={news.image.alt}
-          />
+    <Interna
+      titulo={entry.payload.title}
+      trilha={trilha}
+      busca={false}
+      meta={
+        <>
+          {entry.payload.category && <strong>{entry.payload.category}</strong>}
+          Publicada em <PublishedDate date={entry.publishedAt} />
+        </>
+      }
+    >
+      <article className="leitura">
+        {foto && (
+          <figure>
+            <img src={foto.src} alt={foto.alt} width={800} height={450} decoding="async" />
+            {entry.payload.image?.alt && <figcaption>{entry.payload.image.alt}</figcaption>}
+          </figure>
         )}
         <DocumentBody document={entry.payload.body} />
-        <PageTree entries={entries} parent={entry.id} />
+        <div className="compartilhar">
+          <span>Compartilhar:</span>
+          <a
+            href={"https://wa.me/?text=" + encodeURIComponent(entry.payload.title + " " + endereco)}
+          >
+            WhatsApp
+          </a>
+          <a
+            href={
+              "mailto:?subject=" +
+              encodeURIComponent(entry.payload.title) +
+              "&body=" +
+              encodeURIComponent(endereco)
+            }
+          >
+            E-mail
+          </a>
+        </div>
       </article>
-    </div>
+      {relacionadas.length > 0 && (
+        <section className="relacionadas" aria-labelledby="titulo-relacionadas">
+          <div className="wrap">
+            <h2 className="rotulo-secao" id="titulo-relacionadas">
+              Notícias relacionadas
+            </h2>
+            <div className="bloco-noticias">
+              <Xadrez entries={relacionadas} demo={demo} inicio={indice + 1} />
+            </div>
+          </div>
+        </section>
+      )}
+    </Interna>
   );
 }

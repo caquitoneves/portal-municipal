@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { modulosBarra } from "@portal/contracts";
-import { AccessibilityBar } from "../../components/accessibility.tsx";
-import { PortalSearch } from "../../components/portal-search.tsx";
+import { modulosBarra, type Appearance } from "@portal/contracts";
+import { Acessibilidade, scriptPreferencias } from "../../components/acessibilidade.tsx";
+import { Icone } from "../../components/icone.tsx";
 import { portalContext } from "../../portal-context.ts";
 import { publishedEntries } from "../../site-api.ts";
-import { appearanceStyle, visibleAppearance } from "../../appearance.ts";
+import { appearanceStyle, filtrosDuotone, visibleAppearance } from "../../appearance.ts";
 
 type Props = { params: Promise<{ org: string }> };
 const builtInPaths = new Set([
   "/",
   "/paginas",
   "/noticias",
+  "/servicos",
   "/acessibilidade",
   "/busca",
   "/protecao-de-dados",
+  "/mapa-do-site",
+  "/estrutura-organizacional",
 ]);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -25,35 +28,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Crest({ asset, name, demo }: { asset?: string; name: string; demo: boolean }) {
-  if (asset)
-    return <img className="brasao" src={"/api/media/" + asset} alt="" width={44} height={52} />;
-  if (demo)
+/** Marca oficial (brasão e nome num só arquivo); sem ela, o brasão com o nome em texto. */
+function Marca({
+  appearance,
+  name,
+  fundoEscuro = false,
+}: {
+  appearance: Appearance;
+  name: string;
+  fundoEscuro?: boolean;
+}) {
+  const marca = fundoEscuro ? (appearance.marcaEscura ?? appearance.marca) : appearance.marca;
+  if (marca) {
+    const placa = fundoEscuro && !appearance.marcaEscura;
     return (
-      <svg className="brasao" viewBox="0 0 64 76" aria-hidden="true" focusable="false">
-        <path fill="var(--tom1)" d="M32 2 60 12v24c0 19-12 31-28 38C16 67 4 55 4 36V12Z" />
-        <path fill="var(--tom3)" d="M10 16 32 8l22 8v20c0 15-9 25-22 31-13-6-22-16-22-31Z" />
-        <path fill="white" d="M22 50V34h4v-5h4v5h4v-5h4v5h4v16Z" />
-        <path fill="var(--tom3)" d="M29 50v-7a3 3 0 0 1 6 0v7Z" />
-        <circle fill="white" cx="32" cy="19" r="2.2" />
-      </svg>
+      <a className={"marca" + (placa ? " marca-placa" : "")} href="/">
+        <img
+          className="marca-imagem"
+          src={"/api/media/" + marca.assetId}
+          alt={name + ", página inicial"}
+          height={58}
+        />
+      </a>
     );
-  const initials = name
-    .split(/\s+/)
-    .filter((word) => word.length > 2)
-    .map((word) => word[0])
-    .slice(0, 3)
-    .join("")
-    .toUpperCase();
+  }
   return (
-    <span className="brand-mark" aria-hidden="true">
-      {initials}
-    </span>
+    <a className="marca" href="/">
+      {appearance.brasao ? (
+        <img className="brasao" src={"/api/media/" + appearance.brasao.assetId} alt="" />
+      ) : null}
+      <strong>{name}</strong>
+    </a>
   );
 }
 
 export default async function PortalLayout({ children, params }: Props & { children: ReactNode }) {
-  const { host, profile, isHome } = await portalContext((await params).org);
+  const { host, profile } = await portalContext((await params).org);
   const [{ appearance, modulos }, menus] = await Promise.all([
     visibleAppearance(host),
     publishedEntries(host, profile.orgId, "menu"),
@@ -62,23 +72,45 @@ export default async function PortalLayout({ children, params }: Props & { child
   const optional = links.filter(
     ({ href }) =>
       !builtInPaths.has(href) &&
-      (/^https?:\/\//i.test(href) || /^\/(?:paginas|noticias)\/[a-z0-9-]+$/.test(href)),
+      (/^https:\/\//i.test(href) || /^\/(?:paginas|noticias)\/[a-z0-9-]+$/.test(href)),
   );
-  const publicLinks = modulosBarra.flatMap(({ modulo, rotulo }) => {
+  // Link de módulo inativo não aparece (§5.1): só entra o que tem endereço e módulo ativo.
+  const barra = modulosBarra.flatMap(({ modulo, rotulo }) => {
     const href = appearance.links[modulo];
-    return href && (/^https?:\/\//i.test(href) || modulos.includes(modulo))
-      ? [{ href, rotulo }]
+    return href && (/^https:\/\//i.test(href) || modulos.includes(modulo))
+      ? [{ modulo, href, rotulo }]
       : [];
   });
-  const name = profile.name;
-  const brand = (
-    <a className="marca" href="/">
-      <Crest asset={appearance.brasao?.assetId} name={name} demo={profile.slug === "demo"} />
-      <strong>{name}</strong>
-    </a>
-  );
+  const link = (modulo: string) => barra.find((item) => item.modulo === modulo);
+  const duotone = filtrosDuotone(appearance);
+  const { perfil } = appearance;
+  const demo = profile.slug === "demo" || profile.slug === "isolamento";
   return (
     <div className={"portal capa-" + appearance.capa} style={appearanceStyle(appearance)}>
+      <script dangerouslySetInnerHTML={{ __html: scriptPreferencias }} />
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+        style={{ position: "absolute" }}
+      >
+        {(
+          [
+            ["duotone-capa", duotone.capa],
+            ["duotone-foto", duotone.foto],
+          ] as const
+        ).map(([id, tabela]) => (
+          <filter key={id} id={id} colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues={tabela[0]} />
+              <feFuncG type="table" tableValues={tabela[1]} />
+              <feFuncB type="table" tableValues={tabela[2]} />
+            </feComponentTransfer>
+          </filter>
+        ))}
+      </svg>
       <nav className="pular" aria-label="Atalhos de teclado">
         <a href="#conteudo" accessKey="1">
           Ir para o conteúdo
@@ -94,39 +126,40 @@ export default async function PortalLayout({ children, params }: Props & { child
         </a>
       </nav>
       <header>
-        {publicLinks.length > 0 && (
+        {barra.length > 0 && (
           <div className="barra-topo">
             <div className="wrap">
-              <nav className="barra-gov" aria-label="Acesso à informação">
-                <ul className="gov-principais">
-                  {publicLinks.map(({ href, rotulo }, i) => (
+              <nav aria-label="Acesso à informação">
+                <ul>
+                  {barra.map(({ href, rotulo }, i) => (
                     <li className={i >= 3 ? "so-largo" : undefined} key={rotulo}>
                       <a href={href}>{rotulo}</a>
                     </li>
                   ))}
                 </ul>
-                {publicLinks.length > 3 && (
-                  <details className="gov-mais">
-                    <summary>Mais</summary>
-                    <ul>
-                      {publicLinks.slice(3).map(({ href, rotulo }) => (
-                        <li key={rotulo}>
-                          <a href={href}>{rotulo}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
               </nav>
+              {barra.length > 3 && (
+                <details className="gov-mais">
+                  <summary>Mais</summary>
+                  <ul aria-label="Mais links de acesso à informação">
+                    {barra.slice(3).map(({ href, rotulo }) => (
+                      <li key={rotulo}>
+                        <a href={href}>{rotulo}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           </div>
         )}
         <div className="cabecalho">
           <div className="wrap">
-            {brand}
-            <nav className="menu portal-menu" id="menu" tabIndex={-1} aria-label="Menu principal">
+            <Marca appearance={appearance} name={profile.name} />
+            <nav className="menu" id="menu" tabIndex={-1} aria-label="Menu principal">
               <a href="/servicos">Serviços</a>
               <a href="/noticias">Notícias</a>
+              {link("transparencia") && <a href={link("transparencia")!.href}>Transparência</a>}
               <a href="/paginas">A Prefeitura</a>
               {optional.map(({ href, label }, index) => (
                 <a key={index} href={href}>
@@ -136,50 +169,111 @@ export default async function PortalLayout({ children, params }: Props & { child
             </nav>
           </div>
         </div>
-        {!isHome && (
-          <div className="wrap busca-interna">
-            <PortalSearch />
-          </div>
-        )}
       </header>
       <main className="portal-main" id="conteudo" tabIndex={-1}>
         {children}
       </main>
       <footer className="rodape" id="rodape" tabIndex={-1}>
-        <div className="wrap footer-row">
-          <div>
-            {brand}
-            {(profile.slug === "demo" || profile.slug === "isolamento") && (
-              <p>Ambiente de demonstração. Informações fictícias.</p>
-            )}
-            {!!Object.keys(appearance.perfil).length && (
-              <ul className="contatos">
-                {appearance.perfil.endereco && <li>{appearance.perfil.endereco}</li>}
-                {appearance.perfil.horario && <li>{appearance.perfil.horario}</li>}
-                {appearance.perfil.telefone && <li>{appearance.perfil.telefone}</li>}
-                {appearance.perfil.email && (
+        <div className="wrap">
+          <div className="rodape-grade">
+            <div className="rodape-orgao">
+              <Marca appearance={appearance} name={profile.name} fundoEscuro />
+              {Object.keys(perfil).length > 0 && (
+                <ul className="contatos">
+                  {perfil.endereco && (
+                    <li>
+                      <Icone nome="map-pin" />
+                      {perfil.endereco}
+                    </li>
+                  )}
+                  {perfil.horario && (
+                    <li>
+                      <Icone nome="clock" />
+                      {perfil.horario}
+                    </li>
+                  )}
+                  {perfil.telefone && (
+                    <li>
+                      <Icone nome="phone" />
+                      {perfil.telefone}
+                    </li>
+                  )}
+                  {perfil.email && (
+                    <li>
+                      <Icone nome="envelope-simple" />
+                      <a href={"mailto:" + perfil.email}>{perfil.email}</a>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+            <nav aria-labelledby="rodape-participacao">
+              <h2 id="rodape-participacao">Participação</h2>
+              <ul>
+                {link("ouvidoria") && (
                   <li>
-                    <a href={"mailto:" + appearance.perfil.email}>{appearance.perfil.email}</a>
+                    <a href={link("ouvidoria")!.href}>Ouvidoria</a>
                   </li>
                 )}
+                {link("esic") && (
+                  <li>
+                    <a href={link("esic")!.href}>e-SIC: pedido de informação</a>
+                  </li>
+                )}
+                <li>
+                  <a href="/servicos">Carta de Serviços</a>
+                </li>
               </ul>
-            )}
+            </nav>
+            <nav aria-labelledby="rodape-informacao">
+              <h2 id="rodape-informacao">Informação</h2>
+              <ul>
+                {barra
+                  .filter(({ modulo }) => modulo !== "ouvidoria" && modulo !== "esic")
+                  .map(({ href, rotulo }) => (
+                    <li key={rotulo}>
+                      <a href={href}>{rotulo}</a>
+                    </li>
+                  ))}
+                <li>
+                  <a href="/noticias">Notícias</a>
+                </li>
+              </ul>
+            </nav>
+            <nav aria-labelledby="rodape-institucional">
+              <h2 id="rodape-institucional">Institucional</h2>
+              <ul>
+                <li>
+                  <a href="/paginas">A Prefeitura</a>
+                </li>
+                <li>
+                  <a href="/estrutura-organizacional">Estrutura organizacional</a>
+                </li>
+                <li>
+                  <a href="/protecao-de-dados">Proteção de dados (LGPD)</a>
+                </li>
+                <li>
+                  <a href="/acessibilidade">Acessibilidade</a>
+                </li>
+                <li>
+                  <a href="/mapa-do-site">Mapa do site</a>
+                </li>
+              </ul>
+            </nav>
           </div>
-          <nav aria-label="Links do rodapé">
-            {publicLinks.map(({ href, rotulo }) => (
-              <a key={rotulo} href={href}>
-                {rotulo}
-              </a>
-            ))}
-            <a href="/estrutura-organizacional">Estrutura organizacional</a>
-            <a href="/mapa-do-site">Mapa do site</a>
-            <a href="/acessibilidade">Acessibilidade</a>
-            <a href="/protecao-de-dados">Proteção de dados</a>
-            <a href="#conteudo">Voltar ao conteúdo</a>
-          </nav>
+          <div className="radar">
+            <span>{demo ? "Ambiente de demonstração. Informações fictícias." : profile.name}</span>
+            <a href="https://radardatransparencia.atricon.org.br/">
+              Radar da Transparência Pública <Icone nome="arrow-right" />
+            </a>
+          </div>
         </div>
       </footer>
-      <AccessibilityBar />
+      <Acessibilidade />
+      {/* Trecho oficial do VLibras Widget (documentação 7.0.0):
+          https://vlibras.gov.br/doc/widget/installation/webpageintegration.html
+          Carrega sem bloquear a página; se o servidor não responder, o site segue normal. */}
+      <script src="https://vlibras.gov.br/app/vlibras-plugin.js" async />
     </div>
   );
 }

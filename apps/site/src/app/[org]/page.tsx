@@ -1,11 +1,18 @@
-import type { PublicSiteEntry } from "@portal/contracts";
-import { entryHref, isNews, PublishedDate } from "../../components/content.tsx";
+import type { Appearance, Icone as NomeServico } from "@portal/contracts";
+import {
+  entryHref,
+  fotoDaNoticia,
+  isNews,
+  PublishedDate,
+  Xadrez,
+} from "../../components/content.tsx";
+import { Icone } from "../../components/icone.tsx";
 import { PortalSearch } from "../../components/portal-search.tsx";
 import { portalContext } from "../../portal-context.ts";
 import { publishedEntries } from "../../site-api.ts";
 import { visibleAppearance } from "../../appearance.ts";
 
-function Silhouette() {
+function Silhueta() {
   return (
     <svg
       className="ilustracao"
@@ -21,194 +28,247 @@ function Silhouette() {
   );
 }
 
-function NewsCard({
-  entry,
-  index,
-  demo,
-  lead = false,
-}: {
-  entry: PublicSiteEntry;
-  index: number;
-  demo: boolean;
-  lead?: boolean;
-}) {
-  if (!isNews(entry)) return null;
-  const image = entry.payload.image;
-  const sample = demo
-    ? ["/fotos/escola.avif", "/fotos/saude.avif", "/fotos/calcamento.avif"][index]
-    : undefined;
+/** Abas Cidadão/Empresa: sem JS as duas grades aparecem; com JS, setas, Home e End trocam a aba. */
+const scriptAbas = `(function(){var l=document.getElementById("abas-servicos");if(!l)return;var a=[].slice.call(l.querySelectorAll('[role="tab"]'));l.hidden=false;function at(x,f){a.forEach(function(t){var s=t===x;t.setAttribute("aria-selected",String(s));t.tabIndex=s?0:-1;document.getElementById(t.getAttribute("aria-controls")).hidden=!s});if(f)x.focus()}a.forEach(function(t,i){t.addEventListener("click",function(){at(t)});t.addEventListener("keydown",function(e){var n={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:a.length-1}[e.key];if(n!==undefined){e.preventDefault();at(a[(n+a.length)%a.length],true)}})});at(a[0])})();`;
+
+type Bloco = { nome: string; icone: NomeServico; href: string };
+
+function Grade({ blocos, id }: { blocos: Bloco[]; id: string }) {
+  const impar = blocos.length % 2 === 1;
   return (
-    <article className={lead ? "cartao cartao-destaque" : "cartao"}>
-      {(image || sample) && (
-        <div className="cartao-foto">
-          <img
-            src={image ? "/api/media/" + image.assetId : sample}
-            alt={image?.alt ?? ""}
-            width={800}
-            height={480}
-            loading={lead ? "eager" : "lazy"}
-            decoding="async"
-          />
-        </div>
-      )}
-      <div className="cartao-texto">
-        <PublishedDate date={entry.publishedAt} />
-        <h3>
-          <a href={entryHref(entry)}>{entry.payload.title}</a>
-        </h3>
-      </div>
-    </article>
+    <>
+      <ul className={"servicos-para" + (impar ? " servicos-impar" : "")} id={id}>
+        {blocos.map(({ nome, icone, href }, i) => (
+          <li key={i}>
+            <a href={href}>
+              <Icone nome={icone} />
+              <span>{nome}</span>
+            </a>
+          </li>
+        ))}
+        {/* Grade par no celular: com número ímpar, o último bloco é "Ver a Carta". */}
+        {impar && (
+          <li className="so-celular ver-carta">
+            <a href="/servicos">
+              <Icone nome="squares-four" />
+              <span>Ver a Carta de Serviços</span>
+            </a>
+          </li>
+        )}
+      </ul>
+      <a className="barra-acao barra-secundaria" href="/servicos">
+        Ver a Carta de Serviços <Icone nome="arrow-right" />
+      </a>
+    </>
   );
 }
 
 export default async function OrgHome({ params }: { params: Promise<{ org: string }> }) {
   const { host, profile } = await portalContext((await params).org);
-  const [{ appearance, configured }, pages, news, services] = await Promise.all([
+  const [{ appearance, configured }, news, services] = await Promise.all([
     visibleAppearance(host),
-    publishedEntries(host, profile.orgId, "page"),
     publishedEntries(host, profile.orgId, "news"),
     publishedEntries(host, profile.orgId, "service"),
   ]);
   const demo = profile.slug === "demo";
-  const showSamples = configured || demo;
-  const shortcuts = showSamples
-    ? appearance.atalhos
-    : services.slice(0, 6).map((entry) => ({
-        rotulo: entry.payload.title,
-        href: entryHref(entry),
-      }));
-  const inUse = shortcuts.length > 0;
-  const lead = news[0];
+  const propria = configured || demo;
+  // Sem aparência publicada, a home usa os serviços da Carta, nunca exemplos inventados.
+  const deServicos: Bloco[] = services
+    .slice(0, 9)
+    .map((entry) => ({ nome: entry.payload.title, icone: "file-text", href: entryHref(entry) }));
+  const atalhos = propria
+    ? appearance.atalhos.map((a) => ({ nome: a.rotulo, icone: a.icone, href: a.href }))
+    : deServicos.slice(0, 6);
+  const temas = (publico: Appearance["temas"][number]["publico"]) =>
+    appearance.temas
+      .filter((t) => t.publico === publico)
+      .map((t) => ({ nome: t.nome, icone: t.icone, href: t.href }));
+  const cidadao = propria ? temas("cidadao") : deServicos;
+  const empresa = propria ? temas("empresa") : [];
+  const noticias = news.filter(isNews);
+  const [principal, ...demais] = noticias;
+  const fotoPrincipal = principal ? fotoDaNoticia(principal, 0, demo) : null;
+
   return (
     <>
-      <div className="abertura">
-        <section className="capa" aria-labelledby="pergunta">
-          {appearance.capa === "foto" && appearance.fotoCapa && (
-            <div className="capa-imagem">
-              <img src={"/api/media/" + appearance.fotoCapa.assetId} alt="" fetchPriority="high" />
-            </div>
-          )}
-          {appearance.capa === "ilustracao" && <Silhouette />}
-          <div className="wrap capa-conteudo">
-            <h1 id="pergunta">Encontre serviços da prefeitura</h1>
+      <section className="capa" aria-labelledby="pergunta">
+        {appearance.capa === "foto" && appearance.fotoCapa && (
+          <div className="capa-imagem">
+            <img
+              src={"/api/media/" + appearance.fotoCapa.assetId}
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+            />
+          </div>
+        )}
+        {appearance.capa === "ilustracao" && <Silhueta />}
+        <div className="wrap capa-conteudo">
+          <div className="busca-painel">
+            <h1 id="pergunta">Encontre os serviços da Prefeitura</h1>
             <PortalSearch />
-            {showSamples && (
-              <nav className="exemplos" aria-label="Exemplos de busca">
-                <span>Por exemplo</span>
-                {shortcuts.slice(0, 3).map(({ rotulo, href }) => (
-                  <a key={rotulo} href={href}>
-                    {rotulo}
-                  </a>
-                ))}
-              </nav>
+            {atalhos.length > 1 && (
+              <p className="exemplos">
+                Por exemplo:
+                <a href={atalhos[0]!.href}>{atalhos[0]!.nome}</a> ou
+                <a href={atalhos[1]!.href}>{atalhos[1]!.nome}</a>
+              </p>
             )}
           </div>
-        </section>
-      </div>
-      {(inUse || lead) && (
-        <div className={"wrap vitrine" + (!inUse || !lead ? " vitrine-unica" : "")}>
-          {inUse && (
-            <section className="atalhos-secao" aria-labelledby="titulo-atalhos">
-              <div className="wrap">
-                <h2 id="titulo-atalhos">Serviços mais procurados</h2>
-                <ul className="atalhos">
-                  {shortcuts.map(({ rotulo, href }, i) => (
+        </div>
+      </section>
+
+      {(atalhos.length > 0 || principal) && (
+        <section
+          className={"vitrine" + (!atalhos.length || !principal ? " vitrine-unica" : "")}
+          aria-label="Serviços mais procurados e notícia principal"
+        >
+          <div className="wrap">
+            {atalhos.length > 0 && (
+              <div>
+                <h2 className="sr-only">Serviços mais procurados</h2>
+                <ul className="mosaico">
+                  {atalhos.map(({ nome, icone, href }, i) => (
                     <li key={i}>
                       <a href={href}>
-                        <span>{rotulo}</span>
+                        <Icone nome="arrow-circle-right" className="ic seta" />
+                        <Icone nome={icone} />
+                        <span>{nome}</span>
                       </a>
                     </li>
                   ))}
                 </ul>
-              </div>
-            </section>
-          )}
-          {lead && (
-            <section className="noticia-principal" aria-labelledby="destaque-titulo">
-              <h2 id="destaque-titulo">Em destaque</h2>
-              <NewsCard entry={lead} index={0} demo={demo} lead />
-            </section>
-          )}
-        </div>
-      )}
-      <section className="secao" id="servicos" aria-labelledby="titulo-servicos">
-        <div className="wrap">
-          <div className="titulo-secao">
-            <h2 id="titulo-servicos">Serviços por assunto</h2>
-            <a className="ver-todos" href="/servicos">
-              Carta de Serviços <span aria-hidden="true">→</span>
-            </a>
-          </div>
-          {showSamples ? (
-            <ul className="temas">
-              {appearance.temas.map(({ nome, palavras, href }, i) => (
-                <li key={i}>
-                  <a className="tema" href={href}>
-                    <strong>{nome}</strong>
-                    <span className="palavras">{palavras.join(" · ")}</span>
-                  </a>
-                </li>
-              ))}
-              <li className="so-celular">
-                <a className="tema tema-todos" href="/servicos">
-                  <strong>Carta de Serviços</strong>
+                <a className="barra-acao" href="/servicos">
+                  Ver todos os serviços <Icone nome="arrow-right" />
                 </a>
-              </li>
-            </ul>
-          ) : services.length > 0 ? (
-            <ul className="temas">
-              {services.map((entry) => (
-                <li key={entry.id}>
-                  <a className="tema" href={entryHref(entry)}>
-                    <strong>{entry.payload.title}</strong>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty-state">Nenhum serviço publicado.</p>
-          )}
-        </div>
-      </section>
-      {pages.length > 0 && (
-        <section className="wrap portal-section" aria-labelledby="informacoes">
-          <h2 id="informacoes">Informações da prefeitura</h2>
-          <ul className="quick-grid">
-            {pages
-              .filter((entry) => !entry.parentId)
-              .slice(0, 6)
-              .map((entry) => (
-                <li key={entry.id}>
-                  <a href={entryHref(entry)}>
-                    {entry.payload.title}
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </li>
-              ))}
-          </ul>
+              </div>
+            )}
+            {principal && (
+              <article className="principal" aria-labelledby="titulo-principal">
+                {fotoPrincipal && (
+                  <div className="foto duotone">
+                    <img src={fotoPrincipal.src} alt={fotoPrincipal.alt} decoding="async" />
+                  </div>
+                )}
+                <div className="texto">
+                  <p className="meta">
+                    {principal.payload.category && <strong>{principal.payload.category}</strong>}
+                    <PublishedDate date={principal.publishedAt} />
+                  </p>
+                  <h2 id="titulo-principal">
+                    <a href={entryHref(principal)}>{principal.payload.title}</a>
+                  </h2>
+                </div>
+              </article>
+            )}
+          </div>
         </section>
       )}
-      <section className="secao noticias" id="noticias" aria-labelledby="titulo-noticias">
+
+      <section className="dupla" aria-label="Serviços por público e notícias">
         <div className="wrap">
-          <div className="titulo-secao">
-            <h2 id="titulo-noticias">{lead ? "Mais notícias" : "Notícias"}</h2>
-            <a className="ver-todos" href="/noticias">
-              Ver todas as notícias <span aria-hidden="true">→</span>
-            </a>
+          <div id="servicos">
+            <h2 className="rotulo-secao">Serviços para</h2>
+            {cidadao.length === 0 ? (
+              <p className="vazio">Nenhum serviço publicado.</p>
+            ) : empresa.length === 0 ? (
+              <Grade blocos={cidadao} id="grade-cidadao" />
+            ) : (
+              <>
+                <div
+                  role="tablist"
+                  className="abas"
+                  id="abas-servicos"
+                  aria-label="Público do serviço"
+                  hidden
+                  suppressHydrationWarning
+                >
+                  <button
+                    role="tab"
+                    type="button"
+                    id="aba-cidadao"
+                    aria-controls="painel-cidadao"
+                    aria-selected="true"
+                    suppressHydrationWarning
+                  >
+                    Cidadão
+                  </button>
+                  <button
+                    role="tab"
+                    type="button"
+                    id="aba-empresa"
+                    aria-controls="painel-empresa"
+                    aria-selected="false"
+                    tabIndex={-1}
+                    suppressHydrationWarning
+                  >
+                    Empresa
+                  </button>
+                </div>
+                <div
+                  role="tabpanel"
+                  id="painel-cidadao"
+                  aria-labelledby="aba-cidadao"
+                  suppressHydrationWarning
+                >
+                  <Grade blocos={cidadao} id="grade-cidadao" />
+                </div>
+                <div
+                  role="tabpanel"
+                  id="painel-empresa"
+                  aria-labelledby="aba-empresa"
+                  suppressHydrationWarning
+                >
+                  <Grade blocos={empresa} id="grade-empresa" />
+                </div>
+                <script dangerouslySetInnerHTML={{ __html: scriptAbas }} />
+              </>
+            )}
           </div>
-          {news.length > 1 ? (
-            <ul className="cartoes">
-              {news.slice(1, 3).map((entry, i) => (
-                <li key={entry.id}>
-                  <NewsCard entry={entry} index={i + 1} demo={demo} />
+          <div id="noticias">
+            <h2 className="rotulo-secao">Notícias</h2>
+            {demais.length > 0 ? (
+              <div className="bloco-noticias">
+                <Xadrez entries={demais.slice(0, 3)} demo={demo} inicio={1} />
+                <a className="barra-acao" href="/noticias">
+                  Ver todas as notícias <Icone nome="arrow-right" />
+                </a>
+              </div>
+            ) : (
+              !principal && <p className="vazio">Nenhuma notícia publicada.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {propria && appearance.campanhas.length > 0 && (
+        <section className="campanhas" aria-labelledby="titulo-campanhas">
+          <div className="wrap">
+            <h2 className="rotulo-secao" id="titulo-campanhas">
+              Programas e campanhas
+            </h2>
+            <ul>
+              {appearance.campanhas.map(({ titulo, href, foto }, i) => (
+                <li key={i}>
+                  <a href={href}>
+                    {foto && (
+                      <span className="foto duotone">
+                        <img
+                          src={"/api/media/" + foto.assetId}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </span>
+                    )}
+                    <span>{titulo}</span>
+                  </a>
                 </li>
               ))}
             </ul>
-          ) : (
-            !lead && <p className="empty-state">Nenhuma notícia publicada.</p>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </>
   );
 }

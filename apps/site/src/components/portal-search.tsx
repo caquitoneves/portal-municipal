@@ -1,8 +1,11 @@
+import { Icone } from "./icone.tsx";
+
+/** Busca do portal (atalho 3 do eMAG aponta para o campo #busca). */
 export function PortalSearch({ className = "campo" }: { className?: string }) {
   return (
     <form className={className} role="search" action="/busca">
       <label className="sr-only" htmlFor="busca">
-        Buscar páginas e notícias
+        Buscar serviços, páginas e notícias
       </label>
       <input
         id="busca"
@@ -12,7 +15,10 @@ export function PortalSearch({ className = "campo" }: { className?: string }) {
         maxLength={100}
         required
       />
-      <button type="submit">Buscar</button>
+      <button type="submit">
+        <Icone nome="magnifying-glass" />
+        <span>Buscar</span>
+      </button>
     </form>
   );
 }

@@ -1,5 +1,7 @@
 import type { PublicSiteEntry, SiteKind } from "@portal/contracts";
 import { entryHref } from "./content.tsx";
+import { Icone } from "./icone.tsx";
+import { Interna } from "./interna.tsx";
 
 export const directorySections = {
   servicos: { title: "Carta de Serviços", kind: "service" },
@@ -27,28 +29,26 @@ export function Directory({
     a.payload.title.localeCompare(b.payload.title, "pt-BR"),
   );
   return (
-    <div className="portal-wrap interior">
-      <a className="back-link" href="/">
-        ← Início
-      </a>
-      <h1>{title}</h1>
-      {sorted.length ? (
-        <ul className="quick-grid">
-          {sorted.map((entry) => (
-            <li key={entry.id}>
-              <a href={entryHref(entry)}>
-                {entry.payload.title}
-                <span aria-hidden="true">→</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty-state">
-          {kind === "service" ? "Nenhum serviço publicado." : "Nenhuma unidade publicada."}
-        </p>
-      )}
-    </div>
+    <Interna titulo={title} trilha={[]}>
+      <div className="wrap" style={{ paddingBlock: "2rem 3rem" }}>
+        {sorted.length ? (
+          <ul className="servicos-para">
+            {sorted.map((entry) => (
+              <li key={entry.id}>
+                <a href={entryHref(entry)}>
+                  <Icone nome={kind === "service" ? "file-text" : "house-line"} />
+                  <span>{entry.payload.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="vazio">
+            {kind === "service" ? "Nenhum serviço publicado." : "Nenhuma unidade publicada."}
+          </p>
+        )}
+      </div>
+    </Interna>
   );
 }
 
@@ -71,17 +71,15 @@ export function DirectoryEntry({ entry }: { entry: PublicSiteEntry }) {
           ["Contato", payload.contact],
         ]
       : [];
-  const directory = directorySections[service ? "servicos" : "estrutura-organizacional"];
+  const route = service ? "servicos" : "estrutura-organizacional";
   return (
-    <div className="portal-wrap interior">
-      <nav className="breadcrumbs" aria-label="Caminho da página">
-        <a href="/">Início</a>
-        <span aria-hidden="true">/</span>
-        <a href={service ? "/servicos" : "/estrutura-organizacional"}>{directory.title}</a>
-      </nav>
-      <article className="article">
-        <h1>{payload.title}</h1>
-        <dl className="document-body directory-fields">
+    <Interna
+      titulo={payload.title}
+      trilha={[{ href: "/" + route, rotulo: directorySections[route].title }]}
+      busca={false}
+    >
+      <article className="leitura">
+        <dl className="campos">
           {fields.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -90,6 +88,6 @@ export function DirectoryEntry({ entry }: { entry: PublicSiteEntry }) {
           ))}
         </dl>
       </article>
-    </div>
+    </Interna>
   );
 }

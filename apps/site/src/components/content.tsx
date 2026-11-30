@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icone } from "./icone.tsx";
 import type { PublicSiteEntry, SitePayload } from "@portal/contracts";
 
 type Document = Extract<SitePayload, { kind: "page" }>["body"];
@@ -55,7 +56,7 @@ function renderText(content: Paragraph["content"]) {
 
 export function DocumentBody({ document }: { document: Document }) {
   return (
-    <div className="document-body">
+    <div className="conteudo-texto">
       {document.content.map((block, index) => {
         if (block.type === "paragraph") return <p key={index}>{renderText(block.content)}</p>;
         if (block.type === "heading") {
@@ -65,7 +66,7 @@ export function DocumentBody({ document }: { document: Document }) {
         if (block.type === "table") {
           const [heading, ...rows] = block.content;
           return (
-            <div className="table-scroll" key={index}>
+            <div className="tabela" key={index}>
               <table>
                 <thead>
                   <tr>
@@ -112,40 +113,68 @@ export function DocumentBody({ document }: { document: Document }) {
   );
 }
 
-export function NewsCards({
+/** Fotos de exemplo da demonstração (CC0, créditos em public/fotos/CREDITOS.txt). */
+const fotosDemo = ["/fotos/escola.avif", "/fotos/saude.avif", "/fotos/calcamento.avif"];
+
+export function fotoDaNoticia(entry: PublicSiteEntry, indice: number, demo: boolean) {
+  if (isNews(entry) && entry.payload.image)
+    return { src: "/api/media/" + entry.payload.image.assetId, alt: entry.payload.image.alt };
+  return demo ? { src: fotosDemo[indice % fotosDemo.length]!, alt: "" } : null;
+}
+
+/**
+ * Notícias em xadrez (V8): foto e texto alternados; no celular, foto em cima e
+ * texto embaixo. Foto nas cores do órgão (duotone por filtro SVG, sem JS);
+ * notícia sem foto vira bloco no tom escuro com o ícone grande.
+ */
+export function Xadrez({
   entries,
+  demo,
   heading = "h3",
+  inicio = 0,
 }: {
   entries: PublicSiteEntry[];
+  demo: boolean;
   heading?: "h2" | "h3";
+  inicio?: number;
 }) {
   const Heading = heading;
-  const news = entries.filter(isNews);
-  if (news.length === 0) return <p className="empty-state">Nenhuma notícia publicada.</p>;
+  const noticias = entries.filter(isNews);
+  if (noticias.length === 0) return <p className="vazio">Nenhuma notícia publicada.</p>;
   return (
-    <div className="news-grid">
-      {news.map((entry) => (
-        <article className="news-card" key={entry.id}>
-          {entry.payload.image && (
-            <img
-              className="card-photo"
-              src={"/api/media/" + entry.payload.image.assetId}
-              alt={entry.payload.image.alt}
-              loading="lazy"
-            />
-          )}
-          <div className="card-body">
-            <p className="card-meta">
-              <PublishedDate date={entry.publishedAt} />
-              {entry.payload.category ? " · " + entry.payload.category : ""}
-            </p>
-            <Heading>
-              <a href={entryHref(entry)}>{entry.payload.title}</a>
-            </Heading>
-            <p>{synopsis(entry.payload.body)}</p>
-          </div>
-        </article>
-      ))}
-    </div>
+    <ul className="xadrez">
+      {noticias.map((entry, i) => {
+        const foto = fotoDaNoticia(entry, inicio + i, demo);
+        return (
+          <li key={entry.id}>
+            {foto ? (
+              <div className="foto duotone">
+                <img
+                  src={foto.src}
+                  alt={foto.alt}
+                  width={640}
+                  height={360}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            ) : (
+              <div className="foto sem-foto">
+                <Icone nome="megaphone" />
+              </div>
+            )}
+            <div className="texto">
+              <p className="meta">
+                {entry.payload.category && <strong>{entry.payload.category}</strong>}
+                <PublishedDate date={entry.publishedAt} />
+              </p>
+              <Heading>
+                <a href={entryHref(entry)}>{entry.payload.title}</a>
+              </Heading>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

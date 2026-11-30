@@ -1,0 +1,48 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Acessibilidade } from "./acessibilidade.tsx";
+import { Interna } from "./interna.tsx";
+
+/**
+ * Critério 13 (Acessibilidade) da Cartilha PNTP 2026, pp. 175–180. Nenhum dos
+ * itens exige barra de acessibilidade visível no topo (conferido em 30/11/2026):
+ * 13.1 pede o símbolo em destaque; 13.2, o caminho de páginas; 13.3, alto
+ * contraste; 13.4, redimensionamento de texto; 13.5 (recomendado), mapa do site.
+ */
+describe("PNTP 2026, critério 13 (Cartilha pp. 175–180)", () => {
+  const painel = renderToStaticMarkup(createElement(Acessibilidade));
+
+  it("13.1 (p. 176): símbolo de acessibilidade num botão sempre visível, com nome acessível", () => {
+    expect(painel).toMatch(/<button[^>]*class="botao-acessibilidade"/);
+    expect(painel).toContain('<span class="sr-only">Acessibilidade</span>');
+    expect(painel).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+
+  it("13.2 (p. 177): página interna mostra o caminho percorrido", () => {
+    const html = renderToStaticMarkup(
+      createElement(Interna, {
+        titulo: "Matrículas 2027",
+        trilha: [{ href: "/noticias", rotulo: "Notícias" }],
+        children: createElement("p", null, "Texto"),
+      }),
+    );
+    expect(html).toContain('aria-label="Caminho da página"');
+    expect(html).toMatch(/<a href="\/">Início<\/a>.*<a href="\/noticias">Notícias<\/a>/s);
+    expect(html).toContain('<span aria-current="page">Matrículas 2027</span>');
+  });
+
+  it("13.3 (p. 178): opção de alto contraste", () => {
+    expect(painel).toMatch(/data-contraste="true" aria-pressed="false"[^>]*>.*Alto contraste/s);
+  });
+
+  it("13.4 (p. 179): aumentar, diminuir e restaurar o tamanho do texto", () => {
+    for (const rotulo of ["Diminuir texto", "Tamanho padrão do texto", "Aumentar texto"])
+      expect(painel).toContain(`aria-label="${rotulo}"`);
+  });
+
+  it("Libras: o painel tem o botão Abrir VLibras, que aciona o widget oficial", () => {
+    expect(painel).toMatch(/data-vlibras="true".*Abrir VLibras/s);
+    expect(painel).toContain("VLibrasWidget");
+  });
+});

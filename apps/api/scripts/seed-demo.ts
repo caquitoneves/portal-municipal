@@ -15,6 +15,7 @@ import {
 import type { AdminContext } from "../src/platform/auth/admin-access.ts";
 import { createDatabaseAccess } from "../src/platform/db/with-org.ts";
 import { primaryEntries, secondaryEntries, type DemoEntry } from "./demo-content.ts";
+import { pastaMidia, seedAparencia, seedPapeis } from "./demo-aparencia.ts";
 
 const credentialsDir = new URL("../.local/", import.meta.url);
 const credentials = new URL("m2a-demo.txt", credentialsDir);
@@ -24,7 +25,7 @@ const tenants = [
     slug: "demo",
     name: "Prefeitura Municipal de Demonstração",
     hosts: ["localhost", "demo.localhost"],
-    color: "#0d8a6a",
+    color: "#2a6fb0",
     entries: primaryEntries,
   },
   {
@@ -150,6 +151,7 @@ try {
       "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'admin') on conflict do nothing",
       [account.id, org.id],
     );
+    if (tenant.slug === "demo") await seedPapeis(owner, org.id);
     orgs.push({ ...tenant, orgId: org.id });
   }
   await owner.query("commit");
@@ -160,8 +162,19 @@ try {
       tenant.entries,
     );
     console.log(tenant.slug + ": " + inserted + " novos itens fictícios.");
+    if (tenant.slug === "demo") {
+      const gravada = await seedAparencia(
+        access,
+        { orgId: tenant.orgId, userId: account.id, role: "implantacao", ip: "127.0.0.1" },
+        pastaMidia(process.env.API_STORAGE_DIR),
+      );
+      if (gravada) console.log("demo: aparência da V8 publicada (marca fictícia, azul e coral).");
+    }
   }
   console.log("Credencial local do painel: apps/api/.local/m2a-demo.txt");
+  console.log(
+    "Contas por papel (editora, publicador, implantação): apps/api/.local/m2a-demo-papeis.txt",
+  );
 } finally {
   await Promise.all([owner.end(), access.close()]);
 }
