@@ -1,19 +1,24 @@
 # Plataformas de portal identificadas em campo. Sinais = domínios ou trechos de HTML/rede.
+# papel = o que o fornecedor faz no portal, para a linha "Fornecedores: ..." do relatório.
 sai:
   nome: "SAI"
+  papel: "transparência"
   sinais: ["sai2.io.org.br", "<title>SAI -"]
   vistos_em: ["Piatã/BA", "Jitaúna/BA"]
   falha_observada: "11.6 RREO reprovado na fase final, com arquivos publicados"
 fator_sistemas:
   nome: "Fator Sistemas"
+  papel: "transparência"
   sinais: ["transparencia.fatorsistemas.com.br"]
   vistos_em: ["Ibitiara/BA", "Aiquara/BA"]
   falha_observada: "3.1 receitas (previsão e realização) reprovado"
 ipm:
-  nome: "IPM Brasil (SIC)"
+  nome: "IPM"
+  papel: "e-SIC"
   sinais: ["ipmbrasil.org.br"]
   vistos_em: ["Souto Soares/BA"]
 sgouve:
-  nome: "SGOuve (ouvidoria)"
+  nome: "SGOuve"
+  papel: "ouvidoria"
   sinais: ["sgouve.com.br"]
   vistos_em: ["Souto Soares/BA"]

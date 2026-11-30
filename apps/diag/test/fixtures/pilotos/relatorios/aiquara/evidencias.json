@@ -11,7 +11,17 @@
     "resultado": "atende",
     "url": "https://transparencia.aiquara.ba.gov.br/homepage",
     "coletadoEm": "2026-11-29T20:03:17.441Z",
-    "trecho": "Mais de um fornecedor observado: SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/homepage); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://transparencia.aiquara.ba.gov.br/homepage); SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/transparencia-operacional)"
+    "trecho": "Mais de um fornecedor observado: SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/homepage); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://transparencia.aiquara.ba.gov.br/homepage); SAI (sinal \"sai2.io.org.br\" via dominio em https://transparencia.aiquara.ba.gov.br/transparencia-operacional)",
+    "fornecedores": [
+      {
+        "nome": "SAI",
+        "papel": "transparência"
+      },
+      {
+        "nome": "Fator Sistemas",
+        "papel": "transparência"
+      }
+    ]
   },
   {
     "item": "menu_transparencia",

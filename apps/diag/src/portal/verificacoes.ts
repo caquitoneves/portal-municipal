@@ -90,12 +90,18 @@ export function verificarPlataforma(
     .map((s) => `${s.nome} (sinal "${s.sinal}" via ${s.origem} em ${s.pagina})`)
     .join("; ");
 
+  const fornecedores = nomesUnicos.map((nome) => {
+    const papel = sinais.find((s) => s.nome === nome)?.papel;
+    return papel ? { nome, papel } : { nome };
+  });
+
   return {
     item: "plataforma",
     resultado: "atende",
     url,
     coletadoEm,
     trecho: nomesUnicos.length > 1 ? `Mais de um fornecedor observado: ${detalhe}` : detalhe,
+    fornecedores,
   };
 }
 

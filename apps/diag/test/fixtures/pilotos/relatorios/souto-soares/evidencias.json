@@ -11,7 +11,21 @@
     "resultado": "atende",
     "url": "https://www.soutosoares.ba.gov.br/",
     "coletadoEm": "2026-11-29T19:58:54.480Z",
-    "trecho": "Mais de um fornecedor observado: Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/); SGOuve (ouvidoria) (sinal \"sgouve.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php)"
+    "trecho": "Mais de um fornecedor observado: Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/); SGOuve (ouvidoria) (sinal \"sgouve.com.br\" via html em https://www.soutosoares.ba.gov.br/); IPM Brasil (SIC) (sinal \"ipmbrasil.org.br\" via html em https://www.soutosoares.ba.gov.br/transparencia/conselhosaude.php)",
+    "fornecedores": [
+      {
+        "nome": "Fator Sistemas",
+        "papel": "transparência"
+      },
+      {
+        "nome": "IPM",
+        "papel": "e-SIC"
+      },
+      {
+        "nome": "SGOuve",
+        "papel": "ouvidoria"
+      }
+    ]
   },
   {
     "item": "menu_transparencia",

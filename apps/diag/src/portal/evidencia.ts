@@ -13,4 +13,6 @@ export interface Evidencia {
     destino: string;
     destinoFinal?: string;
   }[];
+  /** Só na evidência "plataforma": fornecedores reconhecidos, para a linha "Fornecedores: ...". */
+  fornecedores?: { nome: string; papel?: string }[];
 }

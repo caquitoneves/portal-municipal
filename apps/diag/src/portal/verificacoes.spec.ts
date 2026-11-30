@@ -9,7 +9,12 @@ import {
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT } from "../util/repo-root.ts";
-import { carregarPlataformas, dominiosFornecedores, type SinalPlataforma } from "./plataformas.ts";
+import {
+  carregarPlataformas,
+  dominiosFornecedores,
+  identificarSinaisPlataforma,
+  type SinalPlataforma,
+} from "./plataformas.ts";
 import type { CandidatoPaginaChave, ChavePaginaChave } from "./paginas-chave.ts";
 import type { PaginaColetada } from "../rede/coletar.ts";
 import type { ResultadoVisitaCandidatos } from "./visitar-candidatos.ts";
@@ -475,5 +480,33 @@ describe("verificarPaginasChave: fonte aceita e item único (casos reais de Sout
     expect(evidencias.filter((e) => e.item === "pagina:ouvidoria")).toHaveLength(1);
     expect(evidencias[0]).toMatchObject({ resultado: "nao_verificado" });
     expect(evidencias[0]!.trecho).toContain("sem resposta na coleta");
+  });
+});
+
+describe("verificarPlataforma: fornecedores com papel (sinais reais de Souto Soares)", () => {
+  it("lista cada fornecedor uma vez, com o papel do rules/plataformas.yaml", () => {
+    const regras = carregarPlataformas(
+      readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8"),
+    );
+    const html =
+      '<a href="https://transparencia.fatorsistemas.com.br/?id=pm_soutosoares">Transparência</a>' +
+      '<a href="https://www.ipmbrasil.org.br/visualizar-publicacoes?cod=4122">SIC</a>' +
+      '<a href="http://www.sgouve.com.br/">Ouvidoria</a>';
+    const sinais = [
+      ...identificarSinaisPlataforma([], html, regras, "https://www.soutosoares.ba.gov.br/"),
+      ...identificarSinaisPlataforma([], html, regras, "https://www.soutosoares.ba.gov.br/x"),
+    ];
+
+    const evidencia = verificarPlataforma(
+      sinais,
+      "https://www.soutosoares.ba.gov.br/",
+      COLETADO_EM,
+    );
+
+    expect(evidencia.fornecedores).toEqual([
+      { nome: "Fator Sistemas", papel: "transparência" },
+      { nome: "IPM", papel: "e-SIC" },
+      { nome: "SGOuve", papel: "ouvidoria" },
+    ]);
   });
 });

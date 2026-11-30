@@ -182,7 +182,7 @@ describe("montarAchados", () => {
     const linhas = texto!.split("\n");
     expect(linhas).toHaveLength(3);
     expect(texto).toContain(
-      "evidência: https://www.piata.ba.gov.br, coletado em 2026-11-29T12:00:00.000Z",
+      "evidência: https://www.piata.ba.gov.br, coletado em 29/11/2026, 09:00",
     );
   });
 
@@ -207,8 +207,8 @@ describe("montarNaoVerificados", () => {
       evidencia({ item: "pagina:rgf", resultado: "nao_atende" }),
     ]);
 
-    expect(texto).toContain("pagina:lgpd");
-    expect(texto).not.toContain("pagina:rgf");
+    expect(texto).toContain("15.1 — Encarregado de dados (LGPD)");
+    expect(texto).not.toContain("11.5 — RGF");
   });
 
   it("consolida itens com a mesma causa e origem sem perder os identificadores", () => {
@@ -224,7 +224,7 @@ describe("montarNaoVerificados", () => {
         trecho: "homepage sem resposta",
       }),
     ]);
-    expect(texto).toContain("pagina:receitas, pagina:despesas");
+    expect(texto).toContain("3.1 — Receitas: página da seção; 4.1 — Despesas: página da seção");
     expect(texto?.match(/evidência:/g)).toHaveLength(1);
   });
 });
@@ -237,7 +237,7 @@ describe("montarRelatorio", () => {
     expect(texto).toContain("## Resumo");
     expect(texto).toContain("## Comparação com o território");
     expect(texto).toContain("Comparáveis não disponíveis.");
-    expect(texto).toContain("Conferência automática em 2026-11-29.");
+    expect(texto).toContain("Conferência automática em 29/11/2026.");
     expect(texto).toContain("Nota estimada, sem promessa de nota ou selo.");
     expect(texto).toContain(
       "Quais itens: consulte o Radar da Transparência (o CSV oficial não informa)",
@@ -267,17 +267,22 @@ describe("montarRelatorio", () => {
     ]);
 
     expect(texto).toContain("## Até 3 achados principais");
-    expect(texto).toContain("pagina:ldo");
+    expect(texto).toContain("11.9 — LDO: página da seção** (não atende)");
   });
 
-  it("lista plataforma, HTTPS e tempo de resposta no que foi conferido e está ok", () => {
+  it("fornecedores numa linha; HTTPS e tempo de resposta no que foi conferido e está ok", () => {
     const texto = montarRelatorio(resultadoBase(), { disponivel: false }, "2026-11-29", [
-      evidencia({ item: "plataforma", resultado: "atende", trecho: "SAI detectado" }),
+      evidencia({
+        item: "plataforma",
+        resultado: "atende",
+        trecho: "SAI detectado",
+        fornecedores: [{ nome: "SAI", papel: "transparência" }],
+      }),
       evidencia({ item: "site", resultado: "atende", trecho: "HTTPS, HTTP 200 em 350ms" }),
     ]);
+    expect(texto).toContain("Fornecedores: SAI (transparência).");
     expect(texto).toContain("## O que foi conferido e está ok");
-    expect(texto).toContain("SAI detectado");
-    expect(texto).toContain("HTTPS, HTTP 200 em 350ms");
+    expect(texto).toContain("**1.1 — Sítio oficial no ar** (atende): HTTPS, HTTP 200 em 350ms");
   });
 
   it("inclui a secao de nao verificados, separada dos achados, quando so ha incerteza", () => {
@@ -287,7 +292,7 @@ describe("montarRelatorio", () => {
 
     expect(texto).not.toContain("## Até 3 achados principais");
     expect(texto).toContain("## Itens não verificados automaticamente");
-    expect(texto).toContain("pagina:lgpd");
+    expect(texto).toContain("15.1 — Encarregado de dados (LGPD): página** (não verificado)");
   });
 
   it("omite a secao de achados quando nao ha evidencias ou tudo atende", () => {
@@ -352,7 +357,7 @@ describe("cada item em uma única seção e uma única linha (evidências reais 
       if (linha.startsWith("## ")) secao = linha.slice(3);
       const m = /^- \*\*([^*]+)\*\*/.exec(linha);
       if (!m) continue;
-      for (const item of m[1]!.split(", ")) {
+      for (const item of m[1]!.split("; ")) {
         porItem.set(item, [...(porItem.get(item) ?? []), secao]);
       }
     }
@@ -370,7 +375,7 @@ describe("cada item em uma única seção e uma única linha (evidências reais 
     for (const [item, secoes] of linhasPorItem(relatorio)) {
       expect({ item, secoes }).toEqual({ item, secoes: [secoes[0]] });
     }
-    expect(linhasPorItem(relatorio).get("pagina:ouvidoria")).toEqual([
+    expect(linhasPorItem(relatorio).get("14.2 — Ouvidoria: canal eletrônico")).toEqual([
       "Itens não verificados automaticamente",
     ]);
   });
@@ -396,7 +401,9 @@ describe("cada item em uma única seção e uma única linha (evidências reais 
       },
     ]);
 
-    expect(linhasPorItem(relatorio).get("pagina:e_sic")).toEqual(["O que foi conferido e está ok"]);
+    expect(linhasPorItem(relatorio).get("12.3 — e-SIC: página")).toEqual([
+      "O que foi conferido e está ok",
+    ]);
   });
 
   it("um item com um problema confirmado e um ok fica só na seção do problema", () => {
@@ -417,6 +424,48 @@ describe("cada item em uma única seção e uma única linha (evidências reais 
       },
     ]);
 
-    expect(linhasPorItem(relatorio).get("rreo:anexos")).toEqual(["Até 3 achados principais"]);
+    expect(linhasPorItem(relatorio).get("11.6 — RREO: anexos")).toEqual([
+      "Até 3 achados principais",
+    ]);
+  });
+});
+
+describe("linguagem para o controlador (evidências reais de Souto Soares)", () => {
+  const evidencias = JSON.parse(
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "../../test/fixtures/pilotos/relatorios/souto-soares/evidencias-coleta-2026-11-29.json",
+      ),
+      "utf8",
+    ),
+  ) as Evidencia[];
+  const relatorio = montarRelatorio(
+    resultadoBase(),
+    { disponivel: false },
+    "2026-11-29",
+    evidencias,
+  );
+
+  it("nome legível com o critério do PNTP e situação por extenso", () => {
+    expect(relatorio).toContain("- **11.9 — LDO do exercício vigente** (não atende):");
+  });
+
+  it("nenhum código interno nem situação abreviada no texto", () => {
+    expect(relatorio).not.toMatch(/\*\*[a-z_]+:[a-z_]+/);
+    expect(relatorio).not.toMatch(/nao_atende|nao_verificado/);
+  });
+
+  it("datas no horário de Brasília", () => {
+    expect(relatorio).toContain("coletado em 29/11/2026, 22:03");
+    expect(relatorio).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
+    expect(relatorio).toContain("Conferência automática em 29/11/2026.");
+  });
+
+  it("fornecedores numa linha, e plataforma fora das seções de itens", () => {
+    expect(relatorio).toContain(
+      "Fornecedores: Fator Sistemas (transparência), IPM (e-SIC), SGOuve (ouvidoria).",
+    );
+    expect(relatorio).not.toContain("**Fornecedores do portal**");
   });
 });

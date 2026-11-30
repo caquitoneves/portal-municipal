@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const regraPlataformaSchema = z.object({
   nome: z.string(),
+  papel: z.string().optional(),
   sinais: z.array(z.string()).min(1),
   vistos_em: z.array(z.string()).optional(),
   falha_observada: z.string().optional(),
@@ -13,6 +14,8 @@ const arquivoPlataformasSchema = z.record(z.string(), regraPlataformaSchema);
 export interface RegraPlataforma {
   chave: string;
   nome: string;
+  /** O que o fornecedor faz no portal (ex.: "transparência", "e-SIC"). */
+  papel?: string;
   sinais: string[];
 }
 
@@ -21,6 +24,7 @@ export function carregarPlataformas(textoYaml: string): RegraPlataforma[] {
   return Object.entries(bruto).map(([chave, regra]) => ({
     chave,
     nome: regra.nome,
+    papel: regra.papel,
     sinais: regra.sinais,
   }));
 }
@@ -28,6 +32,7 @@ export function carregarPlataformas(textoYaml: string): RegraPlataforma[] {
 export interface SinalPlataforma {
   chave: string;
   nome: string;
+  papel?: string;
   sinal: string;
   origem: "dominio" | "html";
   pagina: string;
@@ -57,6 +62,7 @@ export function identificarSinaisPlataforma(
         encontrados.push({
           chave: regra.chave,
           nome: regra.nome,
+          papel: regra.papel,
           sinal,
           origem: "dominio",
           pagina,
@@ -64,7 +70,14 @@ export function identificarSinaisPlataforma(
         continue;
       }
       if (html.includes(sinal)) {
-        encontrados.push({ chave: regra.chave, nome: regra.nome, sinal, origem: "html", pagina });
+        encontrados.push({
+          chave: regra.chave,
+          nome: regra.nome,
+          papel: regra.papel,
+          sinal,
+          origem: "html",
+          pagina,
+        });
       }
     }
   }

@@ -4,6 +4,8 @@
 
 Índice 75,95%, acima da faixa do Prata (75,00%); o selo não veio por 1 item de verificação essencial pendente (de 38). Quais itens: consulte o Radar da Transparência (o CSV oficial não informa).
 
+Fornecedores: SAI (transparência), Fator Sistemas (transparência).
+
 ## Coleta do portal não concluída
 
 A coleta automática no portal não foi concluída (reprocessamento em modo somente cache; nenhuma requisição de rede foi feita). O relatório conserva as evidências disponíveis; URLs sem resposta ou sem captura permanecem não verificadas.
@@ -21,23 +23,22 @@ Gongogi: índice 76,96% (Elevado).
 
 ## O que foi conferido e está ok
 
-- **site**: HTTPS, HTTP 200 em 2432ms — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 2026-11-29T20:03:17.441Z.
-- **plataforma**: Mais de um fornecedor observado: SAI (sinal "sai2.io.org.br" via dominio em https://transparencia.aiquara.ba.gov.br/homepage); Fator Sistemas (sinal "transparencia.fatorsistemas.com.br" via html em https://transparencia.aiquara.ba.gov.br/homepage); SAI (sinal "sai2.io.org.br" via dominio em https://transparencia.aiquara.ba.gov.br/transparencia-operacional) — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 2026-11-29T20:03:17.441Z.
-- **menu_transparencia**: 11 link(s) verificado(s), nenhum com erro. — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 2026-11-29T20:04:20.877Z.
-- **pagina:receitas**: link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_aiquara, coletado em 2026-11-29T20:04:19.697Z.
-- **pagina:despesas**: link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/despesa.php?id=pm_aiquara, coletado em 2026-11-29T20:04:36.985Z.
-- **pagina:rreo**: link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rreo, coletado em 2026-11-29T20:05:31.632Z.
-- **pagina:rgf**: link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rgf, coletado em 2026-11-29T20:05:22.841Z.
-- **pagina:e_sic**: link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/lei-acesso-informacao, coletado em 2026-11-29T20:04:47.391Z.
-- **pagina:ouvidoria**: link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/ouvidoria, coletado em 2026-11-29T20:03:56.450Z.
-- **pagina:lgpd**: link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/responsavel-lgpd, coletado em 2026-11-29T20:05:40.196Z.
+- **1.1 — Sítio oficial no ar** (atende): HTTPS, HTTP 200 em 2432ms — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 29/11/2026, 17:03.
+- **Links do menu de transparência** (atende): 11 link(s) verificado(s), nenhum com erro. — https://transparencia.aiquara.ba.gov.br/homepage, coletado em 29/11/2026, 17:04.
+- **3.1 — Receitas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
+- **4.1 — Despesas: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.fatorsistemas.com.br/dados/despesa.php?id=pm_aiquara, coletado em 29/11/2026, 17:04.
+- **11.6 — RREO: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rreo, coletado em 29/11/2026, 17:05.
+- **11.5 — RGF: página da seção** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/rgf, coletado em 29/11/2026, 17:05.
+- **12.3 — e-SIC: página** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/lei-acesso-informacao, coletado em 29/11/2026, 17:04.
+- **14.2 — Ouvidoria: canal eletrônico** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/ouvidoria, coletado em 29/11/2026, 17:03.
+- **15.1 — Encarregado de dados (LGPD): página** (atende): link encontrado e confirmado (HTTP 200) — https://transparencia.aiquara.ba.gov.br/responsavel-lgpd, coletado em 29/11/2026, 17:05.
 
 ## Itens não verificados automaticamente
 
-- **ldo:exercicio_vigente**: A listagem de LDO não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/ldo, coletado em 2026-11-29T20:05:48.912Z.
-- **loa:exercicio_vigente**: A listagem de LOA não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/loa, coletado em 2026-11-29T20:05:57.990Z.
-- **ppa:exercicio_vigente**: A listagem de PPA não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/ppa, coletado em 2026-11-29T20:06:07.374Z.
+- **11.9 — LDO do exercício vigente** (não verificado): A listagem de LDO não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/ldo, coletado em 29/11/2026, 17:05.
+- **11.10 — LOA do exercício vigente** (não verificado): A listagem de LOA não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/loa, coletado em 29/11/2026, 17:05.
+- **11.8 — PPA vigente** (não verificado): A listagem de PPA não terminou de carregar a tempo. Tente novamente. — evidência: https://transparencia.aiquara.ba.gov.br/ppa, coletado em 29/11/2026, 17:06.
 
 ---
 
-Conferência automática em 2026-11-29. Não é a avaliação oficial do Tribunal de Contas nem do PNTP. Nota estimada, sem promessa de nota ou selo.
+Conferência automática em 29/11/2026. Não é a avaliação oficial do Tribunal de Contas nem do PNTP. Nota estimada, sem promessa de nota ou selo.

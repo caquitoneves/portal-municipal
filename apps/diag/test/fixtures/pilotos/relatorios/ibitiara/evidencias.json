@@ -11,7 +11,13 @@
     "resultado": "atende",
     "url": "https://www.ibitiara.ba.gov.br/",
     "coletadoEm": "2026-11-29T20:00:48.025Z",
-    "trecho": "Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site)"
+    "trecho": "Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site)",
+    "fornecedores": [
+      {
+        "nome": "Fator Sistemas",
+        "papel": "transparência"
+      }
+    ]
   },
   {
     "item": "menu_transparencia",

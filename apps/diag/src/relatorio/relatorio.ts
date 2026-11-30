@@ -1,4 +1,11 @@
 import { ESSENCIAIS_TOTAL_2026, type ResultadoOficial } from "../pntp/resultado-oficial.ts";
+import {
+  dataBrasilia,
+  dataCurtaBrasilia,
+  linhaFornecedores,
+  nomeDoItem,
+  situacaoPorExtenso,
+} from "./rotulos.ts";
 import type { ResultadoComparaveis } from "../pntp/comparaveis.ts";
 import type { Evidencia, ResultadoVerificacao } from "../portal/evidencia.ts";
 
@@ -123,8 +130,16 @@ export function consolidarPorItem(evidencias: Evidencia[]): ItemConsolidado[] {
 
 function provas(evidencias: Evidencia[], rotulo: string): string {
   return evidencias
-    .map((e) => `${e.trecho} — ${rotulo}${e.url}, coletado em ${e.coletadoEm}`)
+    .map((e) => `${e.trecho} — ${rotulo}${e.url}, coletado em ${dataBrasilia(e.coletadoEm)}`)
     .join("; ");
+}
+
+/**
+ * A plataforma vira a linha "Fornecedores: ..." (ver `montarRelatorio`), não
+ * um item das seções.
+ */
+function itensDasSecoes(evidencias: Evidencia[]): Evidencia[] {
+  return evidencias.filter((e) => e.item !== "plataforma");
 }
 
 const MAX_ACHADOS = 3;
@@ -142,7 +157,7 @@ function categoriaDoItem(item: string): string {
  */
 export function montarAchados(evidencias: Evidencia[]): string | null {
   const vistos = new Set<string>();
-  const confirmados = consolidarPorItem(evidencias)
+  const confirmados = consolidarPorItem(itensDasSecoes(evidencias))
     .filter((i) => i.resultado === "nao_atende" || i.resultado === "parcial")
     .sort((a, b) => GRAVIDADE[a.resultado] - GRAVIDADE[b.resultado])
     .filter((i) => {
@@ -158,7 +173,10 @@ export function montarAchados(evidencias: Evidencia[]): string | null {
   }
 
   return confirmados
-    .map((i) => `- **${i.item}** (${i.resultado}): ${provas(i.evidencias, "evidência: ")}.`)
+    .map(
+      (i) =>
+        `- **${nomeDoItem(i.item)}** (${situacaoPorExtenso(i.resultado)}): ${provas(i.evidencias, "evidência: ")}.`,
+    )
     .join("\n");
 }
 
@@ -169,7 +187,9 @@ export function montarAchados(evidencias: Evidencia[]): string | null {
  * prova (ex.: a homepage não respondeu) saem juntos numa linha.
  */
 export function montarNaoVerificados(evidencias: Evidencia[]): string | null {
-  const pendentes = consolidarPorItem(evidencias).filter((i) => i.resultado === "nao_verificado");
+  const pendentes = consolidarPorItem(itensDasSecoes(evidencias)).filter(
+    (i) => i.resultado === "nao_verificado",
+  );
 
   if (pendentes.length === 0) {
     return null;
@@ -178,18 +198,34 @@ export function montarNaoVerificados(evidencias: Evidencia[]): string | null {
   const grupos = new Map<string, string[]>();
   for (const { item, evidencias: lista } of pendentes) {
     const prova = provas(lista, "evidência: ");
-    grupos.set(prova, [...(grupos.get(prova) ?? []), item]);
+    grupos.set(prova, [...(grupos.get(prova) ?? []), nomeDoItem(item)]);
   }
 
   return [...grupos.entries()]
-    .map(([prova, itens]) => `- **${itens.join(", ")}**: ${prova}.`)
+    .map(([prova, itens]) => `- **${itens.join("; ")}** (não verificado): ${prova}.`)
     .join("\n");
 }
 
 export function montarConferidoOk(evidencias: Evidencia[]): string {
-  const positivos = consolidarPorItem(evidencias).filter((i) => i.resultado === "atende");
+  const positivos = consolidarPorItem(itensDasSecoes(evidencias)).filter(
+    (i) => i.resultado === "atende",
+  );
   if (positivos.length === 0) return "Nenhum item positivo foi confirmado nesta coleta.";
-  return positivos.map((i) => `- **${i.item}**: ${provas(i.evidencias, "")}.`).join("\n");
+  return positivos
+    .map((i) => `- **${nomeDoItem(i.item)}** (atende): ${provas(i.evidencias, "")}.`)
+    .join("\n");
+}
+
+/** A linha "Fornecedores: ..." sai da evidência de plataforma; sem ela, nada. */
+export function montarFornecedores(evidencias: Evidencia[]): string | null {
+  const plataforma = evidencias.find((e) => e.item === "plataforma");
+  if (!plataforma) return null;
+  // Evidência gravada antes do campo `fornecedores` existir: usa o texto dela,
+  // em vez de dizer "nenhum fornecedor" contra um "atende".
+  if (!plataforma.fornecedores && plataforma.resultado === "atende") {
+    return `Fornecedores: ${plataforma.trecho}.`;
+  }
+  return linhaFornecedores(plataforma.fornecedores ?? []);
 }
 
 const RODAPE =
@@ -227,6 +263,8 @@ export function montarRelatorio(
   const naoVerificados = evidencias ? montarNaoVerificados(evidencias) : null;
   const conferidoOk = evidencias ? montarConferidoOk(evidencias) : null;
 
+  const fornecedores = evidencias ? montarFornecedores(evidencias) : null;
+
   const blocos = [
     `# Diagnóstico — ${resultado.municipio}/${resultado.uf}`,
     "",
@@ -235,6 +273,10 @@ export function montarRelatorio(
     montarResumo(resultado),
     "",
   ];
+
+  if (fornecedores !== null) {
+    blocos.push(fornecedores, "");
+  }
 
   if (avisoColeta !== null) {
     blocos.push("## Coleta do portal não concluída", "", avisoColeta, "");
@@ -256,7 +298,7 @@ export function montarRelatorio(
     blocos.push("## Itens não verificados automaticamente", "", naoVerificados, "");
   }
 
-  blocos.push("---", "", RODAPE.replace("{data}", dataColeta), "");
+  blocos.push("---", "", RODAPE.replace("{data}", dataCurtaBrasilia(dataColeta)), "");
 
   return blocos.join("\n");
 }
