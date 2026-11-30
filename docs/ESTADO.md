@@ -44,7 +44,7 @@ Atualize a cada nova conferência do fundador.
 1. ~~**6.1** Relatório em PDF.~~ Feito.
 2. ~~**6.2** Modo `--lote`.~~ Feito.
 3. ~~**6.3**~~ Feito. Linguagem para o controlador: cada item com nome legível e critério do PNTP ("11.9 — LDO do exercício vigente"), código interno só no `evidencias.json`; situações por extenso; datas no horário de Brasília ("29/11/2026, 22:03"); fornecedores em uma linha ("Fornecedores: Fator Sistemas (transparência), IPM (e-SIC)").
-4. **6.4** Capturas de tela de cada achado "não atende" e "parcial" em `capturas/`, citadas no relatório.
+4. ~~**6.4**~~ Feito (PNG da página inteira, uma por URL; PDF não é capturado e o relatório diz por quê; falha na captura não muda resultado). Capturas de tela de cada achado "não atende" e "parcial" em `capturas/`, citadas no relatório.
 5. **6.5** `relatorio.html` em cada pasta de saída; `out/index.html` com todos os diagnósticos (cidade, índice, contagem de cada situação, link); `pnpm diag:ver` serve `out/` em localhost, só leitura, sem framework.
 
 ## Fechamento do passo 5 (29/11/2026)
@@ -61,4 +61,4 @@ Lacunas de cobertura (não geram acusação, só "não verificado"): RGF das lis
 
 ## Pendências conhecidas
 
-- `capturas/` (resolvido no 6.4).
+- **Souto Soares, RGF (observado na captura de 29/11/2026):** o "RGF - 2o QUADRIMESTRE - 2026" (22/09/2026) está publicado na seção de **LDO**, não na de RGF. O achado "não está na seção de RGF" segue certo pela Cartilha (p. 44), mas o e-mail pode dizer onde ele está. Decisão do fundador.

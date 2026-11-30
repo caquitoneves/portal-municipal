@@ -15,4 +15,8 @@ export interface Evidencia {
   }[];
   /** Só na evidência "plataforma": fornecedores reconhecidos, para a linha "Fornecedores: ...". */
   fornecedores?: { nome: string; papel?: string }[];
+  /** Captura de tela da prova (caminho relativo à pasta de saída), nos achados "não atende" e "parcial". */
+  captura?: string;
+  /** Por que não há captura (ex.: o link é um PDF). */
+  semCaptura?: string;
 }

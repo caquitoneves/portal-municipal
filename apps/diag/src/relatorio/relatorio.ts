@@ -130,7 +130,14 @@ export function consolidarPorItem(evidencias: Evidencia[]): ItemConsolidado[] {
 
 function provas(evidencias: Evidencia[], rotulo: string): string {
   return evidencias
-    .map((e) => `${e.trecho} — ${rotulo}${e.url}, coletado em ${dataBrasilia(e.coletadoEm)}`)
+    .map((e) => {
+      const captura = e.captura
+        ? `; captura: ${e.captura}`
+        : e.semCaptura
+          ? `; sem captura (${e.semCaptura})`
+          : "";
+      return `${e.trecho} — ${rotulo}${e.url}, coletado em ${dataBrasilia(e.coletadoEm)}${captura}`;
+    })
     .join("; ");
 }
 

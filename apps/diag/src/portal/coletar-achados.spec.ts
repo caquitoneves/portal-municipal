@@ -58,6 +58,9 @@ function coletorFalso(paginas: Record<string, PaginaFalsa>): Coletor {
     async capturarUrlAoClicar() {
       return { url: null, motivo: "sem captura no teste", coletadoEm: COLETADO_EM };
     },
+    async capturarTela() {
+      return { ok: false, motivo: "sem captura no teste" };
+    },
     async encerrar() {},
   };
 }

@@ -1,4 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import type { StatusLink } from "../portal/verificacoes.ts";
 import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
@@ -277,6 +279,11 @@ export interface Coletor {
     captura: CapturaPorClique,
     opcoes: { semCache: boolean },
   ): Promise<ResultadoCapturaPorClique>;
+  /**
+   * Captura de tela da página inteira em PNG (passo 6.4), depois de o
+   * conteúdo estabilizar. Mesmo limitador por domínio e user-agent da coleta.
+   */
+  capturarTela(url: string, destino: string): Promise<{ ok: boolean; motivo?: string }>;
   encerrar(): Promise<void>;
 }
 
@@ -571,10 +578,43 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
     return resultado;
   }
 
+  async function capturarTela(
+    url: string,
+    destino: string,
+  ): Promise<{ ok: boolean; motivo?: string }> {
+    return limitador.executar(url, async () => {
+      const pagina = await contexto.newPage();
+      try {
+        const resposta = await pagina
+          .goto(url, { waitUntil: "networkidle", timeout: TIMEOUT_NAVEGACAO_MS })
+          .catch(() => null);
+        if (!resposta) return { ok: false, motivo: "a página não respondeu na captura" };
+        await aguardarConteudoEstavel(pagina);
+        mkdirSync(dirname(destino), { recursive: true });
+        await pagina.screenshot({ path: destino, fullPage: true });
+        return { ok: true };
+      } catch (erro) {
+        return {
+          ok: false,
+          motivo: `falha na captura: ${erro instanceof Error ? erro.message.split("\n")[0] : String(erro)}`,
+        };
+      } finally {
+        await pagina.close().catch(() => {});
+      }
+    });
+  }
+
   async function encerrar(): Promise<void> {
     await contexto.close();
     await browser.close();
   }
 
-  return { visitarPagina, verificarStatusLinks, baixarArquivo, capturarUrlAoClicar, encerrar };
+  return {
+    visitarPagina,
+    verificarStatusLinks,
+    baixarArquivo,
+    capturarUrlAoClicar,
+    capturarTela,
+    encerrar,
+  };
 }

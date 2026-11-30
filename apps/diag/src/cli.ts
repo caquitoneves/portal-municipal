@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -21,6 +21,8 @@ import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
 import { gerarPdfRelatorio } from "./relatorio/pdf.ts";
 import { executarLote, montarResumoLote, parseArquivoLote } from "./lote.ts";
+import { capturarAchados } from "./relatorio/capturas.ts";
+import { criarColetor } from "./rede/coletar.ts";
 
 const cliArgsSchema = z
   .object({
@@ -139,6 +141,42 @@ export function gerarDiagnostico(args: Pick<CliArgs, "ibge" | "url">): Diagnosti
  */
 const TEMPO_MAXIMO_POR_CIDADE_MS = 10 * 60 * 1000;
 
+/**
+ * Capturas de tela dos achados "não atende" e "parcial" em `<outDir>/capturas/`
+ * (passo 6.4). Só apresentação: uma falha aqui (ex.: o navegador não abriu)
+ * não muda nenhum resultado nem derruba o diagnóstico.
+ */
+async function capturarTelasDosAchados(
+  evidencias: Evidencia[],
+  outDir: string,
+  log: (mensagem: string) => void,
+): Promise<Evidencia[]> {
+  const temAchado = evidencias.some(
+    (e) => e.resultado === "nao_atende" || e.resultado === "parcial",
+  );
+  if (!temAchado) return evidencias;
+
+  rmSync(join(outDir, "capturas"), { recursive: true, force: true });
+  try {
+    const coletor = await criarColetor(join(REPO_ROOT, ".cache"));
+    try {
+      const comCapturas = await capturarAchados(evidencias, outDir, (url, destino) =>
+        coletor.capturarTela(url, destino),
+      );
+      const total = new Set(comCapturas.map((e) => e.captura).filter(Boolean)).size;
+      log(`Capturas: ${total} em ${join(outDir, "capturas")}`);
+      return comCapturas;
+    } finally {
+      await coletor.encerrar();
+    }
+  } catch (erro) {
+    console.error(
+      `Capturas de tela não geradas: ${erro instanceof Error ? erro.message : String(erro)}`,
+    );
+    return evidencias;
+  }
+}
+
 export interface ResultadoExecucao {
   municipio: string;
   outDir: string;
@@ -177,6 +215,8 @@ export async function executarDiagnostico(
     console.error(`Não foi possível coletar evidências no portal: ${motivoFalhaColeta}`);
   }
   log(`Coleta: ${Math.round((Date.now() - inicio) / 1000)} s.`);
+
+  evidencias = await capturarTelasDosAchados(evidencias, diagnostico.outDir, log);
 
   const relatorioFinal = montarRelatorio(
     diagnostico.resultado,

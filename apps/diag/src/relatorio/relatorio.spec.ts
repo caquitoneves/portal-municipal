@@ -469,3 +469,29 @@ describe("linguagem para o controlador (evidências reais de Souto Soares)", () 
     expect(relatorio).not.toContain("**Fornecedores do portal**");
   });
 });
+
+describe("capturas citadas nos achados (passo 6.4)", () => {
+  it("cita o arquivo da captura ou diz por que não há", () => {
+    const texto = montarAchados([
+      evidencia({
+        item: "ldo:exercicio_vigente",
+        resultado: "nao_atende",
+        trecho: "exercício 2026 não localizado",
+        captura: "capturas/01-ldo-do-exercicio-vigente.png",
+      }),
+      evidencia({
+        item: "rreo:anexos",
+        resultado: "parcial",
+        trecho: "anexo 3 não encontrado",
+        semCaptura: "arquivo PDF: o documento está no link da evidência",
+      }),
+    ]);
+
+    expect(texto).toContain(
+      "coletado em 29/11/2026, 09:00; captura: capturas/01-ldo-do-exercicio-vigente.png.",
+    );
+    expect(texto).toContain(
+      "coletado em 29/11/2026, 09:00; sem captura (arquivo PDF: o documento está no link da evidência).",
+    );
+  });
+});

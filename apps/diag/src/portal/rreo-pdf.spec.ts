@@ -61,6 +61,9 @@ function coletorComArquivos(
         ? { url: capturavel, coletadoEm: COLETADO_EM }
         : { url: null, motivo: "a linha não foi encontrada na listagem", coletadoEm: COLETADO_EM };
     },
+    async capturarTela() {
+      return { ok: false, motivo: "sem captura no teste" };
+    },
     async encerrar() {},
   };
 }

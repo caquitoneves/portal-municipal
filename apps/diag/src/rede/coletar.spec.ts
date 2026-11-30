@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,6 +36,26 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
     writeFileSync(caminho, html, "utf8");
     return pathToFileURL(caminho).href;
   }
+
+  it("captura a tela da página em PNG, com a tabela carregada por script (passo 6.4)", async () => {
+    const url = escreverFixture(
+      "captura.html",
+      `<!DOCTYPE html><html><body><table id="t"></table>
+        <script>
+          setTimeout(() => {
+            document.getElementById("t").innerHTML = "<tr><td>LDO 2027</td></tr>";
+          }, 300);
+        </script>
+      </body></html>`,
+    );
+    const destino = join(diretorio, "capturas", "01-ldo-do-exercicio-vigente.png");
+
+    const resultado = await coletor.capturarTela(url, destino);
+
+    expect(resultado).toEqual({ ok: true });
+    const png = readFileSync(destino);
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+  });
 
   it("expande um menu que so mostra os links (ex.: SIC em /e-sic) depois de aberto", async () => {
     const url = escreverFixture(
