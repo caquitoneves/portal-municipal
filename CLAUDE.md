@@ -26,7 +26,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 
 ## Marco atual: monitor interno do PNCP
 
-- O monitor interno do PNCP aguarda especificação própria e autorização para começar. Sua versão mínima tem limite de uma semana de trabalho, conforme `docs/ARCHITECTURE.md` §6.11.
+- O monitor interno do PNCP segue `docs/specs/monitor-pncp.md`. Sua versão mínima tem limite de uma semana de trabalho, conforme `docs/ARCHITECTURE.md` §6.11.
 - O M1 está congelado e recebe somente correções de erro. A CLI de diagnóstico roda na máquina do fundador (Windows 11 + Node 24).
 - A sequência é M1 → monitor interno do PNCP → M2a. Troque o marco atual para M2a depois de concluir o monitor. Para iniciar o passo 2.1, siga os pré-requisitos de `docs/specs/M2-base-e-site.md` e aguarde o ok do fundador.
 

@@ -1,0 +1,13 @@
+{
+  "name": "pncp-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/cli.ts",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check src"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

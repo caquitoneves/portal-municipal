@@ -5,7 +5,8 @@
   "scripts": {
     "test": "pnpm -r run test",
     "lint": "pnpm -r run lint",
-    "diag:ver": "pnpm --filter diag ver"
+    "diag:ver": "pnpm --filter diag ver",
+    "pncp:monitor": "pnpm --filter pncp-monitor dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
