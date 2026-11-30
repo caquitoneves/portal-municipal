@@ -36,6 +36,8 @@ Atualize a cada nova conferência do fundador.
 | 29/11/2026 | Cartilha PNTP: consultar só a página do critério em implementação e citar a página no código ou no teste. |
 | 29/11/2026 | Formato do `--lote`: CSV com `ibge` e `url` opcional (spec M1, seção 2). |
 | 29/11/2026 | **Lista de anexos do RREO não será validada agora.** Os relatórios de Piatã e Jitaúna já mostram todos os anexos de referência encontrados; validar a lista só trocaria "não verificado" por "atende", sem gerar achado. **Causa do 11.6 em Piatã e Jitaúna: desconhecida; os anexos de referência estão presentes nos PDFs atuais.** |
+| 29/11/2026 | **Mudança de regra (a única do passo 6, aprovada pelo fundador): item publicado na seção errada.** Antes de um "não atende" por período ou exercício ausente (atualidade de RREO/RGF, exercício vigente de LDO/LOA/PPA), o item é procurado nas outras listagens já coletadas da mesma prefeitura. Achou: "parcial", com o texto "publicado em <data>, mas cadastrado na seção de <X>; a Cartilha pede a seção própria (p. 44)", e a evidência aponta a listagem onde está. Caso real: o RGF do 2º quadrimestre de 2026 de Souto Soares, na seção de LDO. |
+| 29/11/2026 | SICONFI: o relatório só afirma o que a ferramenta conferiu; o fundador acrescenta o SICONFI no e-mail de Aiquara. |
 | 29/11/2026 | Aiquara, RREO: a acusação fica. O texto da atualidade passa a dizer o que a seção tem e todos os períodos exigíveis ausentes do ano, citando a seção própria (Cartilha p. 44). O dado do SICONFI foi conferido pelo fundador, não pelo diagnóstico, e por isso não entra no texto gerado automaticamente. |
 
 ## Plano do passo 6 (só apresentação)
@@ -58,6 +60,11 @@ Atualize a cada nova conferência do fundador.
 
 Lacunas de cobertura (não geram acusação, só "não verificado"): RGF das listagens SAI (Piatã, Jitaúna, Aiquara) sem período reconhecido; receitas e despesas (Fator Sistemas).
 
+## Ideias futuras
+
+- **Consulta à API do SICONFI** (Tesouro Nacional): conferir se o RREO/RGF ausente do portal foi entregue ao Tesouro, como o fundador fez à mão em Aiquara. Seria uma fonte nova de dados; hoje o relatório só afirma o que a ferramenta confere no portal.
+- **Câmaras municipais**: fora de escopo até o primeiro contrato.
+
 ## Pendências conhecidas
 
-- **Souto Soares, RGF (observado na captura de 29/11/2026):** o "RGF - 2o QUADRIMESTRE - 2026" (22/09/2026) está publicado na seção de **LDO**, não na de RGF. O achado "não está na seção de RGF" segue certo pela Cartilha (p. 44), mas o e-mail pode dizer onde ele está. Decisão do fundador.
+- Nenhuma em aberto. (O RGF de Souto Soares na seção de LDO foi resolvido pela regra do item na seção errada.)

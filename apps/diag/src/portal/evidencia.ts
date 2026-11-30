@@ -19,4 +19,14 @@ export interface Evidencia {
   captura?: string;
   /** Por que não há captura (ex.: o link é um PDF). */
   semCaptura?: string;
+  /**
+   * Nos "não atende" por período ou exercício ausente: o que falta, para
+   * procurar nas outras seções (`secao-errada.ts`).
+   */
+  ausente?: {
+    categoria: "ldo" | "loa" | "ppa" | "rreo" | "rgf";
+    ano: number;
+    tipo?: "bimestre" | "quadrimestre" | "semestre";
+    periodo?: number;
+  };
 }

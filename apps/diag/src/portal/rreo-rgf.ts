@@ -407,6 +407,7 @@ export function verificarAtualidade(
       ...base,
       resultado: "nao_atende",
       trecho: textoAusencia(relevantes, tipo, categoria, exigivel, rotulo, prazo),
+      ausente: { categoria, ano: exigivel.ano, tipo, periodo: exigivel.periodo },
     };
   }
 

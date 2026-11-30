@@ -45,6 +45,7 @@ import {
   type TipoPeriodo,
 } from "./rreo-rgf.ts";
 import { linksDePaginacao } from "./paginacao.ts";
+import { procurarEmOutraSecao, type ListagemColetada } from "./secao-errada.ts";
 import {
   verificarLinksMenu,
   verificarPaginasChave,
@@ -214,6 +215,7 @@ export async function verificarInstrumentoVigente(
         `exercício ${anoVigente()} não localizado na listagem consultada; exercícios encontrados: ` +
         anosPorCandidatoPertinente.join("; ") +
         ". Outros canais, como edições do Diário Oficial, não foram verificados.",
+      ausente: { categoria: instrumento, ano: anoVigente() },
     },
     ...linksQuebrados,
   ];
@@ -300,6 +302,34 @@ export async function lerListagemPaginada(
     periodos.push(...extrairPeriodos(extra.html));
   }
   return { periodos, motivoIncompleta: null };
+}
+
+const REGEX_ITEM_DE_LISTAGEM =
+  /^(ldo|loa|ppa):exercicio_vigente$|^(rreo|rgf):(atualidade|serie_historica)$/;
+
+/**
+ * As listagens de LDO/LOA/PPA/RREO/RGF consultadas nesta coleta, relidas do
+ * cache do coletor (foram gravadas agora mesmo; nenhuma requisição nova).
+ */
+async function listagensConsultadas(
+  coletor: Coletor,
+  evidencias: Evidencia[],
+): Promise<ListagemColetada[]> {
+  const listagens: ListagemColetada[] = [];
+  const vistas = new Set<string>();
+  for (const evidencia of evidencias) {
+    const m = REGEX_ITEM_DE_LISTAGEM.exec(evidencia.item);
+    if (!m) continue;
+    const categoria = (m[1] ?? m[2]) as ListagemColetada["categoria"];
+    const chave = `${categoria} ${evidencia.url}`;
+    if (vistas.has(chave)) continue;
+    vistas.add(chave);
+    const pagina = await coletor.visitarPagina(evidencia.url, { semCache: false });
+    if (pagina.statusHttp !== null && pagina.statusHttp < 400) {
+      listagens.push({ categoria, url: evidencia.url, html: pagina.html });
+    }
+  }
+  return listagens;
 }
 
 /** Com a listagem incompleta, "não atende" e "parcial" viram "não verificado". */
@@ -590,6 +620,12 @@ export async function coletarAchados(
       }
     }
 
+    // Item ausente da própria seção pode estar em outra (regra de 29/11/2026).
+    const comSecaoErrada = procurarEmOutraSecao(
+      [...evidenciasExercicioVigente, ...evidenciasRreoRgf],
+      await listagensConsultadas(coletor, [...evidenciasExercicioVigente, ...evidenciasRreoRgf]),
+    );
+
     return {
       pagina,
       evidencias: [
@@ -597,8 +633,7 @@ export async function coletarAchados(
         evidenciaPlataforma,
         evidenciaMenu,
         ...evidenciasPaginasChave,
-        ...evidenciasExercicioVigente,
-        ...evidenciasRreoRgf,
+        ...comSecaoErrada,
       ],
     };
   }
