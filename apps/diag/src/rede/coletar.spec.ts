@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarColetor, type Coletor } from "./coletar.ts";
 
 /**
@@ -16,15 +16,20 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
   let diretorio: string;
   let coletor: Coletor;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     diretorio = mkdtempSync(join(tmpdir(), "diag-coletor-"));
     coletor = await criarColetor(join(diretorio, ".cache"));
   });
 
-  afterEach(async () => {
-    await coletor.encerrar();
-    rmSync(diretorio, { recursive: true, force: true });
-  });
+  // As fixtures têm URLs distintas. Compartilhar o coletor evita abrir e
+  // encerrar um processo Chromium por teste, o que é lento no Windows.
+  afterAll(async () => {
+    try {
+      await coletor?.encerrar();
+    } finally {
+      if (diretorio) rmSync(diretorio, { recursive: true, force: true });
+    }
+  }, 120_000);
 
   function escreverFixture(nome: string, html: string): string {
     const caminho = join(diretorio, nome);
