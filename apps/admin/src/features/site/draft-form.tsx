@@ -122,8 +122,25 @@ export function DraftForm({
     }
   }
 
+  const etapa = entry?.state ?? "draft";
+  const temImagem = !!file || (!!previousImage && !removeImage);
+  const textoDoCorpo = JSON.stringify(body).length > 80;
   return (
-    <form className="draft" onSubmit={submit}>
+    <form className="draft editor-guiado" onSubmit={submit}>
+      <ol className="etapas" aria-label="Situação do conteúdo">
+        {(
+          [
+            ["draft", "Rascunho"],
+            ["review", "Em revisão"],
+            ["published", "No site"],
+          ] as const
+        ).map(([valor, rotulo], i) => (
+          <li key={valor} aria-current={etapa === valor ? "step" : undefined}>
+            <b>{i + 1}</b>
+            {rotulo}
+          </li>
+        ))}
+      </ol>
       {error && (
         <p className="notice error" role="alert">
           {error}
@@ -186,14 +203,26 @@ export function DraftForm({
               />
             </div>
             <div className="field">
-              <label htmlFor="cover">Imagem da notícia</label>
-              <input
-                id="cover"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                aria-describedby="cover-help"
-                onChange={(event) => setFile(event.target.files?.[0])}
-              />
+              <span className="rotulo-campo" id="cover-rotulo">
+                Foto da notícia
+              </span>
+              <div className="arquivo">
+                <input
+                  id="cover"
+                  className="sr-only"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-labelledby="cover-rotulo cover-botao"
+                  aria-describedby="cover-help"
+                  onChange={(event) => setFile(event.target.files?.[0])}
+                />
+                <label htmlFor="cover" className="botao secundario pequeno" id="cover-botao">
+                  {temImagem ? "Trocar foto" : "Escolher foto"}
+                </label>
+                <span className="arquivo-nome">
+                  {file?.name ?? (previousImage ? "Foto atual" : "Nenhuma foto escolhida")}
+                </span>
+              </div>
               <p className="field-help" id="cover-help">
                 PNG, JPEG ou WebP, até 512 KiB.
               </p>
@@ -210,7 +239,7 @@ export function DraftForm({
             )}
             {(file || (previousImage && !removeImage)) && (
               <div className="field">
-                <label htmlFor="cover-alt">Texto alternativo da imagem</label>
+                <label htmlFor="cover-alt">Descreva a foto para quem não enxerga</label>
                 <input
                   id="cover-alt"
                   name="alt"
@@ -312,6 +341,25 @@ export function DraftForm({
           </div>
         )}
       </fieldset>
+      {kind === "news" && (
+        <aside className="antes-de-enviar" aria-labelledby="antes-titulo">
+          <h2 id="antes-titulo">Antes de enviar</h2>
+          <ul className="checklist">
+            <li className={title.trim() ? "ok" : "falta"}>
+              {title.trim() ? "Título preenchido" : "Falta o título"}
+            </li>
+            <li className={temImagem ? "ok" : "falta"}>
+              {temImagem
+                ? "Foto escolhida (descreva a foto)"
+                : "Sem foto: o site mostra um bloco com ícone"}
+            </li>
+            <li className={textoDoCorpo ? "ok" : "falta"}>
+              {textoDoCorpo ? "Texto escrito" : "Escreva o texto da notícia"}
+            </li>
+          </ul>
+          <p className="aviso">Ninguém vê esta notícia no site até um publicador aprovar.</p>
+        </aside>
+      )}
       <div className="action-row">
         <Button type="submit" disabled={pending || saving}>
           {saving ? "Salvando…" : "Salvar rascunho"}

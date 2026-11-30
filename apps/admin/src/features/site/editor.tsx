@@ -86,12 +86,13 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
       </p>
       <div className="editor">
         <div className="editor-tools" role="group" aria-label="Formatação">
-          <label className="sr-only" htmlFor="heading-level">
-            Estilo do parágrafo
+          <label htmlFor="heading-level" className="rotulo-estilo">
+            Estilo do texto
           </label>
           <select
             id="heading-level"
             value={formats.heading}
+            title="Texto normal ou subtítulos, em ordem (Subtítulo antes de Subtítulo menor)"
             onChange={(event) => {
               const level = Number(event.currentTarget.value) as 0 | 2 | 3 | 4 | 5 | 6;
               const chain = editor.chain().focus();
@@ -99,16 +100,25 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
               else chain.setHeading({ level }).run();
             }}
           >
-            <option value={0}>Parágrafo</option>
-            {[2, 3, 4, 5, 6].map((level) => (
+            <option value={0}>Texto normal</option>
+            {(
+              [
+                [2, "Subtítulo"],
+                [3, "Subtítulo menor"],
+                [4, "Tópico"],
+                [5, "Tópico menor"],
+                [6, "Detalhe"],
+              ] as const
+            ).map(([level, nome]) => (
               <option value={level} key={level}>
-                Título {level}
+                {nome}
               </option>
             ))}
           </select>
           <button
             type="button"
             aria-pressed={formats.bold}
+            title="Negrito (Ctrl+B)"
             onClick={() => editor.chain().focus().toggleBold().run()}
           >
             Negrito
@@ -116,6 +126,7 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
           <button
             type="button"
             aria-pressed={formats.italic}
+            title="Itálico (Ctrl+I)"
             onClick={() => editor.chain().focus().toggleItalic().run()}
           >
             Itálico
@@ -123,6 +134,7 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
           <button
             type="button"
             aria-pressed={formats.bulletList}
+            title="Lista com marcadores"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           >
             Marcadores
@@ -130,6 +142,7 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
           <button
             type="button"
             aria-pressed={formats.orderedList}
+            title="Lista numerada"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           >
             Lista numerada
@@ -137,6 +150,7 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
           <button
             type="button"
             disabled={formats.table}
+            title="Inserir uma tabela com linha de cabeçalho"
             onClick={() =>
               editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run()
             }
@@ -145,10 +159,18 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
           </button>
           {formats.table && (
             <>
-              <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
+              <button
+                type="button"
+                title="Adicionar uma linha abaixo"
+                onClick={() => editor.chain().focus().addRowAfter().run()}
+              >
                 Adicionar linha
               </button>
-              <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>
+              <button
+                type="button"
+                title="Remover a tabela inteira"
+                onClick={() => editor.chain().focus().deleteTable().run()}
+              >
                 Remover tabela
               </button>
             </>
@@ -165,11 +187,16 @@ export default function Editor({ initial, onChange, readOnly = false }: ContentE
             placeholder="Endereço do link"
             maxLength={2048}
           />
-          <button type="button" onClick={applyLink}>
+          <button
+            type="button"
+            title="Transformar o trecho selecionado em link"
+            onClick={applyLink}
+          >
             Aplicar link
           </button>
           <button
             type="button"
+            title="Tirar o link do trecho selecionado"
             onClick={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}
           >
             Remover link

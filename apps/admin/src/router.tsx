@@ -17,10 +17,19 @@ const inicioRoute = createRoute({
   component: Inicio,
 });
 
+/** ?novo=1 abre o formulário de criação; ?item=<id> abre um conteúdo (atalhos do Início). */
+export type BuscaConteudo = { novo?: 1; item?: string };
 const contentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/conteudo/$kind",
   component: Inicio,
+  validateSearch: (busca: Record<string, unknown>): BuscaConteudo => ({
+    novo: busca.novo === 1 || busca.novo === "1" ? 1 : undefined,
+    item:
+      typeof busca.item === "string" && /^[0-9a-f-]{36}$/i.test(busca.item)
+        ? busca.item
+        : undefined,
+  }),
 });
 
 const appearanceRoute = createRoute({

@@ -1,18 +1,27 @@
 import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type CSSProperties, type FormEvent } from "react";
 import { Button } from "@portal/ui";
-import type { AdminSession, OrgRole } from "@portal/contracts";
+import {
+  derivarTons,
+  type AdminMembership,
+  type AdminSession,
+  type OrgRole,
+  type SiteKind,
+} from "@portal/contracts";
 import { adminApi, ApiError, errorMessage, sessionKey } from "../lib/api.ts";
+import { Icone } from "../lib/icone.tsx";
+import type { NomeIcone } from "../lib/icones-dados.ts";
 import { modules } from "../features/site/fields.ts";
 import { HelpLink } from "./ajuda.tsx";
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
+const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
 
 const roles: Record<OrgRole, string> = {
-  admin: "Administrador",
-  editor: "Editor",
-  publicador: "Publicador",
+  admin: "Administração",
+  editor: "Edição",
+  publicador: "Publicação",
   implantacao: "Implantação Mencer",
 };
 
@@ -90,13 +99,46 @@ function Login({ onLogin }: { onLogin: (session: AdminSession) => void }) {
   );
 }
 
+/** Menu lateral por tarefa (V8): curto, com ícones e linguagem simples. */
+const trilho: { kind: SiteKind; rotulo: string; icone: NomeIcone }[] = [
+  { kind: "news", rotulo: "Notícias", icone: "newspaper" },
+  { kind: "page", rotulo: "Páginas", icone: "file-text" },
+  { kind: "service", rotulo: "Carta de Serviços", icone: "list-checks" },
+  { kind: "org-unit", rotulo: "Secretarias", icone: "users-three" },
+  { kind: "menu", rotulo: "Menus do site", icone: "list" },
+];
+
+/** Marca e cor da prefeitura no painel (a aparência é lida por todos os papéis). */
+function useIdentidade(org: AdminMembership | undefined) {
+  const consulta = useQuery({
+    queryKey: ["appearance", org?.orgId],
+    enabled: !!org,
+    staleTime: 60_000,
+    queryFn: () => adminApi.appearance(org!.orgId),
+  });
+  const aparencia = consulta.data?.published ?? consulta.data?.draft;
+  const tons = aparencia ? derivarTons(aparencia.corPrincipal) : null;
+  const estilo = tons
+    ? ({
+        "--tom1": tons.tom1,
+        "--tom2": tons.tom2,
+        "--tom3": tons.tom3,
+        "--tom4": tons.tom4,
+        "--tom5": tons.tom5,
+        "--color-primary": tons.tom3,
+        "--color-ring": tons.tom2,
+      } as CSSProperties)
+    : undefined;
+  return { marca: aparencia?.marca?.assetId, estilo };
+}
+
 export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const mutating = useIsMutating();
   const { kind: requested } = useParams({ strict: false });
-  const kind = modules.find((item) => item.kind === requested)?.kind ?? "page";
+  const kind = modules.find((item) => item.kind === requested)?.kind;
   const session = useQuery({
     queryKey: sessionKey,
     staleTime: 30_000,
@@ -110,6 +152,10 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
       }
     },
   });
+  const activeOrg = session.data?.role
+    ? session.data.orgs.find((org) => org.orgId === session.data?.selectedOrgId)
+    : undefined;
+  const { marca, estilo } = useIdentidade(activeOrg);
 
   function accept(newSession: AdminSession | null) {
     client.removeQueries({ queryKey: ["content"] });
@@ -165,101 +211,133 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
       </main>
     );
   if (!session.data) return <Login onLogin={accept} />;
-  const activeOrg = session.data.role
-    ? session.data.orgs.find((org) => org.orgId === session.data?.selectedOrgId)
-    : undefined;
   const busy = pending || mutating > 0;
+  const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
+  const inicio = !kind && !appearance;
 
   return (
-    <div className="console">
+    <div className="painel-v8" style={estilo}>
       <a className="skip" href="#conteudo">
         Ir para o conteúdo
       </a>
-      <aside className="rail">
-        <Brand />
-        {activeOrg && (
-          <nav aria-label="Seções do painel">
-            {modules.map((item) => (
-              <Link
-                to="/conteudo/$kind"
-                params={{ kind: item.kind }}
-                key={item.kind}
-                aria-current={!appearance && item.kind === kind ? "page" : undefined}
+      <header className="topo">
+        <Link to="/" className="topo-marca">
+          {marca ? (
+            <img src={"/api/admin/site/media/" + marca} alt={activeOrg?.name ?? "Prefeitura"} />
+          ) : (
+            <strong>{activeOrg?.name ?? "Painel do Portal Municipal"}</strong>
+          )}
+          <span>Painel do site</span>
+        </Link>
+        <div className="topo-acoes">
+          {session.data.orgs.length > 1 && (
+            <div className="org-field">
+              <label htmlFor="active-org">Órgão</label>
+              <select
+                id="active-org"
+                value={activeOrg?.orgId ?? ""}
+                disabled={busy}
+                onChange={(event) => void chooseOrg(event.target.value)}
               >
-                {item.label}
-              </Link>
-            ))}{" "}
-            {activeOrg.role === "admin" && (
-              <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
-                Aparência
-              </Link>
-            )}
-          </nav>
-        )}
-      </aside>
-      <div className="console-body">
-        <header className="topbar">
-          <div className="org-field">
-            <label htmlFor="active-org">Órgão ativo</label>
-            <select
-              id="active-org"
-              value={activeOrg?.orgId ?? ""}
-              disabled={busy || !session.data.orgs.length}
-              onChange={(event) => void chooseOrg(event.target.value)}
-            >
-              <option value="" disabled>
-                Escolha um órgão
-              </option>
-              {session.data.orgs.map((org) => (
-                <option key={org.orgId} value={org.orgId}>
-                  {org.name}
+                <option value="" disabled>
+                  Escolha um órgão
                 </option>
+                {session.data.orgs.map((org) => (
+                  <option key={org.orgId} value={org.orgId}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <Link to="/ajuda">
+            <Icone nome="question" />
+            Ajuda
+          </Link>
+          {activeOrg && <span className="pessoa">{roles[activeOrg.role]}</span>}
+          <button type="button" className="sair" onClick={() => void logout()} disabled={busy}>
+            <Icone nome="sign-out" />
+            Sair
+          </button>
+        </div>
+      </header>
+      <div className="estrutura">
+        {activeOrg && (
+          <nav className="trilho" aria-label="Seções do painel">
+            <ul>
+              <li>
+                <Link to="/" aria-current={inicio ? "page" : undefined}>
+                  <Icone nome="house" />
+                  Início
+                </Link>
+              </li>
+              {trilho.map((item) => (
+                <li key={item.kind}>
+                  <Link
+                    to="/conteudo/$kind"
+                    params={{ kind: item.kind }}
+                    search={{}}
+                    aria-current={!appearance && item.kind === kind ? "page" : undefined}
+                  >
+                    <Icone nome={item.icone} />
+                    {item.rotulo}
+                  </Link>
+                </li>
               ))}
-            </select>
-          </div>
-          <div className="account-actions">
-            {activeOrg && <span className="role-label">{roles[activeOrg.role]}</span>}
-            <Button type="button" variant="outline" onClick={() => void logout()} disabled={busy}>
-              Sair
-            </Button>
-          </div>
-        </header>
-        <main id="conteudo" tabIndex={-1} className="main">
-          <nav className="help-nav" aria-label="Ajuda do painel">
-            <HelpLink
-              article={
-                !activeOrg
-                  ? "acesso"
-                  : appearance
+              {gestor && (
+                <li>
+                  <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
+                    <Icone nome="palette" />
+                    Aparência do site
+                  </Link>
+                </li>
+              )}
+            </ul>
+            <hr />
+            <p className="trilho-ajuda">
+              <HelpLink
+                article={
+                  appearance
                     ? "aparencia"
                     : kind === "menu"
                       ? "menus"
                       : kind === "org-unit" || kind === "service"
                         ? "servicos"
                         : "publicacao"
-              }
-            />
-            <Link to="/ajuda">Central de ajuda</Link>
+                }
+              />
+            </p>
           </nav>
+        )}
+        <main id="conteudo" tabIndex={-1} className="conteudo">
           {error && (
             <p className="notice error" role="alert">
               {error}
             </p>
           )}
           {activeOrg ? (
-            <Suspense fallback={<p role="status">Carregando conteúdo…</p>}>
+            <Suspense fallback={<p role="status">Carregando…</p>}>
               {appearance ? (
-                activeOrg.role === "admin" ? (
-                  <AppearanceWorkspace key={activeOrg.orgId} orgId={activeOrg.orgId} />
+                gestor ? (
+                  <AppearanceWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (
-                  <p role="alert">A aparência do portal é configurada por administradores.</p>
+                  <p role="alert">
+                    A aparência do site é cuidada pela administração da prefeitura.
+                  </p>
                 )
+              ) : kind ? (
+                <Workspace
+                  key={activeOrg.orgId + ":" + kind}
+                  org={activeOrg}
+                  kind={kind}
+                  userId={session.data.userId}
+                />
               ) : (
-                <Workspace key={activeOrg.orgId + ":" + kind} org={activeOrg} kind={kind} />
+                <PainelInicio org={activeOrg} userId={session.data.userId} />
               )}
             </Suspense>
           ) : (
-            <section className="panel padded choose-panel">
+            <section className="cartao escolha">
               <h1>{session.data.orgs.length ? "Escolha um órgão" : "Nenhum órgão disponível"}</h1>
               <p>
                 {session.data.orgs.length

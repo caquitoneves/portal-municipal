@@ -72,11 +72,17 @@ export const adminApi = {
       method: "POST",
       body: { revision },
     }),
-  uploadCrest: (orgId: string, type: (typeof brasaoMediaTypeSchema)["_output"], base64: string) =>
+  /** Marca, marca para fundo escuro ou brasão: só o perfil de implantação (Mencer) envia. */
+  uploadCrest: (
+    orgId: string,
+    type: (typeof brasaoMediaTypeSchema)["_output"],
+    base64: string,
+    campo: "marca" | "marcaEscura" | "brasao" = "brasao",
+  ) =>
     request("appearance/crest", mediaReceiptSchema, {
       orgId,
       method: "POST",
-      body: { type, base64 },
+      body: { type, base64, campo },
     }),
   session: () => request("session", adminSessionSchema),
   login: (email: string, password: string) =>

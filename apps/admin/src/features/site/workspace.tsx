@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { Button } from "@portal/ui";
 import type {
   AdminMembership,
@@ -13,6 +14,11 @@ import { adminApi, errorMessage, isExpired, sessionKey, type Transition } from "
 import { ContentEditor } from "./editor-field.tsx";
 import { DraftForm } from "./draft-form.tsx";
 import { displayDate, modules, serviceFields, states, unitFields } from "./fields.ts";
+import { Icone } from "../../lib/icone.tsx";
+import { useConfirmar } from "../../lib/confirmar.tsx";
+import type { BuscaConteudo } from "../../router.tsx";
+import { paginar, podeEditar, podePublicar, proximaAcao, temPapelDePublicar } from "./acoes.ts";
+import { Situacao } from "./status.tsx";
 
 const actionLabels: Record<string, string> = {
   "site.create": "Criou rascunho",
@@ -21,10 +27,6 @@ const actionLabels: Record<string, string> = {
   "site.publish": "Publicou",
   "site.unpublish": "Retirou do ar",
 };
-
-function Status({ entry }: { entry: AdminSiteEntry }) {
-  return <span className={"badge badge-" + entry.state}>{states[entry.state]}</span>;
-}
 
 function Preview({ payload }: { payload: SitePayload }) {
   if (payload.kind === "page" || payload.kind === "news")
@@ -175,18 +177,53 @@ function History({
 type Mode = "list" | "create" | "detail" | "edit" | "versions" | "audit";
 type Operation =
   { input: SiteCreate; original?: AdminSiteEntry } | { action: Transition; entry: AdminSiteEntry };
+type Filtro = "" | "draft" | "review" | "published";
 
-export default function Workspace({ org, kind }: { org: AdminMembership; kind: SiteKind }) {
-  const [mode, setMode] = useState<Mode>("list");
-  const [selected, setSelected] = useState<string>();
+const filtros: { valor: Filtro; rotulo: string }[] = [
+  { valor: "", rotulo: "Todas" },
+  { valor: "draft", rotulo: "Rascunhos" },
+  { valor: "review", rotulo: "Em revisão" },
+  { valor: "published", rotulo: "No site" },
+];
+
+function Miniatura({ entry }: { entry: AdminSiteEntry }) {
+  if (entry.payload.kind === "news" && entry.payload.image)
+    return (
+      <img
+        className="miniatura"
+        src={"/api/admin/site/media/" + entry.payload.image.assetId}
+        alt=""
+        loading="lazy"
+      />
+    );
+  return (
+    <span className="miniatura miniatura-icone" aria-hidden="true">
+      <Icone nome={entry.payload.kind === "news" ? "newspaper" : "file-text"} />
+    </span>
+  );
+}
+
+export default function Workspace({
+  org,
+  kind,
+  userId,
+}: {
+  org: AdminMembership;
+  kind: SiteKind;
+  userId: string;
+}) {
+  const busca = useSearch({ strict: false }) as BuscaConteudo;
+  const [mode, setMode] = useState<Mode>(busca.item ? "detail" : busca.novo ? "create" : "list");
+  const [selected, setSelected] = useState<string | undefined>(busca.item);
   const [editing, setEditing] = useState<AdminSiteEntry>();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState<Filtro>("");
+  const [pagina, setPagina] = useState(1);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const client = useQueryClient();
-  const canEdit = org.role === "admin" || org.role === "editor";
-  const canPublish = org.role === "admin" || org.role === "publicador";
+  const { confirmar, elemento: dialogoConfirmacao } = useConfirmar();
+  const canEdit = podeEditar(org.role);
   const module = modules.find((item) => item.kind === kind)!;
   const key = ["content", org.orgId, kind] as const;
   const onAuthError = (error: unknown) => {
@@ -231,11 +268,11 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
       setFeedback(
         "action" in operation
           ? {
-              submit: "Conteúdo enviado para revisão.",
-              publish: "Conteúdo publicado.",
-              unpublish: "Conteúdo retirado do ar.",
+              submit: "Enviado para revisão. Agora uma pessoa com papel de publicador aprova.",
+              publish: "Publicado no site.",
+              unpublish: "Retirado do site. O rascunho e o histórico continuam guardados.",
             }[operation.action]
-          : "Rascunho salvo.",
+          : "Rascunho salvo. Ninguém vê no site até ser publicado.",
       );
     },
     onError: (error) => {
@@ -252,11 +289,26 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
   }
 
   async function transition(action: Transition, entry: AdminSiteEntry) {
-    if (
-      action === "unpublish" &&
-      !window.confirm("Retirar este conteúdo do ar? O rascunho e o histórico serão preservados.")
-    )
-      return;
+    if (action === "publish") {
+      const ok = await confirmar({
+        titulo: "Publicar no site?",
+        texto: "“" + entry.payload.title + "” vai aparecer no site para todas as pessoas.",
+        confirmar: "Publicar no site",
+      });
+      if (!ok) return;
+    }
+    if (action === "unpublish") {
+      const ok = await confirmar({
+        titulo: "Tirar do site?",
+        texto:
+          "“" +
+          entry.payload.title +
+          "” deixa de aparecer no site. O rascunho e o histórico continuam guardados.",
+        confirmar: "Tirar do site",
+        perigo: true,
+      });
+      if (!ok) return;
+    }
     setFeedback("");
     setError("");
     try {
@@ -266,34 +318,47 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
     }
   }
 
-  const matching = entries.filter(
-    (entry) =>
-      (!filter || entry.state === filter) &&
-      entry.payload.title
-        .toLocaleLowerCase("pt-BR")
-        .includes(query.trim().toLocaleLowerCase("pt-BR")),
+  function seguir(entry: AdminSiteEntry) {
+    const acao = proximaAcao(entry, org.role, userId);
+    if (acao.tipo === "continuar") {
+      setEditing(entry);
+      open("edit", entry.id);
+    } else open("detail", entry.id);
+  }
+
+  // Contagens das abas calculadas sobre a mesma lista mostrada (busca aplicada).
+  const pesquisados = entries.filter((entry) =>
+    entry.payload.title
+      .toLocaleLowerCase("pt-BR")
+      .includes(query.trim().toLocaleLowerCase("pt-BR")),
   );
+  const contagem = (valor: Filtro) =>
+    valor ? pesquisados.filter((entry) => entry.state === valor).length : pesquisados.length;
+  const matching = pesquisados.filter((entry) => !filter || entry.state === filter);
+  const paginaAtual = paginar(matching, pagina);
 
   return (
     <section aria-labelledby="workspace-title" className="workspace">
-      <div className="workspace-heading">
+      {dialogoConfirmacao}
+      <div className="cabeca">
         <div>
           {mode !== "list" && (
-            <button type="button" className="back" onClick={() => open("list")}>
-              ← Voltar à lista
+            <button type="button" className="voltar" onClick={() => open("list")}>
+              ← {module.label}
             </button>
           )}
           <h1 id="workspace-title">
             {mode === "create"
-              ? "Criar " + module.singular
+              ? "Nova " + module.singular
               : (current?.payload.title ?? module.label)}
           </h1>
           {mode === "list" && <p>{module.description}</p>}
         </div>
         {mode === "list" && canEdit && (
-          <Button type="button" onClick={() => open("create")}>
-            Criar {module.singular}
-          </Button>
+          <button type="button" className="botao principal" onClick={() => open("create")}>
+            <Icone nome="plus" />
+            {"Nova " + module.singular}
+          </button>
         )}
       </div>
       {feedback && (
@@ -306,7 +371,7 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
           {error}
         </p>
       )}
-      {collection.isPending && <p role="status">Carregando conteúdo…</p>}
+      {collection.isPending && <p role="status">Carregando…</p>}
       {collection.error && (
         <div className="notice error" role="alert">
           {errorMessage(collection.error)}
@@ -316,103 +381,129 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
         </div>
       )}
       {mode === "list" && collection.data && (
-        <div className="panel">
-          <div className="filters">
-            <div className="field">
-              <label htmlFor="content-search">Buscar por título</label>
+        <div className="cartao">
+          <div className="filtros">
+            <div className="abas-situacao" role="group" aria-label="Filtrar por situação">
+              {filtros.map(({ valor, rotulo }) => (
+                <button
+                  type="button"
+                  key={valor || "todas"}
+                  aria-pressed={filter === valor}
+                  onClick={() => {
+                    setFilter(valor);
+                    setPagina(1);
+                  }}
+                >
+                  {rotulo} <b>{contagem(valor)}</b>
+                </button>
+              ))}
+            </div>
+            <label className="busca-lista">
+              <Icone nome="magnifying-glass" />
+              <span className="sr-only">Buscar pelo título</span>
               <input
-                id="content-search"
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={"Buscar em " + module.label.toLocaleLowerCase("pt-BR")}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPagina(1);
+                }}
+                placeholder="Buscar pelo título"
               />
-            </div>
-            <div className="field">
-              <label htmlFor="content-filter">Situação</label>
-              <select
-                id="content-filter"
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-              >
-                <option value="">Todas</option>
-                {Object.entries(states).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            </label>
           </div>
-          {matching.length ? (
-            <div className="table-area">
-              <table className="content-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Título</th>
-                    <th scope="col">Situação</th>
-                    <th scope="col">Publicação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matching.map((entry) => (
-                    <tr key={entry.id}>
-                      <th scope="row">
-                        <button type="button" onClick={() => open("detail", entry.id)}>
-                          {entry.payload.title}
-                        </button>
-                        <span>{entry.slug}</span>
-                      </th>
-                      <td>
-                        <Status entry={entry} />
-                      </td>
-                      <td>
-                        {entry.publishedAt ? (
-                          <time dateTime={entry.publishedAt}>
-                            {displayDate.format(new Date(entry.publishedAt))}
-                          </time>
-                        ) : (
-                          "Fora do ar"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {paginaAtual.itens.length ? (
+            <ul className="lista itens">
+              {paginaAtual.itens.map((entry) => {
+                const acao = proximaAcao(entry, org.role, userId);
+                return (
+                  <li key={entry.id}>
+                    <Miniatura entry={entry} />
+                    <span className="titulo">
+                      <button
+                        type="button"
+                        className="link-titulo"
+                        onClick={() => open("detail", entry.id)}
+                      >
+                        {entry.payload.title}
+                      </button>
+                      <span className="meta">
+                        {entry.publishedAt
+                          ? "No site desde " + displayDate.format(new Date(entry.publishedAt))
+                          : "Ainda não publicado"}
+                      </span>
+                    </span>
+                    <Situacao state={entry.state} />
+                    {acao.tipo === "aguardando" ? (
+                      <span className="aguardando">{acao.rotulo}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={
+                          "botao pequeno " + (acao.tipo === "revisar" ? "principal" : "secundario")
+                        }
+                        onClick={() => seguir(entry)}
+                      >
+                        {acao.rotulo}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <p className="empty">Nenhum conteúdo encontrado.</p>
+            <p className="vazio">Nenhum conteúdo encontrado.</p>
+          )}
+          {paginaAtual.total > 1 && (
+            <nav className="paginacao" aria-label="Páginas da lista">
+              <button
+                type="button"
+                className="botao secundario pequeno"
+                disabled={paginaAtual.atual === 1}
+                onClick={() => setPagina(paginaAtual.atual - 1)}
+              >
+                Anterior
+              </button>
+              <span aria-live="polite">
+                Página {paginaAtual.atual} de {paginaAtual.total}
+              </span>
+              <button
+                type="button"
+                className="botao secundario pequeno"
+                disabled={paginaAtual.atual === paginaAtual.total}
+                onClick={() => setPagina(paginaAtual.atual + 1)}
+              >
+                Próxima
+              </button>
+            </nav>
           )}
         </div>
       )}
       {(mode === "create" || (mode === "edit" && editing)) && (
-        <div className="panel padded">
-          <DraftForm
-            kind={kind}
-            entry={mode === "edit" ? editing : undefined}
-            entries={entries}
-            orgId={org.orgId}
-            pending={mutation.isPending}
-            onAuthError={onAuthError}
-            onCancel={() =>
-              open(mode === "edit" ? "detail" : "list", mode === "edit" ? selected : undefined)
-            }
-            onSave={async (input) => {
-              await mutation.mutateAsync({
-                input,
-                original: mode === "edit" ? editing : undefined,
-              });
-            }}
-          />
-        </div>
+        <DraftForm
+          kind={kind}
+          entry={mode === "edit" ? editing : undefined}
+          entries={entries}
+          orgId={org.orgId}
+          pending={mutation.isPending}
+          onAuthError={onAuthError}
+          onCancel={() =>
+            open(mode === "edit" ? "detail" : "list", mode === "edit" ? selected : undefined)
+          }
+          onSave={async (input) => {
+            await mutation.mutateAsync({
+              input,
+              original: mode === "edit" ? editing : undefined,
+            });
+          }}
+        />
       )}
       {current && mode !== "list" && mode !== "edit" && mode !== "create" && (
-        <div className="panel padded">
+        <div className="cartao detalhe">
           <div className="entry-meta">
-            <Status entry={current} />
-            <span>Revisão {current.revision}</span>
+            <Situacao state={current.state} />
             {current.publishedAt && (
-              <span>Publicado em {displayDate.format(new Date(current.publishedAt))}</span>
+              <span>No site desde {displayDate.format(new Date(current.publishedAt))}</span>
             )}
           </div>
           <nav className="entry-tabs" aria-label="Detalhes do conteúdo">
@@ -430,7 +521,7 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
             >
               Versões
             </button>
-            {org.role === "admin" && (
+            {(org.role === "admin" || org.role === "implantacao") && (
               <button
                 type="button"
                 aria-current={mode === "audit" ? "page" : undefined}
@@ -445,46 +536,52 @@ export default function Workspace({ org, kind }: { org: AdminMembership; kind: S
               <Preview key={current.id + ":" + current.revision} payload={current.payload} />
               <div className="action-row">
                 {canEdit && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
+                    className="botao secundario"
                     disabled={mutation.isPending}
                     onClick={() => {
                       setEditing(current);
                       open("edit", current.id);
                     }}
                   >
-                    Editar rascunho
-                  </Button>
+                    Editar
+                  </button>
                 )}
                 {canEdit && current.state === "draft" && (
-                  <Button
+                  <button
                     type="button"
+                    className="botao principal"
                     disabled={mutation.isPending}
                     onClick={() => void transition("submit", current)}
                   >
                     Enviar para revisão
-                  </Button>
+                  </button>
                 )}
-                {canPublish && current.state === "review" && (
-                  <Button
+                {podePublicar(current, org.role, userId) && (
+                  <button
                     type="button"
+                    className="botao principal"
                     disabled={mutation.isPending}
                     onClick={() => void transition("publish", current)}
                   >
-                    Publicar
-                  </Button>
+                    Publicar no site
+                  </button>
                 )}
-                {canPublish && current.publishedAt && (
-                  <Button
+                {current.state === "review" && !podePublicar(current, org.role, userId) && (
+                  <p className="aguardando">
+                    Aguardando publicador: outra pessoa com papel de publicador precisa aprovar.
+                  </p>
+                )}
+                {temPapelDePublicar(org.role) && current.publishedAt && (
+                  <button
                     type="button"
-                    variant="outline"
-                    className="danger-button"
+                    className="botao perigo"
                     disabled={mutation.isPending}
                     onClick={() => void transition("unpublish", current)}
                   >
-                    Retirar do ar
-                  </Button>
+                    Tirar do site
+                  </button>
                 )}
               </div>
             </>
