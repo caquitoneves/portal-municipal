@@ -1,6 +1,6 @@
 # Ambiente local do M2a: PostgreSQL 16, MinIO (S3) e Mailpit (e-mail de teste).
 # Uso (a partir da raiz): copie infra/.env.example para infra/.env, defina as
-# senhas e rode `docker compose -f infra/docker-compose.yml up -d`.
+# senhas e rode `docker compose --env-file infra/.env -f infra/docker-compose.yml up -d`.
 # As portas ficam presas a 127.0.0.1: nada exposto na rede local.
 name: portal-municipal
 
@@ -9,14 +9,14 @@ services:
     image: postgres:16.16-alpine
     environment:
       POSTGRES_DB: portal
-      POSTGRES_USER: portal_owner
+      POSTGRES_USER: portal_admin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em infra/.env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U portal_owner -d portal"]
+      test: ["CMD-SHELL", "pg_isready -U portal_admin -d portal"]
       interval: 5s
       timeout: 3s
       retries: 10

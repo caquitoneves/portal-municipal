@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "turbo run dev --filter=api --filter=site --filter=admin",
     "test": "turbo run test",
+    "test:integration": "pnpm --filter api test:integration",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "diag:ver": "pnpm --filter diag ver",

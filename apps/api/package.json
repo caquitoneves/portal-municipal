@@ -7,6 +7,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "test": "vitest run",
+    "test:integration": "vitest run test/isolation",
+    "db:prepare": "node scripts/db-prepare.ts",
     "lint": "eslint . && prettier --check src",
     "typecheck": "tsc --noEmit"
   },
@@ -14,13 +16,17 @@
     "@nestjs/common": "12.5.0",
     "@nestjs/core": "12.5.0",
     "@nestjs/platform-fastify": "12.5.0",
+    "drizzle-orm": "0.45.2",
     "fastify": "5.12.8",
+    "pg": "8.16.3",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/testing": "12.5.0",
-    "@portal/contracts": "workspace:*"
+    "@portal/contracts": "workspace:*",
+    "@testcontainers/postgresql": "11.11.0",
+    "@types/pg": "8.15.6"
   }
 }

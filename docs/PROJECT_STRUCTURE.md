@@ -40,8 +40,8 @@ portal/
 │     │  ├─ platform/               infraestrutura, sem regra de negócio
 │     │  │  ├─ config/              ambiente validado por Zod
 │     │  │  ├─ db/
-│     │  │  │  ├─ client.ts         pool; NÃO exportado para os módulos
-│     │  │  │  ├─ with-org.ts       withOrg(orgId, fn): única porta de acesso
+│     │  │  │  ├─ with-org.ts       pool privado; withOrg(orgId, fn) para dados do órgão
+│     │  │  │  ├─ setup.ts          provisão administrativa e migrações via scripts/db-prepare.ts
 │     │  │  │  ├─ schema/           Drizzle, um arquivo por módulo
 │     │  │  │  └─ migrations/       SQL versionado (tabelas, RLS, papéis, funções)
 │     │  │  ├─ queue/               pg-boss
@@ -81,7 +81,6 @@ portal/
 │
 ├─ infra/
 │  ├─ docker-compose.yml            Postgres, MinIO, Mailpit
-│  ├─ db/init.sql                   papéis portal_owner e portal_app
 │  └─ terraform/                    (M2b)
 │
 ├─ docs/  ARCHITECTURE.md  PROJECT_STRUCTURE.md  EXECUTION_PLAN.md  adr/  specs/  milestones/
@@ -95,7 +94,7 @@ portal/
 | --- | --- | --- |
 | `apps/site` | `@portal/contracts`, `@portal/ui` | `apps/api`, banco, segredos |
 | `apps/admin` | `@portal/contracts`, `@portal/ui` | `apps/api`, banco |
-| `apps/api/modules/X` | `platform/*` (exceto `db/client.ts`), o `index.ts` de outro módulo, `@portal/contracts` | arquivos internos de outro módulo, `@portal/ui` |
+| `apps/api/modules/X` | `platform/*` (exceto `db/setup.ts`), o `index.ts` de outro módulo, `@portal/contracts` | arquivos internos de outro módulo, `@portal/ui` |
 | `apps/api/platform` | `@portal/contracts` | `modules/*` |
 | `packages/contracts` | `zod` | qualquer outro pacote do repositório |
 | `packages/ui` | React, Radix, Tailwind | `@portal/contracts`, apps |

@@ -133,9 +133,9 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 ### 5.2 Isolamento
 
-1. Toda tabela de negócio tem `org_id`, `ENABLE` e `FORCE ROW LEVEL SECURITY` e a política `org_id = current_setting('app.org_id')::uuid`.
+1. Toda tabela de negócio tem `org_id`, `ENABLE` e `FORCE ROW LEVEL SECURITY` e a política `org_id = NULLIF(current_setting('app.org_id', true), '')::uuid` em `USING` e `WITH CHECK`. Sem contexto, a leitura não devolve linhas e a escrita é bloqueada.
 2. A aplicação conecta com o papel `portal_app`, sem `BYPASSRLS`. Migrações rodam com `portal_owner`.
-3. Todo acesso passa por `withOrg(orgId, tx => ...)`, que abre a transação e faz `set_config('app.org_id', orgId, true)`. O pool cru não é exportado.
+3. Todo acesso passa por `withOrg(orgId, tx => ...)`, que abre a transação e faz `set_config('app.org_id', orgId, true)`. O pool cru não é exportado. No desenvolvimento, `portal_admin` provisiona os papéis e os esquemas `portal` e `portal_migrations`. `portal_owner` aplica o SQL versionado pelo Drizzle. `portal_app` tem somente as permissões explícitas de execução.
 4. Na API pública, o `orgId` vem do domínio. Na administrativa, vem da sessão e do órgão escolhido, conferido contra a `membership`. Nunca vem do corpo da requisição.
 5. O teste de isolamento cria dois órgãos e, para cada tabela registrada, prova que um não lê nem escreve no outro. Um segundo teste varre o `information_schema` e falha se existir tabela com `org_id` fora da lista, sem `FORCE ROW LEVEL SECURITY` ou sem política: tabela nova não passa no CI sem entrar no isolamento.
 6. `orgs` e `org_domains` são globais. A resolução pública passa por `resolve_org_by_host(host)`, função `SECURITY DEFINER` com `search_path` fixo. Login, sessão, memberships e escolha do órgão acessam `users`, `sessions` e `memberships` exclusivamente por funções `SECURITY DEFINER` com `search_path` fixo. Cada função devolve apenas os dados necessários, e cada uma é testada com `portal_app`.
