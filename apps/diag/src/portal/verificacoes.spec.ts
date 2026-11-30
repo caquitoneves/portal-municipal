@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ITEM_LINK_QUEBRADO_MENU } from "./atalho-do-criterio.ts";
 import {
   verificarLinksMenu,
   verificarPaginasChave,
@@ -282,8 +283,9 @@ describe("verificarLinksMenu", () => {
 function candidatoFalso(
   url: string,
   paginaOrigem = "https://www.piata.ba.gov.br",
+  texto = "Receitas",
 ): CandidatoPaginaChave {
-  return { url, texto: "Receitas", origemMatch: "texto", paginaOrigem };
+  return { url, texto, origemMatch: "texto", paginaOrigem };
 }
 
 function paginaFalsa(url: string, statusHttp: number, coletadoEm = COLETADO_EM): PaginaColetada {
@@ -306,11 +308,20 @@ function resultadoValido(url: string): ResultadoVisitaCandidatos {
   };
 }
 
-function resultadoQuebrado(url: string, motivo: string): ResultadoVisitaCandidatos {
+function resultadoQuebrado(
+  url: string,
+  motivo: string,
+  texto = "Receitas",
+): ResultadoVisitaCandidatos {
   return {
     valido: null,
     quebrados: [
-      { candidato: candidatoFalso(url), pagina: paginaFalsa(url, 404), confirmado: true, motivo },
+      {
+        candidato: candidatoFalso(url, undefined, texto),
+        pagina: paginaFalsa(url, 404),
+        confirmado: true,
+        motivo,
+      },
     ],
   };
 }
@@ -332,7 +343,10 @@ describe("verificarPaginasChave", () => {
 
   it("parcial: atalho quebrado nao reprova a categoria", () => {
     const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
-      ["ldo", resultadoQuebrado("https://www.soutosoares.ba.gov.br/ldo", "retornou HTTP 404")],
+      [
+        "ldo",
+        resultadoQuebrado("https://www.soutosoares.ba.gov.br/ldo", "retornou HTTP 404", "LDO"),
+      ],
     ]);
 
     const evidencias = verificarPaginasChave(
@@ -346,45 +360,51 @@ describe("verificarPaginasChave", () => {
     expect(ldo[0]?.trecho).toContain("link quebrado em");
   });
 
-  it(
-    "um 404 num candidato continua como achado de navegacao (item atalho:) mesmo " +
-      "quando outro candidato da mesma categoria confirma a pagina",
-    () => {
-      const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
-        [
-          "receitas",
-          {
-            valido: {
-              candidato: candidatoFalso("https://x/receitas-novo"),
-              pagina: paginaFalsa("https://x/receitas-novo", 200),
-              confirmado: true,
-            },
-            quebrados: [
-              {
-                candidato: candidatoFalso("https://x/receitas-velho"),
-                pagina: paginaFalsa("https://x/receitas-velho", 404),
-                confirmado: true,
-                motivo: "retornou HTTP 404",
-              },
-            ],
+  // Regra do fundador (conferência do segundo lote, 30/11/2026): se o
+  // critério tem outro caminho que funciona na mesma página, o link quebrado
+  // não acusa o critério; vira "link quebrado no menu".
+  it.each([
+    ["na mesma página: vira link quebrado no menu", "https://www.piata.ba.gov.br", false],
+    ["em outra página (mapa do site): continua item atalho:", "https://x/mapa-do-site", true],
+  ])("um 404 de Receitas com a página confirmada por outro link %s", (_, origemQuebrado, acusa) => {
+    const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([
+      [
+        "receitas",
+        {
+          valido: {
+            candidato: candidatoFalso("https://x/receitas-novo"),
+            pagina: paginaFalsa("https://x/receitas-novo", 200),
+            confirmado: true,
           },
-        ],
-      ]);
+          quebrados: [
+            {
+              candidato: candidatoFalso("https://x/receitas-velho", origemQuebrado),
+              pagina: paginaFalsa("https://x/receitas-velho", 404),
+              confirmado: true,
+              motivo: "retornou HTTP 404",
+            },
+          ],
+        },
+      ],
+    ]);
 
-      const evidencias = verificarPaginasChave(porCategoria, "https://x/", COLETADO_EM);
-      const pagina = evidencias.filter((e) => e.item === "pagina:receitas");
-      const atalho = evidencias.filter((e) => e.item === "atalho:receitas");
+    const evidencias = verificarPaginasChave(porCategoria, "https://x/", COLETADO_EM);
+    const pagina = evidencias.filter((e) => e.item === "pagina:receitas");
+    const atalho = evidencias.filter((e) => e.item === "atalho:receitas");
+    const menu = evidencias.filter((e) => e.item === ITEM_LINK_QUEBRADO_MENU);
 
-      // Cada item em uma única seção do relatório: a página é "atende" e o
-      // atalho quebrado é outro item, não um "parcial" da mesma página.
-      expect(pagina).toEqual([
-        expect.objectContaining({ resultado: "atende", url: "https://x/receitas-novo" }),
-      ]);
-      expect(atalho).toEqual([
-        expect.objectContaining({ resultado: "parcial", url: "https://x/receitas-velho" }),
-      ]);
-    },
-  );
+    // Cada item em uma única seção do relatório: a página é "atende" e o
+    // atalho quebrado é outro item, não um "parcial" da mesma página.
+    expect(pagina).toEqual([
+      expect.objectContaining({ resultado: "atende", url: "https://x/receitas-novo" }),
+    ]);
+    expect(atalho).toHaveLength(acusa ? 1 : 0);
+    expect(menu).toHaveLength(acusa ? 0 : 1);
+    expect([...atalho, ...menu][0]).toMatchObject({
+      resultado: "parcial",
+      url: "https://x/receitas-velho",
+    });
+  });
 
   it("nao_verificado quando a categoria nao tem candidato, e tambem quando todos falharam na coleta", () => {
     const porCategoria = new Map<ChavePaginaChave, ResultadoVisitaCandidatos>([

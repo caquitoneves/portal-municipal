@@ -61,8 +61,10 @@ import {
   candidatoEstaQuebrado,
   filtrarCandidatosViaveis,
   visitarCandidatos,
+  type CandidatoVisitado,
   type ResultadoVisitaCandidatos,
 } from "./visitar-candidatos.ts";
+import { juntarAoMenu, linkQuebradoNoMenu, separarQuebrados } from "./atalho-do-criterio.ts";
 
 export interface ResultadoColeta {
   pagina: PaginaColetada;
@@ -110,17 +112,50 @@ const URL_DA_SECAO: Record<InstrumentoComExercicio, RegExp> = {
 };
 
 /**
- * Link quebrado confirmado ("parcial") só conta com destino no domínio do
- * município ou de fornecedor reconhecido (erro real do lote de 30/11/2026:
- * link para site externo virou achado em Macajuba). Os demais passam.
+ * Evidências dos links quebrados de um instrumento:
+ *
+ * - erro confirmado só conta com destino no domínio do município ou de
+ *   fornecedor reconhecido (erro real do lote de 30/11/2026: link para site
+ *   externo virou achado em Macajuba);
+ * - só o atalho do instrumento, sem outro caminho que funcione na mesma
+ *   página, acusa o instrumento ("parcial"); o resto vira "link quebrado no
+ *   menu" (`separarQuebrados`);
+ * - erro incerto (403, 500, sem resposta) fica "não verificado".
  */
-function linkQuebradoConta(
-  evidencia: Evidencia,
+function evidenciasDosLinksQuebrados(
+  instrumento: InstrumentoComExercicio,
+  quebrados: CandidatoVisitado[],
+  padroes: readonly RegExp[],
+  origensQueFuncionam: ReadonlySet<string>,
   dominiosDosFornecedores: readonly string[],
-): boolean {
-  if (evidencia.resultado !== "parcial") return true;
-  const origem = evidencia.atalhos?.[0]?.origem ?? evidencia.url;
-  return fonteAceita(evidencia.url, origem, dominiosDosFornecedores);
+): Evidencia[] {
+  const confirmadosAceitos = quebrados.filter(
+    (q) =>
+      q.confirmado &&
+      fonteAceita(q.candidato.url, q.candidato.paginaOrigem, dominiosDosFornecedores),
+  );
+  const { doCriterio, doMenu } = separarQuebrados(confirmadosAceitos, padroes, origensQueFuncionam);
+  const doInstrumento = (q: CandidatoVisitado): Evidencia => ({
+    item: `pagina:${instrumento}`,
+    resultado: q.confirmado ? "parcial" : "nao_verificado",
+    url: q.candidato.url,
+    coletadoEm: q.pagina.coletadoEm,
+    trecho: `link quebrado em ${q.candidato.paginaOrigem} ("${q.candidato.texto}", destino ${q.candidato.url}: ${q.motivo})`,
+    atalhos: [
+      {
+        categoria: instrumento,
+        rotulo: q.candidato.texto || instrumento.toUpperCase(),
+        origem: q.candidato.paginaOrigem,
+        destino: q.candidato.url,
+        destinoFinal: q.pagina.url !== q.candidato.url ? q.pagina.url : undefined,
+      },
+    ],
+  });
+  return [
+    ...doCriterio.map(doInstrumento),
+    ...quebrados.filter((q) => !q.confirmado).map(doInstrumento),
+    ...doMenu.map(linkQuebradoNoMenu),
+  ];
 }
 
 export async function verificarInstrumentoVigente(
@@ -141,22 +176,19 @@ export async function verificarInstrumentoVigente(
     opcoes,
   );
 
-  const linksQuebrados: Evidencia[] = quebradosNaFaseBarata.map((q) => ({
-    item: `pagina:${instrumento}`,
-    resultado: q.confirmado ? "parcial" : "nao_verificado",
-    url: q.candidato.url,
-    coletadoEm: q.pagina.coletadoEm,
-    trecho: `link quebrado em ${q.candidato.paginaOrigem} ("${q.candidato.texto}", destino ${q.candidato.url}: ${q.motivo})`,
-    atalhos: [
-      {
-        categoria: instrumento,
-        rotulo: q.candidato.texto || instrumento.toUpperCase(),
-        origem: q.candidato.paginaOrigem,
-        destino: q.candidato.url,
-        destinoFinal: q.pagina.url !== q.candidato.url ? q.pagina.url : undefined,
-      },
-    ],
-  }));
+  const quebradosVistos: CandidatoVisitado[] = [...quebradosNaFaseBarata];
+  // Páginas de onde partiu um link deste instrumento que abriu uma listagem dele.
+  const origensQueFuncionam = new Set<string>();
+  const comLinksQuebrados = (principal: Evidencia[]): Evidencia[] => [
+    ...principal,
+    ...evidenciasDosLinksQuebrados(
+      instrumento,
+      quebradosVistos,
+      padroes,
+      origensQueFuncionam,
+      dominiosDosFornecedores,
+    ),
+  ];
   const anosPorCandidatoPertinente: string[] = [];
   // Listagens examinadas e quantos trechos falam do instrumento: a evidência
   // aponta a que mais fala dele (a seção do instrumento).
@@ -175,23 +207,11 @@ export async function verificarInstrumentoVigente(
 
     const { quebrado, confirmado, motivo } = candidatoEstaQuebrado(pagina);
     if (quebrado) {
-      linksQuebrados.push({
-        item: `pagina:${instrumento}`,
-        resultado: confirmado ? "parcial" : "nao_verificado",
-        url: candidato.url,
-        coletadoEm: pagina.coletadoEm,
-        trecho: `link quebrado em ${candidato.paginaOrigem} ("${candidato.texto}", destino ${candidato.url}: ${motivo})`,
-        atalhos: [
-          {
-            categoria: instrumento,
-            rotulo: candidato.texto || instrumento.toUpperCase(),
-            origem: candidato.paginaOrigem,
-            destino: candidato.url,
-            destinoFinal: pagina.url !== candidato.url ? pagina.url : undefined,
-          },
-        ],
-      });
+      quebradosVistos.push({ candidato, pagina, confirmado, motivo });
       continue;
+    }
+    if (temLinhaDoInstrumento(pagina.html, padroes)) {
+      origensQueFuncionam.add(candidato.paginaOrigem);
     }
 
     // Só vale como listagem do instrumento uma página no domínio do município
@@ -226,7 +246,7 @@ export async function verificarInstrumentoVigente(
     encontrouListagemPertinente = true;
 
     if (contemExercicioVigente(instrumento, pagina.html, padroes)) {
-      return [
+      return comLinksQuebrados([
         {
           item: `${instrumento}:exercicio_vigente`,
           resultado: "atende",
@@ -234,8 +254,7 @@ export async function verificarInstrumentoVigente(
           coletadoEm: pagina.coletadoEm,
           trecho: `exercício ${anoVigente()} encontrado na listagem`,
         },
-        ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
-      ];
+      ]);
     }
 
     // Tabela paginada por botão que não mostrou todos os registros: o
@@ -260,7 +279,7 @@ export async function verificarInstrumentoVigente(
   }
 
   if (!encontrouListagemPertinente) {
-    return [
+    return comLinksQuebrados([
       {
         item: `${instrumento}:exercicio_vigente`,
         resultado: "nao_verificado",
@@ -270,8 +289,7 @@ export async function verificarInstrumentoVigente(
           ? `A listagem de ${instrumento.toUpperCase()} não terminou de carregar a tempo. Tente novamente.`
           : `Nenhuma listagem de ${instrumento.toUpperCase()} pertinente foi confirmada (página genérica, link quebrado ou falha na coleta).`,
       },
-      ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
-    ];
+    ]);
   }
 
   // Uma listagem pertinente que não terminou de carregar pode ser justamente a
@@ -283,7 +301,7 @@ export async function verificarInstrumentoVigente(
   // a página de relatórios fiscais, com 15 de 106, é outra listagem).
   const secaoCompleta = examinadas.some((e) => e.completa && URL_DA_SECAO[instrumento].test(e.url));
   if (listagemInstavel && (secaoSemLeituraCompleta || !secaoCompleta)) {
-    return [
+    return comLinksQuebrados([
       {
         item: `${instrumento}:exercicio_vigente`,
         resultado: "nao_verificado",
@@ -291,8 +309,7 @@ export async function verificarInstrumentoVigente(
         coletadoEm: coletadoEmMaisRecente,
         trecho: `a listagem ${listagemInstavel} ${motivoListagem}; o exercício ${anoVigente()} não foi localizado nas outras listagens consultadas (${anosPorCandidatoPertinente.join("; ")}), mas a ausência não foi confirmada.`,
       },
-      ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
-    ];
+    ]);
   }
 
   // A prova é a seção do instrumento: primeiro as listagens com o instrumento
@@ -305,7 +322,7 @@ export async function verificarInstrumentoVigente(
     return b.trechos > a.trechos ? b : a;
   });
 
-  return [
+  return comLinksQuebrados([
     {
       item: `${instrumento}:exercicio_vigente`,
       resultado: "nao_atende",
@@ -317,8 +334,7 @@ export async function verificarInstrumentoVigente(
         ". Outros canais, como edições do Diário Oficial, não foram verificados.",
       ausente: { categoria: instrumento, ano: anoVigente() },
     },
-    ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
-  ];
+  ]);
 }
 
 /**
@@ -772,13 +788,14 @@ export async function coletarAchados(
 
     return {
       pagina,
-      evidencias: [
+      // Link quebrado que não é atalho de critério vai para os links do menu.
+      evidencias: juntarAoMenu([
         evidenciaSite,
         evidenciaPlataforma,
         evidenciaMenu,
         ...evidenciasPaginasChave,
         ...comSecaoErrada,
-      ],
+      ]),
     };
   }
 }

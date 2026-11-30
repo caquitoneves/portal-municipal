@@ -1,6 +1,11 @@
 import type { Evidencia } from "./evidencia.ts";
 import type { LinkTransparencia } from "./menu-transparencia.ts";
-import { CATEGORIAS_PAGINA_CHAVE, type ChavePaginaChave } from "./paginas-chave.ts";
+import { linkQuebradoNoMenu, separarQuebrados } from "./atalho-do-criterio.ts";
+import {
+  CATEGORIAS_PAGINA_CHAVE,
+  padroesDaCategoria,
+  type ChavePaginaChave,
+} from "./paginas-chave.ts";
 import type { SinalPlataforma } from "./plataformas.ts";
 import { classificarStatusHttp } from "./visitar-candidatos.ts";
 import type { ResultadoVisitaCandidatos } from "./visitar-candidatos.ts";
@@ -366,13 +371,34 @@ export function verificarPaginasChave(
     // Link quebrado só é achado com destino no domínio do município ou de um
     // fornecedor reconhecido (erro real do lote de 30/11/2026: o manual de um
     // site externo, em Macajuba, virou achado do e-SIC). Externo: ignorado.
-    const quebradosConfirmados = resultado.quebrados.filter(
+    const confirmadosAceitos = resultado.quebrados.filter(
       (q) => q.confirmado && fonteAceita(q.candidato.url, urlPagina, dominiosFornecedores),
     );
     const incertos = resultado.quebrados.filter((q) => !q.confirmado);
     const valido = resultado.valido;
     const validoAceito =
       valido !== null && fonteAceita(valido.pagina.url, urlPagina, dominiosFornecedores);
+
+    // Só o atalho do critério, sem outro caminho que funcione na mesma
+    // página, acusa o critério; o resto vira "link quebrado no menu".
+    const { doCriterio: quebradosConfirmados, doMenu } = separarQuebrados(
+      confirmadosAceitos,
+      padroesDaCategoria(chave),
+      new Set(valido ? [valido.candidato.paginaOrigem] : []),
+    );
+    evidencias.push(...doMenu.map(linkQuebradoNoMenu));
+
+    if (!valido && quebradosConfirmados.length === 0 && incertos.length === 0) {
+      evidencias.push({
+        item,
+        resultado: "nao_verificado",
+        url: urlPagina,
+        coletadoEm: coletadoEmPadrao,
+        trecho:
+          "Nenhum atalho desta categoria foi encontrado; o link quebrado que só cita o assunto conta nos links do menu.",
+      });
+      continue;
+    }
 
     const atalhos = quebradosConfirmados.map((q) => ({
       categoria: chave,

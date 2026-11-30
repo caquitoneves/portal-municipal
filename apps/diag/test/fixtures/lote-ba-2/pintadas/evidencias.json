@@ -1,0 +1,104 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "HTTPS, HTTP 200 em 2259ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://pintadas.ba.gov.br/wp/); Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://pintadas.ba.gov.br/wp/)",
+    "fornecedores": [
+      {
+        "nome": "Fator Sistemas",
+        "papel": "transparência"
+      }
+    ]
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "nao_verificado",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:06:12.964Z",
+    "trecho": "1 destino(s) não confirmado(s) (código observado, disponibilidade em aberto): \"Diário Oficial Anterior a 2017\" (sem resposta na coleta)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Diário Oficial Anterior a 2017",
+        "origem": "https://pintadas.ba.gov.br/wp/",
+        "destino": "http://ba.portaldatransparencia.com.br/prefeitura/pintadas/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "nao_verificado",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "nao_verificado",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "nao_verificado",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "nao_verificado",
+    "url": "https://pintadas.ba.gov.br/wp/",
+    "coletadoEm": "2026-11-30T12:05:49.793Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "parcial",
+    "url": "https://pintadas.ba.gov.br/wp/lei-de-acesso-a-informacao/",
+    "coletadoEm": "2026-11-30T12:06:19.023Z",
+    "trecho": "link quebrado em https://pintadas.ba.gov.br/wp/ (\"Lei de Acesso à Informação\", destino https://pintadas.ba.gov.br/wp/lei-de-acesso-a-informacao/: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "e_sic",
+        "rotulo": "Lei de Acesso à Informação",
+        "origem": "https://pintadas.ba.gov.br/wp/",
+        "destino": "https://pintadas.ba.gov.br/wp/lei-de-acesso-a-informacao/"
+      }
+    ],
+    "captura": "capturas/01-e-sic-pagina.png"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "atende",
+    "url": "https://pintadas.ba.gov.br/wp/ouvidoria/",
+    "coletadoEm": "2026-11-30T12:06:18.552Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "parcial",
+    "url": "https://pintadas.ba.gov.br/wp/lgpd/",
+    "coletadoEm": "2026-11-30T12:06:22.680Z",
+    "trecho": "link quebrado em https://pintadas.ba.gov.br/wp/ (\"LGPD\", destino https://pintadas.ba.gov.br/wp/lgpd/: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "lgpd",
+        "rotulo": "LGPD",
+        "origem": "https://pintadas.ba.gov.br/wp/",
+        "destino": "https://pintadas.ba.gov.br/wp/lgpd/"
+      }
+    ],
+    "captura": "capturas/02-encarregado-de-dados-lgpd-pagina.png"
+  }
+]
