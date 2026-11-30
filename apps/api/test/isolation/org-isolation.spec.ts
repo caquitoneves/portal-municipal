@@ -1,13 +1,20 @@
+import { createHash } from "node:crypto";
+import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { eq } from "drizzle-orm";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { criarApp } from "../../src/app.ts";
+import { lerEnv } from "../../src/env.ts";
 import { createDatabaseAccess } from "../../src/platform/db/with-org.ts";
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
 import { orgModules } from "../../src/platform/db/schema/orgs.ts";
 
 const password = "local-fixture-only-16";
-const schemaTables = { global: ["org_domains", "orgs"], scoped: ["org_modules"] } as const;
+const schemaTables = {
+  global: ["login_attempts", "memberships", "org_domains", "orgs", "sessions", "users"],
+  scoped: ["org_modules"],
+} as const;
 type Access = Awaited<ReturnType<typeof createDatabaseAccess>>;
 
 function roleUrl(adminUrl: string, role: string): string {
@@ -146,6 +153,8 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
 
   it("barra tabelas novas ou sem FORCE RLS na varredura do catálogo", async () => {
     expect(await inspectTables(admin!)).toEqual([
+      expect.objectContaining({ name: "login_attempts" }),
+      expect.objectContaining({ name: "memberships" }),
       expect.objectContaining({ name: "org_domains" }),
       {
         name: "org_modules",
@@ -156,6 +165,8 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         scopedPolicy: true,
       },
       expect.objectContaining({ name: "orgs" }),
+      expect.objectContaining({ name: "sessions" }),
+      expect.objectContaining({ name: "users" }),
     ]);
     expect(unprotectedTables(await inspectTables(admin!))).toEqual([]);
     await admin!.query("begin");
@@ -195,5 +206,127 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     await expect(
       createDatabaseAccess(roleUrl(server!.getConnectionUri(), "portal_owner")),
     ).rejects.toThrow("portal_app");
+  });
+
+  it("autentica por cookie, limita a seleção à membership e revoga a sessão", async () => {
+    const pass = "senha de fixture do M2a";
+    const passwordHash = await hash(pass, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    const inserted = await owner!.query<{ id: string }>(
+      "insert into portal.users (email, password_hash) values ($1,$2) returning id",
+      ["fixture@example.test", passwordHash],
+    );
+    const id = inserted.rows[0]!.id;
+    await owner!.query(
+      "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'editor')",
+      [id, a],
+    );
+    const origin = "https://painel.example.test";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const login = { email: "FIXTURE@example.test", password: pass };
+    const endpoint = "/api/admin/session";
+    try {
+      const publicOrg = await web.inject({
+        method: "GET",
+        url: "/api/public/orgs/by-host/a.localhost",
+      });
+      expect(publicOrg.statusCode).toBe(200);
+      expect(publicOrg.json()).toEqual({ orgId: a, slug: "demo-a" });
+      const missing = await web.inject({
+        method: "GET",
+        url: "/api/public/orgs/by-host/ausente.localhost",
+      });
+      expect(missing.statusCode).toBe(404);
+
+      const crossOrigin = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: login,
+        headers: { origin: "https://outra.example.test" },
+      });
+      expect(crossOrigin.statusCode).toBe(403);
+      const noUser = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: { ...login, email: "sem-conta@example.test" },
+        headers: { origin },
+      });
+      const badPass = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: { ...login, password: "errada" },
+        headers: { origin },
+      });
+      expect(noUser.statusCode).toBe(401);
+      expect(noUser.json()).toEqual(badPass.json());
+
+      const response = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: login,
+        headers: { origin },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      const setCookie = String(response.headers["set-cookie"]);
+      expect(setCookie).toMatch(/HttpOnly; SameSite=Strict; Secure/);
+      const cookie = setCookie.split(";")[0]!;
+      expect(response.json()).toEqual({
+        userId: id,
+        selectedOrgId: null,
+        role: null,
+        orgs: [{ orgId: a, slug: "demo-a", name: "Órgão A", role: "editor" }],
+      });
+      expect(
+        (await owner!.query("select token_hash from portal.sessions where user_id=$1", [id])).rows,
+      ).toEqual([{ token_hash: createHash("sha256").update(cookie.split("=")[1]!).digest("hex") }]);
+
+      const select = (orgId: string) =>
+        web.inject({
+          method: "POST",
+          url: endpoint + "/org",
+          headers: { origin, cookie },
+          payload: { orgId },
+        });
+      expect((await select(b)).statusCode).toBe(403);
+      const selected = await select(a);
+      expect(selected.statusCode).toBe(200);
+      expect(selected.json()).toMatchObject({ selectedOrgId: a, role: "editor" });
+
+      await owner!.query("delete from portal.memberships where user_id=$1 and org_id=$2", [id, a]);
+      const current = await web.inject({ method: "GET", url: endpoint, headers: { cookie } });
+      expect(current.json()).toMatchObject({ selectedOrgId: null, role: null, orgs: [] });
+
+      const logout = await web.inject({
+        method: "POST",
+        url: endpoint + "/logout",
+        headers: { origin, cookie },
+      });
+      expect(logout.statusCode).toBe(204);
+      expect(String(logout.headers["set-cookie"])).toContain("Max-Age=0");
+      expect(
+        (await web.inject({ method: "GET", url: endpoint, headers: { cookie } })).statusCode,
+      ).toBe(401);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it("limita tentativas por conta e por IP usando o papel portal_app", async () => {
+    const bucket = (value: string) => createHash("sha256").update(value).digest("hex");
+    const counter = app!.identity.consumeLoginAttempt;
+    for (let i = 0; i < 5; i++) {
+      expect(await counter(bucket("ip-" + i), bucket("conta-limitada"))).toBe(true);
+    }
+    expect(await counter(bucket("ip-distinto"), bucket("conta-limitada"))).toBe(false);
+    for (let i = 0; i < 30; i++) {
+      expect(await counter(bucket("ip-limitado"), bucket("conta-" + i))).toBe(true);
+    }
+    expect(await counter(bucket("ip-limitado"), bucket("conta-nova"))).toBe(false);
   });
 });

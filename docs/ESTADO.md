@@ -4,11 +4,11 @@
 
 ## Onde estamos
 
-- **Marco atual:** M2a (base e site de demonstração). **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). **Passo 2.2 concluído em 30/11/2026** (papéis separados, migração Drizzle, RLS, função de resolução por host e testes com PostgreSQL real). O volume local do Postgres foi preservado.
+- **Marco atual:** M2a (base e site de demonstração). **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). **Passo 2.2 concluído em 30/11/2026** (papéis separados, migração Drizzle, RLS, função de resolução por host e testes com PostgreSQL real). O volume local do Postgres foi preservado. **Passo 2.3 concluído** (resolução do órgão por host, login Argon2id, sessão revogável no banco, seleção por membership e limites por IP e conta).
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
 - **M1 congelado:** só recebe correções de erro. Quando um lote aponta erro, a correção passa na frente do M2a.
-- **Próxima ação:** o fundador revisa o passo 2.2 e confere o segundo lote da Bahia. O passo 2.3 aguarda aprovação; a correção de qualquer erro confirmado do M1 tem prioridade.
+- **Próxima ação:** o fundador acompanha a coleta e confere o segundo lote da Bahia. O passo 2.4 aguarda a revisão do 2.3; a correção de qualquer erro confirmado do M1 tem prioridade.
 - **Ambiente (30/11/2026):** repositório em `C:/dev/portal-municipal`, fora do OneDrive (copiado com `out/`, `.cache/` e `apps/pncp/.local/`; testes, lint e typecheck passam sem `EBUSY`). Worktree dos lotes em `C:/dev/portal-lote`, em `--detach`. Docker Desktop 29.9.3 com WSL 2; `infra/.env` local com senhas aleatórias; Postgres 16.16 e Mailpit sobem e ficam saudáveis; MinIO desligado (o Quay recusa a imagem sem login, ARCHITECTURE §14). A pasta antiga no OneDrive fica até o fundador apagá-la e não recebe mais commits.
 - **Segundo lote da Bahia:** Adustina, Almadina, Aramari, Baianópolis, Brejões, Guajeru, Ipecaetá, Lajedão, Nordestina e Pintadas. Coleta sem cache no worktree separado.
 - **Comandos do 2.2:** com Compose saudável e as três senhas preenchidas em `infra/.env`, rode `pnpm --filter api db:prepare` para provisionar e migrar. `pnpm test:integration` valida em PostgreSQL isolado pelo Testcontainers.

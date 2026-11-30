@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, pgSchema, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgSchema, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 
 const portal = pgSchema("portal");
 
@@ -9,6 +9,7 @@ export const orgs = portal.table("orgs", {
     .default(sql`portal.uuid_v7()`),
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  theme: jsonb("theme").$type<Record<string, unknown>>().notNull().default({}),
 });
 
 export const orgDomains = portal.table("org_domains", {

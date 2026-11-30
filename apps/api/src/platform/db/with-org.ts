@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { z } from "zod";
+import { identityQueries } from "./identity-queries.ts";
 import * as schema from "./schema/orgs.ts";
 
 const orgIdSchema = z.uuid();
@@ -25,6 +26,7 @@ export async function createDatabaseAccess(connectionString: string, max = 10) {
   const db = drizzle(pool, { schema });
 
   return {
+    identity: identityQueries(db),
     withOrg<T>(
       orgId: string,
       operation: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>,

@@ -3,6 +3,9 @@
 // (o Node 24 não executa os decorators do TypeScript) e o node --watch
 // reinicia o servidor quando o dist/ muda.
 import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { URL } from "node:url";
+import { parseEnv } from "node:util";
 
 const tsc = ["exec", "tsc", "-p", "tsconfig.build.json"];
 const opcoes = { stdio: "inherit", shell: process.platform === "win32" };
@@ -10,9 +13,23 @@ const opcoes = { stdio: "inherit", shell: process.platform === "win32" };
 const inicial = spawnSync("pnpm", tsc, opcoes);
 if (inicial.status !== 0) process.exit(inicial.status ?? 1);
 
+const envApi = { ...process.env };
+const composeEnv = new URL("../../../infra/.env", import.meta.url);
+if (!envApi.DATABASE_URL && existsSync(composeEnv)) {
+  const { PORTAL_APP_PASSWORD } = parseEnv(readFileSync(composeEnv, "utf8"));
+  if (PORTAL_APP_PASSWORD) {
+    const url = new URL("postgresql://portal_app@127.0.0.1:5432/portal");
+    url.password = PORTAL_APP_PASSWORD;
+    envApi.DATABASE_URL = url.href;
+  }
+}
+
 const filhos = [
   spawn("pnpm", [...tsc, "--watch", "--preserveWatchOutput"], opcoes),
-  spawn("node", ["--watch-path=dist", "--enable-source-maps", "dist/main.js"], opcoes),
+  spawn("node", ["--watch-path=dist", "--enable-source-maps", "dist/main.js"], {
+    ...opcoes,
+    env: envApi,
+  }),
 ];
 const encerrar = () => filhos.forEach((filho) => filho.kill());
 process.on("SIGINT", encerrar);

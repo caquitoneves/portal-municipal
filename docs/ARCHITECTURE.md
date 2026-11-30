@@ -150,7 +150,7 @@ Cada módulo da API é uma pasta em `apps/api/src/modules/<nome>` com `index.ts`
 
 ### 6.1 `identity` e `orgs`
 
-Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). Convites por e-mail. Rate limit de login por IP e por conta. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
+Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). Convites por e-mail. Rate limit de login por IP e por conta. No M2a, o limite persistido no PostgreSQL é de 30 tentativas por IP e 5 por conta em janelas de 15 minutos. A sessão expira após 8 horas; o banco guarda apenas o hash do token. A seleção de órgão valida a membership antes de associar o órgão à sessão. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
 
 ### 6.2 `site` (site oficial)
 
