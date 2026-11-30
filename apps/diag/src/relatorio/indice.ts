@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import type { Evidencia, ResultadoVerificacao } from "../portal/evidencia.ts";
+import { ESTILO_MENCER } from "./estilo.ts";
 import { consolidarPorItem } from "./relatorio.ts";
 import { dataCurtaBrasilia, situacaoPorExtenso } from "./rotulos.ts";
 
@@ -51,19 +52,37 @@ function percentual(valor: number): string {
   return `${new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)}%`;
 }
 
-const ESTILO = `
-  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; margin: 0; padding: 24px 16px;
-         color: #1a1a1a; background: #fff; }
-  main { max-width: 1100px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.nota { color: #555; margin: 0 0 16px; }
-  .tabela { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { border-bottom: 1px solid #ddd; padding: 8px 10px; text-align: left; }
-  th { background: #f3f3f3; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  a { color: #1a4f8b; }
-  .aviso { color: #8a4b00; font-size: 12px; }
+const ESTILO = `${ESTILO_MENCER}
+  body { margin: 0; background: var(--fundo); }
+  main { width: min(1160px, calc(100% - 48px)); margin: 48px auto; }
+  .cabecalho { padding: clamp(26px, 5vw, 56px); color: #fff; border-radius: 20px;
+               background: linear-gradient(120deg, var(--marinho), #135c58); }
+  .marca { color: #abdfd5; margin: 0 0 14px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.04em; line-height: 1.1; margin: 0; }
+  .cabecalho .nota { margin: 12px 0 0; color: #e0f3ef; }
+  .painel { margin-top: 24px; background: var(--papel); border: 1px solid var(--linha);
+            border-radius: 16px; box-shadow: 0 8px 24px #112e390b; }
+  .tabela { overflow-x: auto; border-radius: 16px 16px 0 0; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .9rem; }
+  th, td { padding: 15px 16px; text-align: left; border-bottom: 1px solid var(--linha); }
+  th { background: #f4f8f7; color: var(--suave); font-weight: 650; }
+  th:nth-child(n+2):nth-child(-n+6), td.num { text-align: center; }
+  td.num { font-variant-numeric: tabular-nums; }
+  td.indice { font-weight: 750; color: var(--marinho); }
+  tbody tr:hover, tbody tr:focus-within { background: #f4f9f8; }
+  td:first-child a { font-weight: 700; }
+  .situacao { display: inline-block; min-width: 2rem; padding: 4px 8px; border-radius: 999px;
+              background: #edf1f2; color: #3d515a; font-weight: 700; }
+  .atende { background: #e1f2ea; color: #1b6048; }
+  .nao_atende { background: #fbeae6; color: #8b3529; }
+  .parcial { background: #fff0d8; color: #714a09; }
+  .aviso { display: block; color: #714a09; font-size: .8rem; margin-top: 4px; }
+  .legenda { color: var(--suave); font-size: .85rem; line-height: 1.55; padding: 14px 16px; margin: 0; }
+  .vazio { color: var(--suave); padding: 20px; margin: 0; }
+  @media (max-width: 600px) {
+    main { width: calc(100% - 24px); margin: 16px auto; }
+    .painel { margin-top: 16px; }
+  }
 `;
 
 /** `out/index.html`: um diagnóstico por linha, em ordem de cidade. */
@@ -72,8 +91,10 @@ export function montarIndiceHtml(resumos: ResumoDiagnostico[]): string {
   const linhas = ordenados.map((r) => {
     const cidade = `<a href="${escapar(r.pasta)}/relatorio.html">${escapar(r.municipio)}/${escapar(r.uf)}</a>`;
     const aviso = r.coletaConcluida ? "" : ' <span class="aviso">(coleta não concluída)</span>';
-    const contagens = SITUACOES.map((s) => `<td class="num">${r.contagens[s]}</td>`).join("");
-    return `<tr><td>${cidade}${aviso}</td><td class="num">${percentual(r.indice2026)}</td>${contagens}<td>${dataCurtaBrasilia(r.dataColeta)}</td></tr>`;
+    const contagens = SITUACOES.map(
+      (s) => `<td class="num"><span class="situacao ${s}">${r.contagens[s]}</span></td>`,
+    ).join("");
+    return `<tr><td>${cidade}${aviso}</td><td class="num indice">${percentual(r.indice2026)}</td>${contagens}<td>${dataCurtaBrasilia(r.dataColeta)}</td></tr>`;
   });
   const total = resumos.length;
 
@@ -87,12 +108,19 @@ export function montarIndiceHtml(resumos: ResumoDiagnostico[]): string {
     `<style>${ESTILO}</style>`,
     "</head>",
     "<body><main>",
-    "<h1>Diagnósticos</h1>",
-    `<p class="nota">${total} diagnóstico${total === 1 ? "" : "s"}. Índice: resultado oficial do PNTP 2026. Contagens: itens conferidos automaticamente em cada situação. Nota estimada, sem promessa de nota ou selo.</p>`,
-    '<div class="tabela"><table>',
+    '<header class="cabecalho">',
+    '<p class="marca">Mencer · Portal Municipal</p>',
+    '<h1 id="titulo">Diagnósticos municipais</h1>',
+    `<p class="nota">${total} diagnóstico${total === 1 ? "" : "s"}</p>`,
+    "</header>",
+    '<section class="painel" aria-labelledby="titulo">',
+    '<div class="tabela" role="region" aria-label="Resultados dos diagnósticos" tabindex="0"><table>',
     `<thead><tr><th>Cidade</th><th>Índice</th>${SITUACOES.map((s) => `<th>${situacaoPorExtenso(s)}</th>`).join("")}<th>Coleta</th></tr></thead>`,
     `<tbody>${linhas.join("\n")}</tbody>`,
     "</table></div>",
+    total ? "" : '<p class="vazio">Nenhum diagnóstico disponível.</p>',
+    '<p class="legenda">O índice é o resultado oficial do PNTP 2026. As contagens mostram as situações dos itens conferidos automaticamente. Nota estimada, sem promessa de nota ou selo.</p>',
+    "</section>",
     "</main></body>",
     "</html>",
   ].join("\n");

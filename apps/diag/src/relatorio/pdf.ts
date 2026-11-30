@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { ESTILO_MENCER } from "./estilo.ts";
 
 /**
  * Relatorio em PDF (spec M1 secao 2): gerado pela impressao do proprio
@@ -86,21 +87,40 @@ export function markdownParaHtml(markdown: string): string {
   return saida.join("\n");
 }
 
-const ESTILO = `
-  @page { size: A4; margin: 18mm 16mm 20mm; }
-  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt;
-         line-height: 1.45; color: #1a1a1a; margin: 0; }
-  h1 { font-size: 17pt; margin: 0 0 10pt; }
-  h2 { font-size: 12.5pt; margin: 16pt 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 2pt; }
+const ESTILO = `${ESTILO_MENCER}
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  body { font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  main { background: var(--papel); }
+  .marca { color: var(--verde); margin: 0 0 3mm; }
+  h1 { font-size: 23pt; line-height: 1.12; letter-spacing: -.035em; margin: 0 0 5mm;
+       padding-bottom: 4mm; border-bottom: 2pt solid var(--verde); }
+  h2 { font-size: 13pt; line-height: 1.25; color: var(--marinho); margin: 5.5mm 0 2mm;
+       padding-bottom: 1.5mm; border-bottom: 1px solid var(--linha); }
+  h3 { font-size: 11pt; }
   p, li { overflow-wrap: anywhere; }
-  ul { padding-left: 16pt; }
-  li { margin-bottom: 4pt; }
-  a { color: #1a4f8b; text-decoration: none; }
-  hr { border: none; border-top: 1px solid #ccc; margin: 18pt 0 8pt; }
-  hr + p { font-size: 9pt; color: #555; }
-  h2, li { break-inside: avoid; }
-  h2 { break-after: avoid; }
-  @media screen { body { max-width: 960px; margin: 0 auto; padding: 24px 16px; } }
+  p { margin: 0 0 3mm; }
+  h2:first-of-type + p { background: #e9f5f2; border-left: 3px solid var(--verde);
+                         padding: 3mm 4mm; }
+  ul { padding-left: 5mm; margin: 2mm 0 4mm; }
+  li { padding-left: 1mm; margin-bottom: 1.6mm; }
+  li::marker { color: var(--verde); }
+  strong { color: var(--marinho); }
+  hr { border: 0; border-top: 1px solid var(--linha); margin: 6mm 0 2mm; }
+  hr + p { font-size: 9pt; color: var(--suave); }
+  h1, h2, h3, hr { break-after: avoid; }
+  p, li { orphans: 2; widows: 2; }
+  @media print {
+    body { print-color-adjust: exact; }
+    a { text-decoration: none; }
+    li { break-inside: avoid; }
+  }
+  @media screen {
+    body { background: var(--fundo); font-size: 1rem; line-height: 1.55; padding: 32px 16px; }
+    main { max-width: 860px; margin: 0 auto; padding: clamp(20px, 5vw, 54px);
+           border: 1px solid var(--linha); border-radius: 16px; box-shadow: 0 8px 24px #112e390b; }
+    h1 { font-size: clamp(1.85rem, 5vw, 2.85rem); }
+    h2 { font-size: 1.3rem; }
+  }
 `;
 
 export function montarHtmlRelatorio(markdown: string): string {
@@ -110,18 +130,20 @@ export function montarHtmlRelatorio(markdown: string): string {
     '<html lang="pt-BR">',
     "<head>",
     '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escaparHtml(titulo)}</title>`,
     `<style>${ESTILO}</style>`,
     "</head>",
-    "<body>",
+    "<body><main>",
+    '<p class="marca">Mencer · Portal Municipal</p>',
     markdownParaHtml(markdown),
-    "</body>",
+    "</main></body>",
     "</html>",
   ].join("\n");
 }
 
 const RODAPE_PAGINA =
-  '<div style="font-size:8pt;color:#777;width:100%;text-align:center;">' +
+  '<div style="font-size:8pt;color:#4d6068;width:100%;text-align:center;">' +
   'Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>';
 
 /**

@@ -1,11 +1,12 @@
 # Estado do projeto
 
-> Atualize ao fim de cada passo. Última atualização: 29/11/2026.
+> Atualize ao fim de cada passo. Última atualização: 30/11/2026.
 
 ## Onde estamos
 
 - **Marco:** M1 (diagnóstico de venda).
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
+- **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
 - **Próximo:** lote de 10 prefeituras novas da Bahia, para o fundador conferir. Antes de rodar: o fundador escolhe as 10 (ou aprova uma lista sugerida).
 
 ## Prazo
