@@ -51,6 +51,39 @@ describe("capturarAchados", () => {
     expect(resultado.find((e) => e.item === "pagina:lgpd")?.captura).toBeUndefined();
   });
 
+  // Pedido do fundador (29/11/2026): em Souto Soares a captura do atalho
+  // quebrado mostrava a página inicial, onde o link "Patrimônio Municipal"
+  // nem aparece. A prova é a página de destino (o 404).
+  it("atalho quebrado: captura a página de destino, não a de origem", async () => {
+    const pedidas: string[] = [];
+    const destino = "http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/";
+
+    await capturarAchados(
+      [
+        evidencia({
+          item: "menu_transparencia",
+          resultado: "parcial",
+          url: "https://www.soutosoares.ba.gov.br/",
+          atalhos: [
+            {
+              categoria: "menu",
+              rotulo: "Patrimônio Municipal",
+              origem: "https://www.soutosoares.ba.gov.br/",
+              destino,
+            },
+          ],
+        }),
+      ],
+      "C:/saida",
+      async (url) => {
+        pedidas.push(url);
+        return { ok: true };
+      },
+    );
+
+    expect(pedidas).toEqual([destino]);
+  });
+
   it("não tenta capturar PDF e diz por quê", async () => {
     let chamadas = 0;
     const resultado = await capturarAchados(

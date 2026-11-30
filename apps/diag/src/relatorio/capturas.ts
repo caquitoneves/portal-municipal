@@ -9,6 +9,15 @@ function ehPdf(url: string): boolean {
   return /\.pdf(?:$|[?#&])|handler\.ashx/i.test(url);
 }
 
+/**
+ * A página que prova o achado. Atalho quebrado: o destino (a página de erro),
+ * não a página de origem, onde o link pode nem aparecer na tela (achado real:
+ * "Patrimônio Municipal" em Souto Soares).
+ */
+function alvoDaCaptura(evidencia: Evidencia): string {
+  return evidencia.atalhos?.[0]?.destino ?? evidencia.url;
+}
+
 function slug(texto: string): string {
   return texto
     .normalize("NFD")
@@ -37,10 +46,10 @@ export async function capturarAchados(
 
   for (const evidencia of evidencias) {
     if (evidencia.resultado !== "nao_atende" && evidencia.resultado !== "parcial") continue;
-    if (porUrl.has(evidencia.url)) continue;
+    if (porUrl.has(alvoDaCaptura(evidencia))) continue;
 
-    if (ehPdf(evidencia.url)) {
-      porUrl.set(evidencia.url, {
+    if (ehPdf(alvoDaCaptura(evidencia))) {
+      porUrl.set(alvoDaCaptura(evidencia), {
         semCaptura: "arquivo PDF: o documento está no link da evidência",
       });
       continue;
@@ -48,9 +57,9 @@ export async function capturarAchados(
 
     numero++;
     const arquivo = `capturas/${String(numero).padStart(2, "0")}-${slug(nomeDoItem(evidencia.item))}.png`;
-    const resultado = await capturar(evidencia.url, `${outDir}/${arquivo}`);
+    const resultado = await capturar(alvoDaCaptura(evidencia), `${outDir}/${arquivo}`);
     porUrl.set(
-      evidencia.url,
+      alvoDaCaptura(evidencia),
       resultado.ok ? { captura: arquivo } : { semCaptura: resultado.motivo ?? "falha na captura" },
     );
   }
@@ -59,6 +68,6 @@ export async function capturarAchados(
     if (evidencia.resultado !== "nao_atende" && evidencia.resultado !== "parcial") {
       return evidencia;
     }
-    return { ...evidencia, ...porUrl.get(evidencia.url) };
+    return { ...evidencia, ...porUrl.get(alvoDaCaptura(evidencia)) };
   });
 }
