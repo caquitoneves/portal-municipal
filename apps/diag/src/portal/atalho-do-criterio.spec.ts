@@ -48,7 +48,7 @@ function pagina404(url: string): PaginaColetada {
 }
 
 /** Coletor de mentira: cada URL devolve a página salva (real ou o 404 observado). */
-function coletorDe(paginas: PaginaColetada[]): Coletor {
+function coletorDe(paginas: PaginaColetada[], semResposta: string[] = []): Coletor {
   const porUrl = new Map(paginas.map((p) => [p.urlSolicitada, p]));
   const buscar = (url: string) => {
     const pagina = porUrl.get(url);
@@ -57,13 +57,17 @@ function coletorDe(paginas: PaginaColetada[]): Coletor {
   };
   return {
     verificarStatusLinks: async (urls: string[]) =>
-      urls.map((url) => ({
-        url,
-        tipo: "respondeu",
-        statusHttp: buscar(url).statusHttp,
-        urlFinal: buscar(url).url,
-        coletadoEm: COLETADO_EM,
-      })),
+      urls.map((url) =>
+        semResposta.includes(url)
+          ? { url, tipo: "falha_coleta", coletadoEm: COLETADO_EM }
+          : {
+              url,
+              tipo: "respondeu",
+              statusHttp: buscar(url).statusHttp,
+              urlFinal: buscar(url).url,
+              coletadoEm: COLETADO_EM,
+            },
+      ),
     visitarPagina: async (url: string) => buscar(url),
   } as unknown as Coletor;
 }
@@ -112,6 +116,31 @@ describe("um link quebrado só acusa o critério se for o atalho dele", () => {
     expect(menu.resultado).toBe("parcial");
     expect(menu.atalhos?.map((a) => a.destino)).toEqual([lai]);
     expect(menu.trecho).toContain('"Lei de Acesso à Informação"');
+  });
+
+  it("Pintadas, rodada seguinte: o portal do e-SIC não respondeu à checagem; o e-SIC fica não verificado, não parcial", async () => {
+    // Coleta real de 30/11/2026, 15:43: o link "E-sic" deu falha de coleta
+    // (`.cache/links`), e a acusação pelo 404 da Lei de Acesso voltou.
+    const home = paginaReal("pintadas/homepage");
+    const esic = paginaReal("pintadas/esic").urlSolicitada;
+    const lai = "https://pintadas.ba.gov.br/wp/lei-de-acesso-a-informacao/";
+    const candidatos = candidatosDaHome(home, "e_sic");
+
+    const resultado = await visitarCandidatos(
+      coletorDe([pagina404(lai)], [esic]),
+      candidatos,
+      { semCache: false },
+      (p) => paginaConfirmaCategoria(p.html, padroesDaCategoria("e_sic")),
+    );
+    const evidencias = verificarPaginasChave(
+      new Map([["e_sic", resultado]]),
+      home.url,
+      COLETADO_EM,
+      DOMINIOS,
+    );
+
+    expect(evidencias.find((e) => e.item === "pagina:e_sic")?.resultado).toBe("nao_verificado");
+    expect(evidencias.find((e) => e.item === ITEM_LINK_QUEBRADO_MENU)?.url).toBe(lai);
   });
 
   it("Pintadas: 'LGPD' dá 404 e não há outro caminho; continua acusando a LGPD (achado conferido)", async () => {

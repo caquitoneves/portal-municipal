@@ -117,8 +117,8 @@ const URL_DA_SECAO: Record<InstrumentoComExercicio, RegExp> = {
  * - erro confirmado só conta com destino no domínio do município ou de
  *   fornecedor reconhecido (erro real do lote de 30/11/2026: link para site
  *   externo virou achado em Macajuba);
- * - só o atalho do instrumento, sem outro caminho que funcione na mesma
- *   página, acusa o instrumento ("parcial"); o resto vira "link quebrado no
+ * - só o atalho do instrumento, sem outro caminho na mesma página (que
+ *   funcione ou que não deu para conferir), acusa o instrumento ("parcial"); o resto vira "link quebrado no
  *   menu" (`separarQuebrados`);
  * - erro incerto (403, 500, sem resposta) fica "não verificado".
  */
@@ -134,7 +134,14 @@ function evidenciasDosLinksQuebrados(
       q.confirmado &&
       fonteAceita(q.candidato.url, q.candidato.paginaOrigem, dominiosDosFornecedores),
   );
-  const { doCriterio, doMenu } = separarQuebrados(confirmadosAceitos, padroes, origensQueFuncionam);
+  const { doCriterio, doMenu } = separarQuebrados(
+    confirmadosAceitos,
+    padroes,
+    new Set([
+      ...origensQueFuncionam,
+      ...quebrados.filter((q) => !q.confirmado).map((q) => q.candidato.paginaOrigem),
+    ]),
+  );
   const doInstrumento = (q: CandidatoVisitado): Evidencia => ({
     item: `pagina:${instrumento}`,
     resultado: q.confirmado ? "parcial" : "nao_verificado",

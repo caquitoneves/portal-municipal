@@ -379,12 +379,16 @@ export function verificarPaginasChave(
     const validoAceito =
       valido !== null && fonteAceita(valido.pagina.url, urlPagina, dominiosFornecedores);
 
-    // Só o atalho do critério, sem outro caminho que funcione na mesma
-    // página, acusa o critério; o resto vira "link quebrado no menu".
+    // Só o atalho do critério, sem outro caminho na mesma página (que
+    // funcione ou que não deu para conferir), acusa o critério; o resto vira
+    // "link quebrado no menu".
     const { doCriterio: quebradosConfirmados, doMenu } = separarQuebrados(
       confirmadosAceitos,
       padroesDaCategoria(chave),
-      new Set(valido ? [valido.candidato.paginaOrigem] : []),
+      new Set([
+        ...(valido ? [valido.candidato.paginaOrigem] : []),
+        ...incertos.map((q) => q.candidato.paginaOrigem),
+      ]),
     );
     evidencias.push(...doMenu.map(linkQuebradoNoMenu));
 

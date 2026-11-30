@@ -59,24 +59,27 @@ export function ehAtalhoDoCriterio(
  * Separa os links quebrados confirmados em dois grupos:
  *
  * - `doCriterio`: o atalho do critério (rótulo e destino da seção) quando a
- *   mesma página não tem outro caminho que funcione para ele;
+ *   mesma página não tem outro caminho para ele que funcione ou que não deu
+ *   para conferir;
  * - `doMenu`: o resto, que vira "link quebrado no menu" sem acusar o critério.
  *
- * `origensQueFuncionam` são as páginas de onde partiu um link do mesmo
- * critério que abriu. Erro real do segundo lote (30/11/2026): em Pintadas,
- * "Lei de Acesso à Informação" dá 404, mas o link "E-sic" da mesma home
- * abre o e-SIC; o relatório acusou "e-SIC: parcial".
+ * `origensComOutroCaminho` são as páginas de onde partiu outro link do mesmo
+ * critério que abriu ou que ficou sem resposta (sem prova de que também está
+ * quebrado). Erro real do segundo lote (30/11/2026): em Pintadas, "Lei de
+ * Acesso à Informação" dá 404, mas o link "E-sic" da mesma home abre o
+ * e-SIC; o relatório acusou "e-SIC: parcial". Na rodada seguinte, o portal
+ * do e-SIC não respondeu à checagem, e a acusação voltou.
  */
 export function separarQuebrados(
   quebrados: CandidatoVisitado[],
   padroes: readonly RegExp[],
-  origensQueFuncionam: ReadonlySet<string>,
+  origensComOutroCaminho: ReadonlySet<string>,
 ): { doCriterio: CandidatoVisitado[]; doMenu: CandidatoVisitado[] } {
   const doCriterio: CandidatoVisitado[] = [];
   const doMenu: CandidatoVisitado[] = [];
   for (const quebrado of quebrados) {
     const atalho = ehAtalhoDoCriterio(quebrado.candidato, padroes);
-    const temOutroCaminho = origensQueFuncionam.has(quebrado.candidato.paginaOrigem);
+    const temOutroCaminho = origensComOutroCaminho.has(quebrado.candidato.paginaOrigem);
     (atalho && !temOutroCaminho ? doCriterio : doMenu).push(quebrado);
   }
   return { doCriterio, doMenu };
