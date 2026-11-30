@@ -118,7 +118,7 @@ export default async function PortalLayout({ children, params }: Props & { child
         <a href="#menu" accessKey="2">
           Ir para o menu
         </a>
-        <a href="#busca" accessKey="3">
+        <a href="/busca#busca" accessKey="3">
           Ir para a busca
         </a>
         <a href="#rodape" accessKey="4">

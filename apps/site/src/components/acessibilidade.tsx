@@ -14,7 +14,7 @@ export const scriptPreferencias = `try{var a=JSON.parse(localStorage.getItem("po
  * desce para o canto inferior direito, junto deste (só a posição; o visual é o
  * do fornecedor).
  */
-const scriptPainel = `(function(){if(!document.getElementById("busca")){var b=document.querySelector(a[accesskey=3]);if(b)b.setAttribute("href","/busca")}
+const scriptPainel = `(function(){if(document.getElementById("busca")){var atalho=document.querySelector('[accesskey="3"]');if(atalho)atalho.setAttribute("href","#busca")}
 var d=document.getElementById("acessibilidade"),b=document.getElementById("abrir-acessibilidade"),h=document.documentElement,e=document.getElementById("painel-estado");
 var p={};try{p=JSON.parse(localStorage.getItem("portal-acessibilidade")||"{}")}catch(x){}
 var escalas=[0.9,1,1.15,1.3];
@@ -27,7 +27,7 @@ d.querySelectorAll("[data-escala]").forEach(function(k){k.addEventListener("clic
 d.querySelector("[data-contraste]").addEventListener("click",function(){p.contraste=!p.contraste;aplicar()});
 d.querySelector("[data-restaurar]").addEventListener("click",function(){p={};aplicar()});
 function vlibras(){var w=window.VLibrasWidget;return w&&w.initBtn}
-function posicionar(){var t=vlibras(),c=t&&t.closest&&t.closest("#vlibras-access");if(!c)return false;var cel=matchMedia("(max-width: 48rem)").matches;c.style.setProperty("top",cel?"auto":"","important");c.style.setProperty("bottom",cel?"calc(16px + env(safe-area-inset-bottom))":"","important");c.style.setProperty("right",cel?"12px":"","important");return true}
+function posicionar(){var t=vlibras(),c=t&&t.closest&&t.closest("#vlibras-access");if(!c)return false;var r=c.getRootNode();if(r.host){r.host.setAttribute("role","region");r.host.setAttribute("aria-label","Tradução em Libras")}var cel=matchMedia("(max-width: 48rem)").matches;c.style.setProperty("top",cel?"auto":"","important");c.style.setProperty("bottom",cel?"calc(16px + env(safe-area-inset-bottom))":"","important");c.style.setProperty("right",cel?"12px":"","important");return true}
 var tentativas=0,espera=setInterval(function(){if(posicionar()||++tentativas>80)clearInterval(espera)},250);
 matchMedia("(max-width: 48rem)").addEventListener("change",posicionar);
 d.querySelector("[data-vlibras]").addEventListener("click",function(){var t=vlibras();if(!t){e.textContent="O VLibras ainda não carregou ou está fora do ar. Tente de novo em alguns segundos.";return}e.textContent="";d.close();t.click()});

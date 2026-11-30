@@ -131,6 +131,7 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
                   {atalhos.map(({ nome, icone, href }, i) => (
                     <li key={i}>
                       <a href={href}>
+                        <Icone nome="arrow-circle-right" className="ic seta" />
                         <Icone nome={icone} />
                         <span>{nome}</span>
                       </a>

@@ -1,12 +1,7 @@
 /* Site público, V8 (aprovada em 30/11/2026). Um só desenho; referência principal:
    Prefeitura de Florianópolis (princípios, não a identidade). Cores do órgão em
    --tom1..--tom5, --medio, --destaque e --sobre-destaque (layout do órgão). */
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("fontes/atkinson-next-latin.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
+@import "@portal/ui/atkinson.css";
 @font-face {
   font-family: "Archivo";
   src: url("fontes/archivo-87-latin.woff2") format("woff2");
@@ -247,21 +242,19 @@ h3 {
 /* Busca */
 .campo {
   display: flex;
-  gap: 0.35rem;
-  padding: 0.35rem;
+  overflow: hidden;
   background: #fff;
   border-radius: var(--raio);
 }
 .campo input {
   flex: 1;
   min-width: 0;
-  padding: 0.78rem 0.9rem;
+  padding: 1rem 1.15rem;
   font: inherit;
-  font-size: 1.0625rem;
+  font-size: 1.15rem;
   color: var(--tinta);
   background: #fff;
   border: 0;
-  border-radius: 0.45rem;
 }
 .campo input::placeholder {
   color: #5b625f;
@@ -270,20 +263,16 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.85rem;
-  padding: 0 1.3rem;
+  padding: 0 1.75rem;
   font: inherit;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 800;
   color: var(--sobre-destaque);
   background: var(--destaque);
   border: 0;
   cursor: pointer;
   --ic-traco: var(--sobre-destaque);
-  --ic-fundo: transparent;
-  border-radius: 0.48rem;
-}
-.campo button:hover {
-  background: color-mix(in srgb, var(--destaque), var(--sobre-destaque) 8%);
+  --ic-fundo: rgb(255 255 255 / 0.4);
 }
 
 /* Capa de largura total, busca num painel central */
@@ -293,8 +282,20 @@ h3 {
   overflow: hidden;
   color: #fff;
   background:
-    linear-gradient(123deg, transparent 66%, rgb(255 255 255 / 0.055) 66% 79%, transparent 79%),
-    linear-gradient(113deg, var(--tom1) 20%, color-mix(in srgb, var(--tom1) 58%, var(--tom2)));
+    radial-gradient(
+      circle at 88% 20%,
+      transparent 0 8rem,
+      rgb(255 255 255 / 0.06) 8rem 8.15rem,
+      transparent 8.15rem 12rem,
+      rgb(255 255 255 / 0.06) 12rem 12.15rem,
+      transparent 12.15rem
+    ),
+    linear-gradient(
+      115deg,
+      var(--tom2) 0 55%,
+      var(--tom1) 55% 72%,
+      color-mix(in oklab, var(--tom1) 70%, #000) 72%
+    );
 }
 .capa-foto,
 .capa-ilustracao {
@@ -321,23 +322,19 @@ h3 {
   opacity: 0.45;
 }
 .capa-conteudo {
-  padding-block: clamp(3rem, 6vw, 5rem) 7rem;
+  padding-block: 4.25rem 9.5rem;
 }
 .busca-painel {
-  max-width: 43rem;
-}
-.capa-foto::before,
-.capa-ilustracao::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, var(--tom1), color-mix(in srgb, var(--tom1) 60%, transparent));
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 1.6rem;
+  text-align: center;
+  background: color-mix(in oklab, var(--tom1) 88%, transparent);
+  border-radius: var(--raio);
 }
 .busca-painel h1 {
-  max-width: 19ch;
-  margin: 0 0 1.35rem;
-  font-size: clamp(2.15rem, 4.4vw, 3.8rem);
+  margin: 0 0 1.1rem;
+  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
   color: #fff;
 }
 .exemplos {
@@ -353,21 +350,19 @@ h3 {
 /* Vitrine: mosaico (sem vãos) + notícia principal sobre a capa */
 .vitrine {
   position: relative;
-  margin-top: -3.45rem;
+  margin-top: -6.5rem;
 }
 .vitrine > .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
-  gap: 1.25rem;
+  grid-template-columns: 1.05fr 1fr;
 }
 .vitrine-unica > .wrap {
   grid-template-columns: 1fr;
 }
 .mosaico {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: minmax(7rem, auto);
-  gap: 0.55rem;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 9rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -376,49 +371,71 @@ h3 {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 0.55rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
   height: 100%;
-  padding: 0.95rem;
-  overflow-wrap: anywhere;
+  padding: 1.1rem;
+  overflow: hidden;
   font-size: 1.02rem;
-  font-weight: 680;
-  line-height: 1.24;
-  color: var(--tom1);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
   text-decoration: none;
-  background: #fff;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  --ic-fundo: transparent;
+  background: var(--tom2);
+  --ic-traco: #fff;
+  --ic-fundo: rgb(255 255 255 / 0.25);
+}
+.mosaico a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 0 64%, rgb(0 0 0 / 0.12) 64%);
 }
 .mosaico .ic {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 2rem;
+  height: 2rem;
 }
-.mosaico li:first-child a {
-  background: var(--tom5);
-  border-color: var(--tom4);
+.mosaico .seta {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.mosaico li:nth-child(6n + 1) a,
+.mosaico li:nth-child(6n + 5) a {
+  background: var(--tom1);
+}
+.mosaico li:nth-child(6n + 2) a,
+.mosaico li:nth-child(6n + 4) a {
+  background: var(--tom3);
+}
+.mosaico li:nth-child(6n + 3) a {
+  color: var(--sobre-destaque);
+  background: var(--destaque);
+  --ic-traco: var(--sobre-destaque);
+  --ic-fundo: rgb(255 255 255 / 0.4);
 }
 .mosaico a:hover {
-  background: var(--tom5);
-  border-color: var(--tom2);
+  filter: brightness(1.12);
 }
 .barra-acao {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  min-height: 3rem;
-  margin-top: 0.55rem;
-  padding: 0.65rem 1rem;
-  font-weight: 700;
-  color: var(--tom1);
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sobre-destaque);
   text-decoration: none;
-  background: var(--tom5);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  --ic-traco: var(--tom2);
-  --ic-fundo: transparent;
+  background: var(--destaque);
+  --ic-traco: var(--sobre-destaque);
+  --ic-fundo: rgb(255 255 255 / 0.4);
 }
 .barra-acao:hover {
   text-decoration: underline;
@@ -444,7 +461,6 @@ h3 {
   overflow: hidden;
   color: #fff;
   background: var(--tom1);
-  border-radius: var(--raio);
 }
 .principal .foto,
 .principal .foto img {
@@ -460,8 +476,8 @@ h3 {
   inset: 0;
   background: linear-gradient(
     180deg,
-    transparent 18%,
-    color-mix(in srgb, var(--tom1) 82%, #07141f) 82%
+    transparent 30%,
+    color-mix(in oklab, var(--tom1) 92%, transparent) 78%
   );
 }
 .principal .texto {
@@ -471,7 +487,7 @@ h3 {
 }
 .principal h2 {
   margin: 0.35rem 0 0;
-  font-size: clamp(1.45rem, 2.35vw, 2rem);
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
 }
 .principal h2 a {
   color: #fff;
@@ -487,8 +503,9 @@ h3 {
 }
 .meta strong {
   margin-right: 0.4rem;
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   color: var(--tom3);
 }
 .principal .meta,
@@ -496,12 +513,12 @@ h3 {
   color: #fff;
 }
 .duotone img {
-  filter: saturate(0.82);
+  filter: url(#duotone-foto);
 }
 
 /* Serviços para (Cidadão/Empresa) + notícias em xadrez */
 .dupla {
-  padding-block: 3.75rem 3.5rem;
+  padding-block: 3.5rem 3rem;
 }
 .dupla > .wrap {
   display: grid;
@@ -541,16 +558,16 @@ h3 {
 .servicos-para a {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  min-height: 5.5rem;
+  gap: 0.45rem;
+  min-height: 6.5rem;
   height: 100%;
-  padding: 0.85rem 0.9rem;
-  font-size: 0.98rem;
-  font-weight: 650;
-  line-height: 1.25;
-  text-align: left;
+  padding: 0.85rem 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
   color: var(--tom1);
   text-decoration: none;
   background: #fff;
@@ -562,8 +579,8 @@ h3 {
   border-color: var(--tom3);
 }
 .servicos-para .ic {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 2rem;
+  height: 2rem;
 }
 .servicos-para .ver-carta a {
   color: #fff;
@@ -577,17 +594,6 @@ h3 {
 }
 .bloco-noticias {
   border: 1px solid var(--borda);
-  border-radius: var(--raio);
-}
-.bloco-noticias > .barra-acao {
-  margin: 0.55rem;
-}
-.xadrez li:first-child .foto {
-  border-start-start-radius: var(--raio);
-  overflow: hidden;
-}
-.xadrez li + li {
-  border-top: 1px solid var(--borda);
 }
 .xadrez {
   display: grid;
@@ -1068,8 +1074,18 @@ h3 {
     padding: 0 0.35rem;
     font-size: 0.76rem;
   }
+  .cabecalho .wrap {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding-block: 0.7rem 0.4rem;
+  }
   .menu {
-    display: none;
+    gap: 0 0.85rem;
+    font-size: 0.94rem;
+  }
+  .menu a {
+    padding-block: 0.4rem;
   }
   .marca .marca-imagem {
     height: 2.9rem;
@@ -1090,10 +1106,13 @@ h3 {
     font-size: 1rem;
   }
   .capa-conteudo {
-    padding: 2.45rem 1.25rem 5.1rem;
+    padding: 1.5rem 0 7.5rem;
+  }
+  .busca-painel {
+    padding: 1.25rem 1rem;
   }
   .busca-painel h1 {
-    font-size: clamp(2rem, 8vw, 2.5rem);
+    font-size: 1.55rem;
   }
   .campo {
     flex-direction: column;
@@ -1103,11 +1122,14 @@ h3 {
     padding: 0.9rem;
   }
   .vitrine {
-    margin-top: -2.25rem;
+    margin-top: -5.5rem;
+  }
+  .vitrine > .wrap {
+    padding-inline: 0;
   }
   .mosaico {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(5.6rem, auto);
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 7.5rem;
   }
   .servicos-para {
     grid-template-columns: 1fr 1fr;

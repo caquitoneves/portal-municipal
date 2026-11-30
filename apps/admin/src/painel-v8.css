@@ -7,12 +7,12 @@
   --tom3: #2a6fb0;
   --tom4: #a2cfff;
   --tom5: #ecf5fe;
-  --tinta: #1b1f1d;
-  --cinza: #4b524f;
-  --fundo: #f4f5f3;
-  --borda: #d9dddb;
+  --tinta: #192c39;
+  --cinza: #4b5e6b;
+  --fundo: #f4f7f9;
+  --borda: #d8e1e7;
   --ic-traco: var(--tom2);
-  --ic-fundo: var(--tom4);
+  --ic-fundo: transparent;
   min-height: 100vh;
   font-size: 1rem;
   line-height: 1.55;
@@ -28,8 +28,9 @@
 .painel-v8 h2,
 .painel-v8 h3 {
   margin: 0;
-  line-height: 1.15;
-  letter-spacing: 0;
+  font-weight: 665;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
 }
 .ic {
   flex: none;
@@ -64,8 +65,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4.25rem;
-  padding: 0.5rem 1.5rem;
+  min-height: 4.5rem;
+  padding: 0.65rem clamp(1rem, 2.8vw, 2.5rem);
   background: #fff;
   border-bottom: 1px solid var(--borda);
 }
@@ -83,7 +84,8 @@
 }
 .topo-marca span {
   padding-left: 1rem;
-  font-weight: 800;
+  font-size: 0.95rem;
+  font-weight: 620;
   color: var(--cinza);
   border-left: 1px solid var(--borda);
 }
@@ -91,8 +93,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.1rem;
-  font-weight: 700;
+  gap: 0.55rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 620;
 }
 .topo-acoes > a,
 .topo-acoes .sair {
@@ -101,7 +104,7 @@
   gap: 0.35rem;
   min-height: 2.5rem;
   font: inherit;
-  font-weight: 700;
+  font-weight: 650;
   color: var(--tom2);
   text-decoration: none;
   background: none;
@@ -120,20 +123,28 @@
   border-radius: 0.45rem;
 }
 .pessoa {
-  padding: 0.3rem 0.75rem;
-  color: var(--tom1);
-  background: var(--tom5);
-  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  color: var(--cinza);
+  background: var(--fundo);
+  border-radius: 0.45rem;
 }
 
 /* Estrutura: menu lateral por tarefa e conteúdo */
 .estrutura {
   display: grid;
-  grid-template-columns: 15.5rem 1fr;
-  min-height: calc(100vh - 4.25rem);
+  grid-template-columns: 14.25rem minmax(0, 1fr);
+  min-height: calc(100vh - 4.5rem);
+}
+.estrutura:not(:has(.trilho)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.escolha {
+  max-width: 39rem;
+  margin-inline: auto;
+  padding: 1.5rem;
 }
 .trilho {
-  padding: 1.25rem 0.9rem;
+  padding: 1.45rem 0.9rem;
   background: #fff;
   border-right: 1px solid var(--borda);
 }
@@ -149,9 +160,10 @@
   align-items: center;
   gap: 0.75rem;
   min-height: 2.75rem;
-  padding: 0 0.85rem;
-  font-weight: 700;
-  color: var(--tinta);
+  padding: 0.45rem 0.78rem;
+  font-weight: 590;
+  line-height: 1.3;
+  color: var(--cinza);
   text-decoration: none;
   border-radius: 0.55rem;
 }
@@ -161,7 +173,8 @@
 .trilho a[aria-current="page"] {
   color: var(--tom1);
   background: var(--tom5);
-  box-shadow: inset 4px 0 0 var(--tom3);
+  font-weight: 710;
+  box-shadow: inset 3px 0 0 var(--tom3);
 }
 .trilho hr {
   margin: 0.9rem 0.4rem;
@@ -180,8 +193,10 @@
   color: var(--tom2);
 }
 .conteudo {
-  max-width: 80rem;
-  padding: 2rem 2.25rem 4rem;
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: clamp(1.55rem, 3vw, 3rem) clamp(1rem, 3.2vw, 3rem) 4rem;
 }
 .cabeca {
   display: flex;
@@ -189,13 +204,15 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.65rem;
 }
 .cabeca h1 {
-  font-size: 2rem;
+  font-size: clamp(1.85rem, 3.25vw, 2.65rem);
 }
 .cabeca p {
-  margin: 0.3rem 0 0;
+  max-width: 65ch;
+  margin: 0.45rem 0 0;
+  font-size: 1rem;
   color: var(--cinza);
 }
 .voltar {
@@ -219,10 +236,10 @@
   min-height: 2.75rem;
   padding: 0 1.15rem;
   font: inherit;
-  font-weight: 800;
+  font-weight: 680;
   white-space: nowrap;
   text-decoration: none;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: 0.55rem;
   cursor: pointer;
 }
@@ -232,12 +249,12 @@
 }
 .botao.principal {
   color: #fff;
-  background: var(--tom3);
+  background: var(--tom2);
   --ic-traco: #fff;
-  --ic-fundo: var(--tom2);
+  --ic-fundo: transparent;
 }
 .botao.principal:hover:not(:disabled) {
-  background: var(--tom2);
+  background: var(--tom1);
 }
 .botao.secundario {
   color: var(--tom1);
@@ -261,23 +278,26 @@
 .cartao {
   background: #fff;
   border: 1px solid var(--borda);
-  border-radius: 0.8rem;
+  border-radius: 0.88rem;
+  box-shadow: 0 2px 5px rgb(15 39 54 / 0.035);
 }
 .cartao > h2 {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 1rem 1.25rem;
-  font-size: 1.15rem;
+  padding: 1.05rem 1.25rem;
+  font-size: 1.17rem;
+  color: var(--tinta);
   border-bottom: 1px solid var(--borda);
 }
 .contador {
   min-width: 1.6rem;
   padding: 0 0.45rem;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
+  font-weight: 650;
   text-align: center;
-  color: #fff;
-  background: #7a5200;
+  color: var(--tom1);
+  background: var(--tom5);
   border-radius: 999px;
 }
 .vazio {
@@ -292,7 +312,7 @@
 }
 .lista li {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 1rem;
   padding: 0.9rem 1.25rem;
@@ -302,7 +322,8 @@
   border-top: 0;
 }
 .lista .titulo {
-  font-weight: 800;
+  overflow-wrap: anywhere;
+  font-weight: 660;
 }
 .lista .meta {
   display: block;
@@ -315,8 +336,8 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.7rem 0.2rem 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: 0.875rem;
+  font-weight: 655;
   white-space: nowrap;
   border-radius: 999px;
 }
@@ -348,7 +369,7 @@
 /* Início */
 .tarefas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
   gap: 1rem;
   margin: 0 0 2rem;
   padding: 0;
@@ -356,10 +377,11 @@
 }
 .tarefa {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0.28rem 0.8rem;
   height: 100%;
-  padding: 1.35rem;
+  padding: 1.18rem;
   color: var(--tinta);
   text-decoration: none;
   background: #fff;
@@ -372,17 +394,21 @@
 }
 .tarefa .ic {
   grid-row: span 2;
-  width: 3rem;
-  height: 3rem;
-  padding: 0.55rem;
+  width: 2.45rem;
+  height: 2.45rem;
+  padding: 0.52rem;
   background: var(--tom5);
-  border-radius: 0.7rem;
+  border-radius: 0.65rem;
 }
 .tarefa strong {
-  font-size: 1.3rem;
+  font-size: 1.14rem;
+  font-weight: 690;
+  line-height: 1.2;
   color: var(--tom1);
 }
 .tarefa span {
+  font-size: 0.98rem;
+  line-height: 1.45;
   color: var(--cinza);
 }
 .duas {
@@ -435,9 +461,10 @@
   gap: 0.25rem;
 }
 .abas-situacao button {
-  padding: 0.45rem 0.8rem;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.7rem;
   font: inherit;
-  font-weight: 700;
+  font-weight: 625;
   color: var(--cinza);
   background: none;
   border: 0;
@@ -455,13 +482,14 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-width: 18rem;
+  width: min(100%, 18rem);
   padding: 0 0.75rem;
   border: 1px solid #a9b0ad;
   border-radius: 0.55rem;
 }
 .busca-lista input {
   flex: 1;
+  min-width: 0;
   padding: 0.6rem 0;
   font: inherit;
   border: 0;
@@ -472,11 +500,11 @@
   outline-offset: 2px;
 }
 .itens li {
-  grid-template-columns: 4.5rem 1fr auto auto;
+  grid-template-columns: 3.1rem minmax(0, 1fr) auto auto;
 }
 .miniatura {
   display: block;
-  width: 4.5rem;
+  width: 3.1rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--tom5);
@@ -489,9 +517,9 @@
 .link-titulo {
   padding: 0;
   font: inherit;
-  font-weight: 800;
+  font-weight: 665;
   text-align: left;
-  color: var(--tinta);
+  color: var(--tom1);
   text-decoration: underline;
   text-decoration-color: var(--borda);
   background: none;
@@ -543,10 +571,10 @@
 .editor-guiado {
   display: grid;
   gap: 1.25rem;
-  padding: 1.5rem;
+  padding: clamp(1rem, 2.25vw, 1.8rem);
   background: #fff;
   border: 1px solid var(--borda);
-  border-radius: 0.8rem;
+  border-radius: 0.88rem;
 }
 .etapas {
   display: flex;
@@ -589,12 +617,16 @@
   border-color: var(--tom3);
 }
 .arquivo {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 .arquivo label {
   cursor: pointer;
+}
+.arquivo input.sr-only {
+  inset: 0 auto auto 0;
 }
 .arquivo input:focus-visible + label {
   outline: 3px solid #f5b400;
@@ -749,7 +781,9 @@
   border-radius: 0.45rem;
 }
 .amostra-tons {
-  background: linear-gradient(115deg, var(--p2) 0 55%, var(--p1) 55%);
+  background:
+    linear-gradient(123deg, transparent 66%, rgb(255 255 255 / 0.08) 66% 79%, transparent 79%),
+    linear-gradient(110deg, var(--p1), var(--p2));
 }
 .opcao-amostra img,
 .opcao-amostra svg {
@@ -944,8 +978,8 @@
     border-bottom: 1px solid var(--borda);
   }
   .trilho ul {
-    grid-auto-flow: column;
-    overflow-x: auto;
+    display: flex;
+    flex-wrap: wrap;
   }
   .duas,
   .editor-aparencia {
@@ -964,5 +998,49 @@
   }
   .opcoes-capa {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 40rem) {
+  .topo {
+    position: static;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .topo-acoes .org-field {
+    flex-wrap: wrap;
+  }
+  .topo-acoes .org-field select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .trilho {
+    padding: 0.65rem 0.75rem;
+  }
+  .trilho a {
+    min-height: 2.4rem;
+    padding-inline: 0.55rem;
+    gap: 0.45rem;
+    font-size: 0.94rem;
+  }
+  .lista li,
+  .itens li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.65rem;
+    padding: 0.85rem;
+  }
+  .itens .miniatura {
+    display: none;
+  }
+  .lista li > :last-child:is(.botao, .aguardando) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .filtros {
+    gap: 0.6rem;
+    padding: 0.75rem;
+  }
+  .etapas li + li::before {
+    width: 0.6rem;
   }
 }
