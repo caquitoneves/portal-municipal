@@ -280,6 +280,51 @@ function extrairPorCartoes(html: string): PeriodoRelatorio[] {
   return resultado;
 }
 
+/** [1, 3, 4] → "1º, 3º e 4º". */
+function listarOrdinais(numeros: number[]): string {
+  const ordinais = numeros.map((n) => `${n}º`);
+  return ordinais.length > 1
+    ? `${ordinais.slice(0, -1).join(", ")} e ${ordinais.at(-1)}`
+    : (ordinais[0] ?? "");
+}
+
+const PLURAL_TIPO: Record<TipoPeriodo, string> = {
+  bimestre: "Bimestres",
+  quadrimestre: "Quadrimestres",
+  semestre: "Semestres",
+};
+
+/**
+ * Texto da ausência do período exigível (só apresentação; o resultado não
+ * muda): o que a seção tem do ano e todos os períodos exigíveis ausentes.
+ * Pedido do fundador, a partir do caso real de Aiquara (29/11/2026). Seção
+ * própria do portal: Cartilha PNTP 2026, p. 44.
+ */
+function textoAusencia(
+  relevantes: PeriodoRelatorio[],
+  tipo: TipoPeriodo,
+  categoria: CategoriaRreoRgf,
+  exigivel: { ano: number; periodo: number },
+  rotulo: string,
+  prazo: Date,
+): string {
+  const doAno = [
+    ...new Set(relevantes.filter((p) => p.ano === exigivel.ano).map((p) => p.periodo)),
+  ].sort((a, b) => a - b);
+  const ausentes = Array.from({ length: exigivel.periodo }, (_, i) => i + 1).filter(
+    (n) => !doAno.includes(n),
+  );
+  const temDoAno =
+    doAno.length === 0
+      ? `a listagem não tem nenhum ${tipo} de ${exigivel.ano}`
+      : `a listagem tem só ${doAno.length === 1 ? "o" : "os"} ${listarOrdinais(doAno)} ${tipo}${doAno.length === 1 ? "" : "s"} de ${exigivel.ano}`;
+  return (
+    `O ${rotulo}, exigível desde ${formatarDataBr(prazo)}, não está na seção de ${categoria.toUpperCase()} do portal (${temDoAno}). ` +
+    `${PLURAL_TIPO[tipo]} exigíveis de ${exigivel.ano} ausentes: ${listarOrdinais(ausentes)}. ` +
+    "A Cartilha PNTP exige a publicação na seção própria do portal (p. 44)."
+  );
+}
+
 interface PaginaParaVerificacao {
   url: string;
   coletadoEm: string;
@@ -361,7 +406,7 @@ export function verificarAtualidade(
     return {
       ...base,
       resultado: "nao_atende",
-      trecho: `O ${rotulo}, exigível desde ${formatarDataBr(prazo)}, não está na listagem consultada.`,
+      trecho: textoAusencia(relevantes, tipo, categoria, exigivel, rotulo, prazo),
     };
   }
 

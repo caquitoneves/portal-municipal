@@ -382,3 +382,24 @@ describe("RGF semestral (Cartilha PNTP 2026, p. 147)", () => {
     expect(tipoDoRgf(periodos)).toBe("quadrimestre");
   });
 });
+
+describe("texto da ausência na atualidade (fixture real de Aiquara)", () => {
+  // Pedido do fundador (29/11/2026): dizer o que a seção tem e listar todos os
+  // períodos exigíveis ausentes do ano. Seção própria: Cartilha PNTP 2026, p. 44.
+  it("lista os bimestres exigíveis ausentes e o que a listagem tem", () => {
+    const evidencia = verificarAtualidade(
+      extrairPeriodos(lerFixture("aiquara/rreo.html")),
+      "bimestre",
+      "rreo",
+      pagina("https://transparencia.aiquara.ba.gov.br/rreo"),
+      HOJE,
+    );
+
+    expect(evidencia.resultado).toBe("nao_atende");
+    expect(evidencia.trecho).toBe(
+      "O 4º bimestre de 2026, exigível desde 30/09/2026, não está na seção de RREO do portal " +
+        "(a listagem tem só o 2º bimestre de 2026). Bimestres exigíveis de 2026 ausentes: 1º, 3º e 4º. " +
+        "A Cartilha PNTP exige a publicação na seção própria do portal (p. 44).",
+    );
+  });
+});
