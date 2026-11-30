@@ -33,7 +33,7 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 **Pré-requisitos do passo 2.2 em diante** (o 2.1 não depende deles):
 
 1. **Docker Desktop instalado, com WSL 2.** O Compose (Postgres, MinIO, Mailpit) e os testes de isolamento com Testcontainers dependem dele.
-2. **Repositório fora do OneDrive** (por exemplo, `C:\dev\portal-municipal`). Dentro do OneDrive, a sincronização trava arquivos do `node_modules` (`EBUSY`) e já derruba a suíte do M1; com cinco apps, piora. O GitHub é o backup.
+2. **Repositório fora do OneDrive** (feito em 30/11/2026: `C:/dev/portal-municipal`) (por exemplo, `C:\dev\portal-municipal`). Dentro do OneDrive, a sincronização trava arquivos do `node_modules` (`EBUSY`) e já derruba a suíte do M1; com cinco apps, piora. O GitHub é o backup.
 
 **Pendências de venda, sem bloquear o 2.1:** registrar no `docs/ESTADO.md` o envio (ou a data) dos 5 e-mails do piloto e o bloco fixo semanal de vendas (por exemplo, sexta de manhã: respostas, novos diagnósticos, ajuste do texto). O código não ocupa esse bloco.
 
