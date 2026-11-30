@@ -57,6 +57,47 @@ describe("criarColetor: menu escondido e tabela com carregamento tardio (sem red
     expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
   });
 
+  // Erro real (2ª rodada do lote de 30/11/2026): Macajuba mostrava "Mostrando
+  // de 1 até 15 de 106 registros" (DataTables, paginação por botão), e só 15
+  // registros eram lidos. A página local imita a API do DataTables
+  // (page.info, page.len(-1).draw), que o site da prefeitura carrega.
+  it("amplia a tabela paginada por botão para todos os registros", async () => {
+    const url = escreverFixture(
+      "datatables.html",
+      `<!DOCTYPE html><html><body>
+        <table id="t"><tbody></tbody></table>
+        <div class="dataTables_info" id="t_info"></div>
+        <script>
+          const total = 30;
+          let len = 15;
+          function draw() {
+            const n = len === -1 ? total : Math.min(len, total);
+            document.querySelector("#t tbody").innerHTML = Array.from({ length: n },
+              (_, i) => "<tr><td>RREO " + (i + 1) + "</td><td>01/01/2024</td></tr>").join("");
+            document.getElementById("t_info").textContent =
+              "Mostrando de 1 até " + n + " de " + total + " registros";
+          }
+          draw();
+          const api = {
+            page: Object.assign(() => 0, {
+              info: () => ({ start: 0, end: len === -1 ? total : len, recordsDisplay: total }),
+              len: (n) => { len = n; return { draw }; },
+            }),
+          };
+          window.jQuery = Object.assign((alvo) => ({
+            each: (fn) => [document.getElementById("t")].forEach((t, i) => fn(i, t)),
+            DataTable: () => api,
+          }), { fn: { dataTable: { isDataTable: () => true } } });
+        </script>
+      </body></html>`,
+    );
+
+    const pagina = await coletor.visitarPagina(url, { semCache: true });
+
+    expect(pagina.html).toContain("Mostrando de 1 até 30 de 30 registros");
+    expect(pagina.html).toContain("RREO 30");
+  });
+
   it("expande um menu que so mostra os links (ex.: SIC em /e-sic) depois de aberto", async () => {
     const url = escreverFixture(
       "menu.html",

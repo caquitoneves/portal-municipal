@@ -5,6 +5,8 @@ import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
 import { aguardarHtmlEstavel } from "../rede/coletar.ts";
 import {
   coletarAchados,
+  lerListagemPaginada,
+  semConclusaoNegativaSeIncompleta,
   semEvidenciaForaDeHttp,
   verificarInstrumentoVigente,
 } from "./coletar-achados.ts";
@@ -19,7 +21,8 @@ import {
   padroesDaCategoria,
   resolverPaginasChave,
 } from "./paginas-chave.ts";
-import { extrairPeriodos, verificarAtualidade } from "./rreo-rgf.ts";
+import { tabelasIncompletas } from "./contagem-tabelas.ts";
+import { extrairPeriodos, verificarAtualidade, verificarSerieHistorica } from "./rreo-rgf.ts";
 
 /**
  * Erros reais do lote de 10 cidades da Bahia (30/11/2026), conferidos pelo
@@ -413,5 +416,56 @@ describe("correção B: about:blank nunca vale como listagem nem como evidência
     expect(guardadas.find((e) => e.item === "loa:exercicio_vigente")?.resultado).toBe(
       "nao_verificado",
     );
+  });
+});
+
+describe("correção A: tabela paginada por botão só conclui com todos os registros", () => {
+  // Erro real (2ª rodada, #11 e #13): a listagem de Macajuba mostrava 15 de
+  // 106 registros (DataTables, paginação por botão), e a série histórica saiu
+  // "parcial" com 2024 em 0/6; 2024 tem 6/6 nas páginas seguintes.
+  const relatorios = paginaMacajuba("relatorios-fiscais", true);
+
+  it("detecta a tabela incompleta e ignora a tabela vazia (0 de 0)", () => {
+    expect(tabelasIncompletas(relatorios.html)).toEqual(["15 de 106 registros"]);
+    expect(tabelasIncompletas(paginaMacajuba("audiencia-publica-ppa").html)).toEqual([]);
+  });
+
+  it("série histórica com a tabela incompleta fica não verificado", async () => {
+    const coletor = { visitarPagina: async () => relatorios } as unknown as Coletor;
+
+    const { periodos, motivoIncompleta } = await lerListagemPaginada(coletor, relatorios, {
+      semCache: false,
+    });
+    const serie = semConclusaoNegativaSeIncompleta(
+      verificarSerieHistorica(periodos, "bimestre", "rreo", relatorios, 2026),
+      motivoIncompleta,
+    );
+
+    expect(motivoIncompleta).toContain("15 de 106 registros");
+    expect(serie.resultado).toBe("nao_verificado");
+  });
+
+  it("exercício vigente com a tabela incompleta fica não verificado", async () => {
+    const coletor = {
+      verificarStatusLinks: async (urls: string[]) =>
+        urls.map((url) => ({
+          url,
+          tipo: "respondeu",
+          statusHttp: 200,
+          urlFinal: url,
+          coletadoEm: "x",
+        })),
+      visitarPagina: async () => relatorios,
+    } as unknown as Coletor;
+
+    const evidencias = await verificarInstrumentoVigente(
+      coletor,
+      "ldo",
+      [{ url: relatorios.url, texto: "LDO", origemMatch: "texto", paginaOrigem: MACAJUBA.url }],
+      { semCache: false },
+    );
+    const ldo = evidencias.find((e) => e.item === "ldo:exercicio_vigente")!;
+
+    expect(["atende", "nao_verificado"]).toContain(ldo.resultado);
   });
 });

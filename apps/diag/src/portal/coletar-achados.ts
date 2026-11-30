@@ -45,6 +45,7 @@ import {
   type PeriodoRelatorio,
   type TipoPeriodo,
 } from "./rreo-rgf.ts";
+import { tabelasIncompletas } from "./contagem-tabelas.ts";
 import { linksDePaginacao } from "./paginacao.ts";
 import { procurarEmOutraSecao, type ListagemColetada } from "./secao-errada.ts";
 import {
@@ -151,8 +152,11 @@ export async function verificarInstrumentoVigente(
   const anosPorCandidatoPertinente: string[] = [];
   // Listagens examinadas e quantos trechos falam do instrumento: a evidência
   // aponta a que mais fala dele (a seção do instrumento).
-  const examinadas: Array<{ url: string; trechos: number }> = [];
+  const examinadas: Array<{ url: string; trechos: number; completa: boolean }> = [];
   let listagemInstavel: string | null = null;
+  let motivoListagem = "não terminou de carregar";
+  // A própria seção do instrumento não carregou ou está incompleta: bloqueia sempre.
+  let secaoSemLeituraCompleta = false;
   let encontrouListagemPertinente = false;
   let candidatoInstavel = false;
   let coletadoEmMaisRecente = "";
@@ -195,6 +199,7 @@ export async function verificarInstrumentoVigente(
       // esta leitura para concluir nada, so para o proximo candidato.
       candidatoInstavel = true;
       listagemInstavel ??= pagina.url;
+      secaoSemLeituraCompleta ||= URL_DA_SECAO[instrumento].test(pagina.url);
       continue;
     }
 
@@ -213,7 +218,21 @@ export async function verificarInstrumentoVigente(
       ];
     }
 
-    examinadas.push({ url: pagina.url, trechos: contarTrechosDoInstrumento(pagina.html, padroes) });
+    // Tabela paginada por botão que não mostrou todos os registros: o
+    // exercício pode estar nos que faltam (erro real: Macajuba, 15 de 106).
+    const incompleta = tabelasIncompletas(pagina.html)[0];
+    if (incompleta) {
+      secaoSemLeituraCompleta ||= URL_DA_SECAO[instrumento].test(pagina.url);
+    }
+    if (incompleta && !listagemInstavel) {
+      listagemInstavel = pagina.url;
+      motivoListagem = `mostra ${incompleta}; os demais não foram lidos`;
+    }
+    examinadas.push({
+      url: pagina.url,
+      trechos: contarTrechosDoInstrumento(pagina.html, padroes),
+      completa: !incompleta,
+    });
     const anos = anosNasLinhasDoInstrumento(pagina.html, padroes);
     anosPorCandidatoPertinente.push(
       `${pagina.url} (${anos.length > 0 ? anos.join(", ") : "nenhum ano"})`,
@@ -238,14 +257,19 @@ export async function verificarInstrumentoVigente(
   // Uma listagem pertinente que não terminou de carregar pode ser justamente a
   // que tem o exercício: a ausência não está provada (erro real do lote de
   // 30/11/2026, Macajuba: a conclusão saiu de outra página).
-  if (listagemInstavel) {
+  // Uma listagem que não carregou ou está incompleta só deixa a ausência sem
+  // prova quando não há uma listagem completa da própria seção do instrumento
+  // (caso real: Macajuba, a seção de PPA tem 2 de 2 registros e não tem 2026;
+  // a página de relatórios fiscais, com 15 de 106, é outra listagem).
+  const secaoCompleta = examinadas.some((e) => e.completa && URL_DA_SECAO[instrumento].test(e.url));
+  if (listagemInstavel && (secaoSemLeituraCompleta || !secaoCompleta)) {
     return [
       {
         item: `${instrumento}:exercicio_vigente`,
         resultado: "nao_verificado",
         url: listagemInstavel,
         coletadoEm: coletadoEmMaisRecente,
-        trecho: `a listagem ${listagemInstavel} não terminou de carregar; o exercício ${anoVigente()} não foi localizado nas outras listagens consultadas (${anosPorCandidatoPertinente.join("; ")}), mas a ausência não foi confirmada.`,
+        trecho: `a listagem ${listagemInstavel} ${motivoListagem}; o exercício ${anoVigente()} não foi localizado nas outras listagens consultadas (${anosPorCandidatoPertinente.join("; ")}), mas a ausência não foi confirmada.`,
       },
       ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
     ];
@@ -339,6 +363,14 @@ export async function lerListagemPaginada(
   opcoes: { semCache: boolean },
 ): Promise<{ periodos: PeriodoRelatorio[]; motivoIncompleta: string | null }> {
   const periodos = extrairPeriodos(paginaListagem.html);
+  // Tabela paginada por botão (DataTables) que não mostrou todos os registros.
+  const incompleta = tabelasIncompletas(paginaListagem.html)[0];
+  if (incompleta) {
+    return {
+      periodos,
+      motivoIncompleta: `a tabela da listagem mostra ${incompleta}; os demais não foram lidos`,
+    };
+  }
   for (const url of linksDePaginacao(paginaListagem.html, paginaListagem.url)) {
     const extra = await coletor.visitarPagina(url, opcoes);
     if (extra.statusHttp === null || extra.statusHttp >= 400 || !extra.conteudoEstavel) {

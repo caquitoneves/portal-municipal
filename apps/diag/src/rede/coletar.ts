@@ -1,6 +1,7 @@
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { tabelasIncompletas } from "../portal/contagem-tabelas.ts";
 import type { StatusLink } from "../portal/verificacoes.ts";
 import { CacheEmDisco } from "./cache.ts";
 import { LimitadorPorDominio } from "./limitador.ts";
@@ -18,6 +19,7 @@ const TIMEOUT_REQUISICAO_MS = 15_000;
 const ESTABILIDADE_INTERVALO_MS = 500;
 const ESTABILIDADE_TIMEOUT_MS = 10_000;
 const ESTABILIDADE_REPETICOES_MINIMAS = 2;
+const TIMEOUT_AMPLIACAO_MS = 15_000;
 
 /**
  * Espera o conteudo parar de mudar, em vez de confiar so em "networkidle".
@@ -108,6 +110,35 @@ async function aguardarConteudoEstavel(pagina: Page): Promise<ConteudoEstavel> {
     () => pagina.content(),
     (intervalo) => pagina.waitForTimeout(intervalo),
   );
+}
+
+/**
+ * Tabela DataTables paginada por botão ("Mostrando de 1 até 15 de 106
+ * registros"): pede todos os registros pela API da própria biblioteca
+ * (`page.len(-1).draw()`), que a página já carrega. Erro real da 2ª rodada do
+ * lote de 30/11/2026 (Macajuba): só os 15 primeiros registros eram lidos. Quem
+ * usa o HTML confere de novo a contagem (`tabelasIncompletas`); se ainda não
+ * chegou ao total, a conclusão negativa vira "não verificado".
+ */
+async function ampliarTabelasPaginadas(pagina: Page): Promise<boolean> {
+  return pagina
+    .evaluate(() => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const $ = (globalThis as any).jQuery;
+      if (!$?.fn?.dataTable) return false;
+      let ampliou = false;
+      $("table").each((_: number, tabela: unknown) => {
+        if (!$.fn.dataTable.isDataTable(tabela)) return;
+        const api = $(tabela).DataTable();
+        const info = api.page.info();
+        if (info.recordsDisplay > info.end - info.start) {
+          api.page.len(-1).draw();
+          ampliou = true;
+        }
+      });
+      return ampliou;
+    })
+    .catch(() => false);
 }
 
 const SELETOR_CANDIDATOS_MENU = 'button:not([type="submit"]), [role="button"]:not([type="submit"])';
@@ -386,6 +417,17 @@ export async function criarColetor(diretorioCache: string): Promise<Coletor> {
       let conteudo = await aguardarConteudoEstavel(pagina);
       const expandiu = await tentarExpandirMenu(pagina);
       if (expandiu) {
+        conteudo = await aguardarConteudoEstavel(pagina);
+      }
+      if (tabelasIncompletas(conteudo.html).length > 0 && (await ampliarTabelasPaginadas(pagina))) {
+        // A tabela server-side (Macajuba) leva ~1,5 s para trazer os registros:
+        // espera a contagem chegar ao total antes de reler.
+        const inicioAmpliacao = Date.now();
+        while (Date.now() - inicioAmpliacao < TIMEOUT_AMPLIACAO_MS) {
+          await pagina.waitForTimeout(ESTABILIDADE_INTERVALO_MS);
+          const html = await pagina.content().catch(() => "");
+          if (tabelasIncompletas(html).length === 0) break;
+        }
         conteudo = await aguardarConteudoEstavel(pagina);
       }
       const seguintes = await coletarPaginasSeguintes(pagina);
