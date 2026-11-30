@@ -62,6 +62,11 @@ const ESTILO = `${ESTILO_MENCER}
   .cabecalho .nota { margin: 12px 0 0; color: #e0f3ef; }
   .painel { margin-top: 24px; background: var(--papel); border: 1px solid var(--linha);
             border-radius: 16px; box-shadow: 0 8px 24px #112e390b; }
+  .busca { padding: 16px; border-bottom: 1px solid var(--linha); }
+  .busca label { display: block; font-weight: 700; margin-bottom: 6px; }
+  .busca input { width: min(100%, 24rem); padding: 10px 12px; border-radius: 8px;
+                 border: 1px solid #73878b; color: var(--tinta); font: inherit; }
+  .busca input:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
   .tabela { overflow-x: auto; border-radius: 16px 16px 0 0; }
   table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .9rem; }
   th, td { padding: 15px 16px; text-align: left; border-bottom: 1px solid var(--linha); }
@@ -78,11 +83,34 @@ const ESTILO = `${ESTILO_MENCER}
   .parcial { background: #fff0d8; color: #714a09; }
   .aviso { display: block; color: #714a09; font-size: .8rem; margin-top: 4px; }
   .legenda { color: var(--suave); font-size: .85rem; line-height: 1.55; padding: 14px 16px; margin: 0; }
+  .vazio:empty { padding: 0; }
   .vazio { color: var(--suave); padding: 20px; margin: 0; }
   @media (max-width: 600px) {
     main { width: calc(100% - 24px); margin: 16px auto; }
     .painel { margin-top: 16px; }
   }
+`;
+
+const BUSCA = `
+  const busca = document.querySelector("#busca");
+  const campo = busca.querySelector("input");
+  const linhas = Array.from(document.querySelectorAll("tbody tr"));
+  const vazio = document.querySelector("#busca-vazia");
+  const normalizar = (texto) =>
+    texto.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replaceAll("/", " ").trim();
+
+  campo.addEventListener("input", () => {
+    const termos = normalizar(campo.value).split(/\\s+/);
+    let encontrados = 0;
+    for (const linha of linhas) {
+      const cidade = normalizar(linha.querySelector("a").textContent);
+      linha.hidden = !termos.every((termo) => cidade.includes(termo));
+      if (!linha.hidden) encontrados++;
+    }
+    vazio.textContent = encontrados === 0 ? "Nenhum município encontrado." : "";
+  });
+
+  busca.hidden = false;
 `;
 
 /** `out/index.html`: um diagnóstico por linha, em ordem de cidade. */
@@ -114,14 +142,20 @@ export function montarIndiceHtml(resumos: ResumoDiagnostico[]): string {
     `<p class="nota">${total} diagnóstico${total === 1 ? "" : "s"}</p>`,
     "</header>",
     '<section class="painel" aria-labelledby="titulo">',
+    total
+      ? '<div id="busca" class="busca" hidden><label for="municipio">Buscar município</label><input id="municipio" type="search" placeholder="Ex.: Piatã" autocomplete="off"></div>'
+      : "",
     '<div class="tabela" role="region" aria-label="Resultados dos diagnósticos" tabindex="0"><table>',
     `<thead><tr><th>Cidade</th><th>Índice</th>${SITUACOES.map((s) => `<th>${situacaoPorExtenso(s)}</th>`).join("")}<th>Coleta</th></tr></thead>`,
     `<tbody>${linhas.join("\n")}</tbody>`,
     "</table></div>",
+    total ? '<p id="busca-vazia" class="vazio" role="status"></p>' : "",
     total ? "" : '<p class="vazio">Nenhum diagnóstico disponível.</p>',
     '<p class="legenda">O índice é o resultado oficial do PNTP 2026. As contagens mostram as situações dos itens conferidos automaticamente. Nota estimada, sem promessa de nota ou selo.</p>',
     "</section>",
-    "</main></body>",
+    "</main>",
+    total ? `<script>${BUSCA}</script>` : "",
+    "</body>",
     "</html>",
   ].join("\n");
 }

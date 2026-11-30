@@ -91,6 +91,7 @@ const ESTILO = `${ESTILO_MENCER}
   @page { size: A4; margin: 16mm 16mm 18mm; }
   body { font-size: 10.5pt; line-height: 1.45; margin: 0; }
   main { background: var(--papel); }
+  .voltar { margin-bottom: 20px; font-size: .9rem; }
   .marca { color: var(--verde); margin: 0 0 3mm; }
   h1 { font-size: 23pt; line-height: 1.12; letter-spacing: -.035em; margin: 0 0 5mm;
        padding-bottom: 4mm; border-bottom: 2pt solid var(--verde); }
@@ -111,6 +112,7 @@ const ESTILO = `${ESTILO_MENCER}
   p, li { orphans: 2; widows: 2; }
   @media print {
     body { print-color-adjust: exact; }
+    .voltar { display: none; }
     a { text-decoration: none; }
     li { break-inside: avoid; }
   }
@@ -135,6 +137,7 @@ export function montarHtmlRelatorio(markdown: string): string {
     `<style>${ESTILO}</style>`,
     "</head>",
     "<body><main>",
+    '<nav class="voltar" aria-label="Navegação do diagnóstico"><a href="../index.html">← Voltar aos diagnósticos</a></nav>',
     '<p class="marca">Mencer · Portal Municipal</p>',
     markdownParaHtml(markdown),
     "</main></body>",
