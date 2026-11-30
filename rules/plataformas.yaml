@@ -22,3 +22,10 @@ sgouve:
   papel: "ouvidoria"
   sinais: ["sgouve.com.br"]
   vistos_em: ["Souto Soares/BA"]
+sudoeste:
+  nome: "Sudoeste Informática"
+  papel: "transparência"
+  sinais: ["sudoesteinformatica.com.br"]
+  vistos_em: ["Souto Soares/BA"]
+  # Portal de transparência da prefeitura no fornecedor
+  # (transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/).

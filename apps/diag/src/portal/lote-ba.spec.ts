@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
 import { coletarAchados } from "./coletar-achados.ts";
 import { contemExercicioVigente } from "./exercicio-vigente.ts";
-import { verificarSite } from "./verificacoes.ts";
+import { REPO_ROOT } from "../util/repo-root.ts";
+import { carregarPlataformas, dominiosFornecedores } from "./plataformas.ts";
+import { verificarLinksMenu, verificarPaginasChave, verificarSite } from "./verificacoes.ts";
 import type { LinkEncontrado } from "./html.ts";
 import {
   classificarPaginasChave,
@@ -152,5 +154,120 @@ describe("correção 4: transferências e convênios não são receitas (Cartilh
 
     expect(receitas.some((c) => /transfer|conv[êe]nio/i.test(`${c.texto} ${c.url}`))).toBe(false);
     expect(receitas.some((c) => c.url === "https://macajuba.ba.gov.br/receitas")).toBe(true);
+  });
+});
+
+const FORNECEDORES = dominiosFornecedores(
+  carregarPlataformas(readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8")),
+);
+
+function paginaRespondeu(url: string, statusHttp: number): PaginaColetada {
+  return {
+    url,
+    urlSolicitada: url,
+    statusHttp,
+    tempoRespostaMs: 0,
+    html: "",
+    conteudoEstavel: true,
+    dominiosRequisicoes: [],
+    coletadoEm: "2026-11-30T03:46:09.942Z",
+  };
+}
+
+describe("correção 5: atalho quebrado só conta no domínio do município ou de fornecedor", () => {
+  // Erro real (#10): em Macajuba, o link "Manual de Navegação" para um PDF de
+  // site externo (acessoinformacao.com.br) virou achado do e-SIC.
+  it("Macajuba: link externo quebrado não é achado do e-SIC", () => {
+    const manual = MACAJUBA.links.find((l) => /ManualNavegacao/.test(l.href))!;
+    const destino = "https://www.acessoinformacao.com.br/uploads/ManualNavegacao.pdf";
+    const evidencias = verificarPaginasChave(
+      new Map([
+        [
+          "e_sic",
+          {
+            valido: {
+              candidato: {
+                url: "https://macajuba.ba.gov.br/perguntas-frequentes/",
+                texto: "Perguntas frequentes",
+                origemMatch: "texto",
+                paginaOrigem: MACAJUBA.url,
+              },
+              pagina: paginaRespondeu("https://macajuba.ba.gov.br/perguntas-frequentes/", 200),
+              confirmado: true,
+            },
+            quebrados: [
+              {
+                candidato: {
+                  url: destino,
+                  texto: manual.texto,
+                  origemMatch: "texto",
+                  paginaOrigem: MACAJUBA.url,
+                },
+                pagina: paginaRespondeu(destino, 404),
+                confirmado: true,
+                motivo: "retornou HTTP 404",
+              },
+            ],
+          },
+        ],
+      ]),
+      MACAJUBA.url,
+      "2026-11-30T03:46:09.942Z",
+      FORNECEDORES,
+    ).filter((e) => e.item.endsWith(":e_sic"));
+
+    expect(evidencias).toEqual([
+      expect.objectContaining({ item: "pagina:e_sic", resultado: "atende" }),
+    ]);
+  });
+
+  // Conferido como certo pelo fundador (29/11/2026): o portal da Sudoeste
+  // Informática é o portal de transparência da prefeitura nesse fornecedor.
+  it("Souto Soares: o 404 do portal do fornecedor no menu continua achado", () => {
+    const destino = "http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/";
+    const evidencia = verificarLinksMenu(
+      [
+        {
+          link: { url: destino, texto: "Patrimônio Municipal" },
+          status: {
+            url: destino,
+            tipo: "respondeu",
+            statusHttp: 404,
+            urlFinal:
+              "https://transparencia.sudoesteinformatica.com.br/webrun5/portalPmSoutoSoares/",
+            coletadoEm: "2026-11-30T02:16:16.360Z",
+          },
+        },
+      ],
+      "https://www.soutosoares.ba.gov.br/",
+      "2026-11-30T02:16:16.360Z",
+      FORNECEDORES,
+    );
+
+    expect(evidencia.resultado).toBe("parcial");
+  });
+
+  it("menu: link externo quebrado (fora do município e dos fornecedores) não é achado", () => {
+    const destino = "https://www.acessoinformacao.com.br/uploads/ManualNavegacao.pdf";
+    const evidencia = verificarLinksMenu(
+      [
+        {
+          link: { url: destino, texto: "Manual de Navegação" },
+          status: {
+            url: destino,
+            tipo: "respondeu",
+            statusHttp: 404,
+            urlFinal: destino,
+            coletadoEm: "2026-11-30T03:46:09.942Z",
+          },
+        },
+      ],
+      MACAJUBA.url,
+      "2026-11-30T03:46:09.942Z",
+      FORNECEDORES,
+    );
+
+    expect(evidencia.resultado).not.toBe("parcial");
+    expect(evidencia.resultado).not.toBe("nao_atende");
   });
 });

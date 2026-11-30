@@ -154,7 +154,10 @@ describe("verificarLinksMenu", () => {
     }));
 
   it("atende quando nenhum link do menu tem erro", () => {
-    const links = comLinks([statusOk("https://x/a"), statusOk("https://x/b")]);
+    const links = comLinks([
+      statusOk("https://www.piata.ba.gov.br/a"),
+      statusOk("https://www.piata.ba.gov.br/b"),
+    ]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
       "atende",
@@ -162,7 +165,10 @@ describe("verificarLinksMenu", () => {
   });
 
   it("parcial quando so parte dos links tem erro HTTP confirmado", () => {
-    const links = comLinks([statusOk("https://x/a"), statusErro("https://x/b", 404)]);
+    const links = comLinks([
+      statusOk("https://www.piata.ba.gov.br/a"),
+      statusErro("https://www.piata.ba.gov.br/b", 404),
+    ]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
       "parcial",
@@ -170,7 +176,10 @@ describe("verificarLinksMenu", () => {
   });
 
   it("parcial quando ha atalhos 404, mesmo que os demais tenham outro erro", () => {
-    const links = comLinks([statusErro("https://x/a", 500), statusErro("https://x/b", 404)]);
+    const links = comLinks([
+      statusErro("https://www.piata.ba.gov.br/a", 500),
+      statusErro("https://www.piata.ba.gov.br/b", 404),
+    ]);
 
     expect(verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM).resultado).toBe(
       "parcial",
@@ -178,7 +187,10 @@ describe("verificarLinksMenu", () => {
   });
 
   it("nao_verificado (nao parcial/nao_atende) quando so ha falha de coleta, sem erro HTTP confirmado", () => {
-    const links = comLinks([statusOk("https://x/a"), statusFalhaColeta("https://x/b")]);
+    const links = comLinks([
+      statusOk("https://www.piata.ba.gov.br/a"),
+      statusFalhaColeta("https://www.piata.ba.gov.br/b"),
+    ]);
     const evidencia = verificarLinksMenu(links, "https://www.jitauna.ba.gov.br", COLETADO_EM);
 
     expect(evidencia.resultado).toBe("nao_verificado");
@@ -193,8 +205,8 @@ describe("verificarLinksMenu", () => {
 
   it("usa a data mais recente entre os links verificados (preservada do cache por link)", () => {
     const links = comLinks([
-      statusOk("https://x/a", "2026-11-20T00:00:00.000Z"),
-      statusOk("https://x/b", "2026-11-29T00:00:00.000Z"),
+      statusOk("https://www.piata.ba.gov.br/a", "2026-11-20T00:00:00.000Z"),
+      statusOk("https://www.piata.ba.gov.br/b", "2026-11-29T00:00:00.000Z"),
     ]);
 
     const evidencia = verificarLinksMenu(links, "https://www.piata.ba.gov.br", COLETADO_EM);
@@ -204,7 +216,7 @@ describe("verificarLinksMenu", () => {
 
   it("consolida destino final repetido e preserva os dois atalhos no JSON", () => {
     const primeira: StatusLink = {
-      url: "https://x/a",
+      url: "https://www.piata.ba.gov.br/a",
       urlFinal: "https://fornecedor/pagina",
       tipo: "respondeu",
       statusHttp: 404,
@@ -212,14 +224,14 @@ describe("verificarLinksMenu", () => {
     };
     const segunda: StatusLink = {
       ...primeira,
-      url: "https://x/b",
+      url: "https://www.piata.ba.gov.br/b",
     };
     const evidencia = verificarLinksMenu(
       [
         { status: primeira, link: { url: primeira.url, texto: "Receitas" } },
         { status: segunda, link: { url: segunda.url, texto: "Despesas" } },
       ],
-      "https://x/",
+      "https://www.piata.ba.gov.br/",
       COLETADO_EM,
     );
     expect(evidencia.trecho).toContain("1 destino(s)");
@@ -233,9 +245,9 @@ describe("verificarLinksMenu", () => {
     const evidencia = verificarLinksMenu(
       [
         {
-          link: { url: "https://x/ok", texto: "Receitas" },
+          link: { url: "https://www.piata.ba.gov.br/ok", texto: "Receitas" },
           status: {
-            url: "https://x/ok",
+            url: "https://www.piata.ba.gov.br/ok",
             urlFinal: "",
             tipo: "respondeu",
             statusHttp: 200,
@@ -243,9 +255,9 @@ describe("verificarLinksMenu", () => {
           },
         },
         {
-          link: { url: "https://x/radar", texto: "Radar da Transparência" },
+          link: { url: "https://www.piata.ba.gov.br/radar", texto: "Radar da Transparência" },
           status: {
-            url: "https://x/radar",
+            url: "https://www.piata.ba.gov.br/radar",
             urlFinal: "",
             tipo: "respondeu",
             statusHttp: 403,
@@ -253,7 +265,7 @@ describe("verificarLinksMenu", () => {
           },
         },
       ],
-      "https://x/",
+      "https://www.piata.ba.gov.br/",
       COLETADO_EM,
     );
     expect(evidencia.resultado).toBe("nao_verificado");
@@ -262,7 +274,7 @@ describe("verificarLinksMenu", () => {
     expect(evidencia.atalhos).toHaveLength(1);
     expect(evidencia.atalhos?.[0]).toMatchObject({
       rotulo: "Radar da Transparência",
-      destino: "https://x/radar",
+      destino: "https://www.piata.ba.gov.br/radar",
     });
   });
 });

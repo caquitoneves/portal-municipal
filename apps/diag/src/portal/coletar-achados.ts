@@ -47,6 +47,7 @@ import {
 import { linksDePaginacao } from "./paginacao.ts";
 import { procurarEmOutraSecao, type ListagemColetada } from "./secao-errada.ts";
 import {
+  fonteAceita,
   verificarLinksMenu,
   verificarPaginasChave,
   verificarPlataforma,
@@ -91,11 +92,26 @@ const CATEGORIAS_RREO_RGF: Array<{ chave: "rreo" | "rgf"; tipo: TipoPeriodo }> =
  * edicao do Diario Oficial (achado real: a LDO 2026 de Souto Soares esta
  * no Diario, fora da listagem especifica consultada).
  */
+/**
+ * Link quebrado confirmado ("parcial") só conta com destino no domínio do
+ * município ou de fornecedor reconhecido (erro real do lote de 30/11/2026:
+ * link para site externo virou achado em Macajuba). Os demais passam.
+ */
+function linkQuebradoConta(
+  evidencia: Evidencia,
+  dominiosDosFornecedores: readonly string[],
+): boolean {
+  if (evidencia.resultado !== "parcial") return true;
+  const origem = evidencia.atalhos?.[0]?.origem ?? evidencia.url;
+  return fonteAceita(evidencia.url, origem, dominiosDosFornecedores);
+}
+
 export async function verificarInstrumentoVigente(
   coletor: Coletor,
   instrumento: InstrumentoComExercicio,
   candidatos: CandidatoPaginaChave[],
   opcoes: { semCache: boolean },
+  dominiosDosFornecedores: readonly string[] = [],
 ): Promise<Evidencia[]> {
   if (candidatos.length === 0) {
     return [];
@@ -180,7 +196,7 @@ export async function verificarInstrumentoVigente(
           coletadoEm: pagina.coletadoEm,
           trecho: `exercício ${anoVigente()} encontrado na listagem`,
         },
-        ...linksQuebrados,
+        ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
       ];
     }
 
@@ -201,7 +217,7 @@ export async function verificarInstrumentoVigente(
           ? `A listagem de ${instrumento.toUpperCase()} não terminou de carregar a tempo. Tente novamente.`
           : `Nenhuma listagem de ${instrumento.toUpperCase()} pertinente foi confirmada (página genérica, link quebrado ou falha na coleta).`,
       },
-      ...linksQuebrados,
+      ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
     ];
   }
 
@@ -217,7 +233,7 @@ export async function verificarInstrumentoVigente(
         ". Outros canais, como edições do Diário Oficial, não foram verificados.",
       ausente: { categoria: instrumento, ano: anoVigente() },
     },
-    ...linksQuebrados,
+    ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
   ];
 }
 
@@ -558,7 +574,12 @@ export async function coletarAchados(
           status: (typeof statusLinksTransparencia)[number];
         } => item !== null,
       );
-    const evidenciaMenu = verificarLinksMenu(linksComStatus, pagina.url, pagina.coletadoEm);
+    const evidenciaMenu = verificarLinksMenu(
+      linksComStatus,
+      pagina.url,
+      pagina.coletadoEm,
+      dominiosFornecedores(regrasPlataforma),
+    );
 
     // Para TODAS as categorias (nao so LDO/LOA/PPA), caminha pelos
     // candidatos em ordem de prioridade em vez de travar no primeiro
@@ -595,6 +616,7 @@ export async function coletarAchados(
           instrumento,
           candidatosPorCategoria.get(instrumento) ?? [],
           opcoes,
+          dominiosFornecedores(regrasPlataforma),
         )),
       );
     }

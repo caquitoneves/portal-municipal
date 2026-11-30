@@ -155,6 +155,7 @@ export function verificarLinksMenu(
   linksComStatus: LinkComStatus[],
   urlPagina: string,
   coletadoEmPadrao: string,
+  dominiosFornecedores: readonly string[] = [],
 ): Evidencia {
   if (linksComStatus.length === 0) {
     return {
@@ -181,25 +182,35 @@ export function verificarLinksMenu(
   const grupos = [...porDestino.values()];
   const quebrados: LinkComStatus[][] = [];
   const naoConfirmados: LinkComStatus[][] = [];
+  let externosIgnorados = 0;
 
   for (const grupo of grupos) {
     const item = grupo[0]!;
     const statusHttp = item.status.tipo === "respondeu" ? item.status.statusHttp : null;
     const classificacao = classificarStatusHttp(statusHttp);
     if (classificacao.confirmado) {
-      quebrados.push(grupo);
+      // Externo (fora do município e dos fornecedores reconhecidos): não é achado.
+      if (fonteAceita(item.link.url, urlPagina, dominiosFornecedores)) {
+        quebrados.push(grupo);
+      } else {
+        externosIgnorados++;
+      }
     } else if (classificacao.quebrado) {
       naoConfirmados.push(grupo);
     }
   }
 
   if (quebrados.length === 0 && naoConfirmados.length === 0) {
+    const externos =
+      externosIgnorados > 0
+        ? ` (${externosIgnorados} link(s) para sites externos com erro não contam)`
+        : "";
     return {
       item: "menu_transparencia",
       resultado: "atende",
       url: urlPagina,
       coletadoEm: maisRecente,
-      trecho: `${linksComStatus.length} link(s) verificado(s), nenhum com erro.`,
+      trecho: `${linksComStatus.length} link(s) verificado(s), nenhum com erro no domínio do município ou de fornecedor reconhecido${externos}.`,
     };
   }
 
@@ -329,7 +340,12 @@ export function verificarPaginasChave(
       continue;
     }
 
-    const quebradosConfirmados = resultado.quebrados.filter((q) => q.confirmado);
+    // Link quebrado só é achado com destino no domínio do município ou de um
+    // fornecedor reconhecido (erro real do lote de 30/11/2026: o manual de um
+    // site externo, em Macajuba, virou achado do e-SIC). Externo: ignorado.
+    const quebradosConfirmados = resultado.quebrados.filter(
+      (q) => q.confirmado && fonteAceita(q.candidato.url, urlPagina, dominiosFornecedores),
+    );
     const incertos = resultado.quebrados.filter((q) => !q.confirmado);
     const valido = resultado.valido;
     const validoAceito =
