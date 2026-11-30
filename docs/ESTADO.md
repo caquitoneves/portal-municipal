@@ -8,7 +8,7 @@
 - **Feito e no GitHub:** passos 1 a 5.4 e o passo 6 (relatório em PDF e modo `--lote`), reconstruído depois da perda do notebook.
 - **Passo atual:** correções do passo 5, na ordem 5.8 → 5.10 → 5.9 → 5.11 → 5.12 → 5.7 → 5.6 → 5.5 → fechamento. O 5.11 e o 5.12 entraram antes do 5.7 pela regra aprovada (erros que já aconteceram em relatórios reais vêm antes dos possíveis).
 - **Concluídos:** 5.8, 5.10, 5.9 (código e nova geração dos 5 relatórios dos pilotos), 5.11, 5.12, 5.7, 5.6, 5.5.
-- **Próximo:** fechamento (rodar os 5 pilotos e conferir contra docs/research/achados-piloto.md).
+- **Próximo:** decisão do fundador sobre os 5 relatórios do fechamento (ver "Fechamento do passo 5").
 
 ## Prazo
 
@@ -67,6 +67,22 @@ Primeiro os erros que já apareceram em relatórios reais, depois os possíveis.
 | Aiquara | RREO: 4º bim. 2026 não está na listagem | Em revisão (ver acima). |
 | Ibitiara | LDO e LOA com link quebrado (404) | Certo (rota /erro/404 do próprio site). |
 | Piatã | Nenhum achado confirmado | Coerente com o caso: o problema do 11.6 é o conteúdo do PDF, que fica "não verificado" enquanto a lista de anexos for rascunho. |
+
+## Fechamento do passo 5 (29/11/2026)
+
+Rodada dos 5 pilotos com o código atual (cache; coleta de 1 a 11 s por cidade; Piatã sem cache de páginas e PDFs: 194 s).
+
+| Cidade | Achados principais do relatório | Achado manual (achados-piloto.md) |
+| --- | --- | --- |
+| Piatã | Nenhum problema confirmado; RREO em dia e série completa; anexos "não verificado" (lista de anexos em rascunho) | 11.6 RREO: o problema é o conteúdo do PDF do Diário. Reproduzido só como "não verificado" enquanto `rules/lrf/rreo-anexos.yaml` não for validado. |
+| Jitaúna | Nenhum problema confirmado; LOA 2026 corrigida (5.11) | 11.6 RREO: idem Piatã. |
+| Ibitiara | LDO e LOA com link quebrado (404); série do RREO "não verificado" porque a paginação do portal leva a /erro/404 | 3.1, 4.1-4.3 (receitas/despesas da Fator): fora do alcance do M1 hoje. |
+| Souto Soares | LDO 2026 ausente; RGF 2º quadr. 2026 ausente; atalho "Patrimônio Municipal" quebrado | LDO 2026 ausente: **reproduzido**. |
+| Aiquara | PPA vigente ausente da listagem; RREO 4º bim. 2026 ausente da listagem (em revisão: está no SICONFI) | 3.1 receitas: fora do alcance do M1 hoje. |
+
+Correção feita no fechamento: um link de paginação que cai em 404 suave (Ibitiara, `/rreop/2` → `/erro/404`) era lido como página vazia e gerava "parcial" falso na série histórica; agora a conclusão fica "não verificado", com o motivo.
+
+Lacunas de cobertura (não geram acusação, só "não verificado"): RGF das listagens SAI (Piatã, Jitaúna, Aiquara) sem período reconhecido; receitas e despesas (Fator Sistemas); anexos do RREO enquanto a lista não for validada contra o MDF da STN.
 
 ## Pendências conhecidas (fora da ordem acima)
 

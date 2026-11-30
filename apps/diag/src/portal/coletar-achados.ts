@@ -8,6 +8,7 @@ import {
   anosNasLinhasDoInstrumento,
   contemExercicioVigente,
   paginaConfirmaCategoria,
+  pareceErroSuave,
   temListagemPertinente,
   type InstrumentoComExercicio,
 } from "./exercicio-vigente.ts";
@@ -287,6 +288,13 @@ export async function lerListagemPaginada(
       return {
         periodos,
         motivoIncompleta: `a página ${url} da listagem não pôde ser lida (${situacao})`,
+      };
+    }
+    // Achado real (Ibitiara): o link "2" leva a /erro/404 com HTTP 200.
+    if (pareceErroSuave(extra.url, extra.html)) {
+      return {
+        periodos,
+        motivoIncompleta: `o link para a página ${url} da listagem leva a uma página de erro (${extra.url})`,
       };
     }
     periodos.push(...extrairPeriodos(extra.html));

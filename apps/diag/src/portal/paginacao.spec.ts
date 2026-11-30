@@ -112,6 +112,24 @@ describe("lerListagemPaginada (coletor falso com as páginas reais de Souto Soar
     );
   });
 
+  // Erro real (Ibitiara, 29/11/2026): o link "2" da listagem de RREO leva a
+  // /erro/404 com HTTP 200 (404 suave). A página de erro era lida como página
+  // vazia, e a série saía "parcial" (2023: 0/6, 2024: 4/6).
+  it("página extra que cai num 404 suave não conta como lida", async () => {
+    const coletor = {
+      visitarPagina: async () =>
+        paginaColetada(
+          "https://www.ibitiara.ba.gov.br/erro/404",
+          "<title>404 - Ooops. Conteúdo indisponível :/</title>",
+        ),
+    } as unknown as Coletor;
+
+    const { motivoIncompleta } = await lerListagemPaginada(coletor, pagina1, { semCache: false });
+
+    expect(motivoIncompleta).toContain("página de erro");
+    expect(motivoIncompleta).toContain("https://www.ibitiara.ba.gov.br/erro/404");
+  });
+
   it("se a página 2 não abre, a ausência deixa de estar provada", async () => {
     const coletor = {
       visitarPagina: async (url: string) => paginaColetada(url, "", null),
