@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
-import { coletarAchados } from "./coletar-achados.ts";
+import { aguardarHtmlEstavel } from "../rede/coletar.ts";
+import { coletarAchados, verificarInstrumentoVigente } from "./coletar-achados.ts";
 import { contemExercicioVigente } from "./exercicio-vigente.ts";
 import { REPO_ROOT } from "../util/repo-root.ts";
 import { carregarPlataformas, dominiosFornecedores } from "./plataformas.ts";
@@ -269,5 +270,87 @@ describe("correção 5: atalho quebrado só conta no domínio do município ou d
 
     expect(evidencia.resultado).not.toBe("parcial");
     expect(evidencia.resultado).not.toBe("nao_atende");
+  });
+});
+
+function paginaMacajuba(nome: string, estavel?: boolean): PaginaColetada {
+  const pagina = JSON.parse(lerFixture(`macajuba/${nome}.pagina.json`)) as PaginaColetada;
+  return estavel === undefined ? pagina : { ...pagina, conteudoEstavel: estavel };
+}
+
+describe("correção 6: a evidência é a listagem examinada (Cartilha p. 149-150)", () => {
+  // Erro real (#11): a seção de PPA de Macajuba tem a tabela, mas a mesma
+  // página traz outra tabela vazia ("Nenhum registro encontrado"), e a espera
+  // por estabilidade nunca concluía. A conclusão saiu de outra página.
+  it("a página com uma tabela de dados e outra vazia é dada como carregada", async () => {
+    const html = paginaMacajuba("ppa-documentos").html;
+
+    const conteudo = await aguardarHtmlEstavel(
+      async () => html,
+      async () => {},
+      200,
+    );
+
+    expect(conteudo.estavel).toBe(true);
+  });
+
+  function coletorCom(paginas: PaginaColetada[]): Coletor {
+    return {
+      verificarStatusLinks: async (urls: string[]) =>
+        urls.map((url) => ({
+          url,
+          tipo: "respondeu",
+          statusHttp: 200,
+          urlFinal: url,
+          coletadoEm: "2026-11-30T03:45:00Z",
+        })),
+      visitarPagina: async (url: string) =>
+        paginas.find((p) => p.urlSolicitada === url || p.url === url)!,
+    } as unknown as Coletor;
+  }
+
+  const CANDIDATOS = [
+    "https://macajuba.ba.gov.br/documentos/?tipo=relatorio-da-responsabilidade-fiscal",
+    "https://macajuba.ba.gov.br/audiencia-publica-ppa/",
+    "https://macajuba.ba.gov.br/documentos?tipo=plano-plurianual",
+  ].map((url) => ({
+    url,
+    texto: "PPA",
+    origemMatch: "texto" as const,
+    paginaOrigem: MACAJUBA.url,
+  }));
+
+  it("com a seção de PPA lida, a evidência aponta a seção de PPA", async () => {
+    const evidencias = await verificarInstrumentoVigente(
+      coletorCom([
+        paginaMacajuba("relatorios-fiscais", true),
+        paginaMacajuba("audiencia-publica-ppa"),
+        paginaMacajuba("ppa-documentos", true),
+      ]),
+      "ppa",
+      CANDIDATOS,
+      { semCache: false },
+    );
+    const ppa = evidencias.find((e) => e.item === "ppa:exercicio_vigente")!;
+
+    expect(ppa.resultado).toBe("nao_atende");
+    expect(ppa.url).toBe("https://macajuba.ba.gov.br/documentos/?tipo=plano-plurianual");
+  });
+
+  it("se uma listagem pertinente não carregou, a ausência não está provada", async () => {
+    const evidencias = await verificarInstrumentoVigente(
+      coletorCom([
+        paginaMacajuba("relatorios-fiscais", true),
+        paginaMacajuba("audiencia-publica-ppa"),
+        paginaMacajuba("ppa-documentos", false),
+      ]),
+      "ppa",
+      CANDIDATOS,
+      { semCache: false },
+    );
+
+    expect(evidencias.find((e) => e.item === "ppa:exercicio_vigente")!.resultado).toBe(
+      "nao_verificado",
+    );
   });
 });

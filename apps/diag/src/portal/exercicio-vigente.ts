@@ -220,3 +220,16 @@ export function anosNasLinhasDoInstrumento(
   }
   return [...anos].sort((a, b) => a - b);
 }
+
+/**
+ * Quantos trechos da página falam do instrumento: serve para escolher, entre
+ * as listagens examinadas, a que é de fato a seção do instrumento (a prova).
+ * Achado real (Macajuba, PPA): a evidência apontava uma página de relatórios
+ * fiscais, e não a seção de PPA examinada.
+ */
+export function contarTrechosDoInstrumento(
+  html: string,
+  padroesInstrumento: readonly RegExp[],
+): number {
+  return trechosDoInstrumento(html, padroesInstrumento).length;
+}

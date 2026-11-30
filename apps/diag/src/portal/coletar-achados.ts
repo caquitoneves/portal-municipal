@@ -6,6 +6,7 @@ import type { Evidencia } from "./evidencia.ts";
 import {
   anoVigente,
   anosNasLinhasDoInstrumento,
+  contarTrechosDoInstrumento,
   contemExercicioVigente,
   paginaConfirmaCategoria,
   pareceErroSuave,
@@ -92,6 +93,13 @@ const CATEGORIAS_RREO_RGF: Array<{ chave: "rreo" | "rgf"; tipo: TipoPeriodo }> =
  * edicao do Diario Oficial (achado real: a LDO 2026 de Souto Soares esta
  * no Diario, fora da listagem especifica consultada).
  */
+/** Endereço que indica a seção do instrumento. */
+const URL_DA_SECAO: Record<InstrumentoComExercicio, RegExp> = {
+  ldo: /\bldo\b|diretrizes/i,
+  loa: /\bloa\b|or[cç]amentaria-anual|lei-orcamentaria/i,
+  ppa: /\bppa\b|plurianual/i,
+};
+
 /**
  * Link quebrado confirmado ("parcial") só conta com destino no domínio do
  * município ou de fornecedor reconhecido (erro real do lote de 30/11/2026:
@@ -141,6 +149,10 @@ export async function verificarInstrumentoVigente(
     ],
   }));
   const anosPorCandidatoPertinente: string[] = [];
+  // Listagens examinadas e quantos trechos falam do instrumento: a evidência
+  // aponta a que mais fala dele (a seção do instrumento).
+  const examinadas: Array<{ url: string; trechos: number }> = [];
+  let listagemInstavel: string | null = null;
   let encontrouListagemPertinente = false;
   let candidatoInstavel = false;
   let coletadoEmMaisRecente = "";
@@ -182,6 +194,7 @@ export async function verificarInstrumentoVigente(
       // tabela carregar) -- pode ser um estado vazio transitorio. Nao usa
       // esta leitura para concluir nada, so para o proximo candidato.
       candidatoInstavel = true;
+      listagemInstavel ??= pagina.url;
       continue;
     }
 
@@ -200,6 +213,7 @@ export async function verificarInstrumentoVigente(
       ];
     }
 
+    examinadas.push({ url: pagina.url, trechos: contarTrechosDoInstrumento(pagina.html, padroes) });
     const anos = anosNasLinhasDoInstrumento(pagina.html, padroes);
     anosPorCandidatoPertinente.push(
       `${pagina.url} (${anos.length > 0 ? anos.join(", ") : "nenhum ano"})`,
@@ -221,11 +235,37 @@ export async function verificarInstrumentoVigente(
     ];
   }
 
+  // Uma listagem pertinente que não terminou de carregar pode ser justamente a
+  // que tem o exercício: a ausência não está provada (erro real do lote de
+  // 30/11/2026, Macajuba: a conclusão saiu de outra página).
+  if (listagemInstavel) {
+    return [
+      {
+        item: `${instrumento}:exercicio_vigente`,
+        resultado: "nao_verificado",
+        url: listagemInstavel,
+        coletadoEm: coletadoEmMaisRecente,
+        trecho: `a listagem ${listagemInstavel} não terminou de carregar; o exercício ${anoVigente()} não foi localizado nas outras listagens consultadas (${anosPorCandidatoPertinente.join("; ")}), mas a ausência não foi confirmada.`,
+      },
+      ...linksQuebrados.filter((e) => linkQuebradoConta(e, dominiosDosFornecedores)),
+    ];
+  }
+
+  // A prova é a seção do instrumento: primeiro as listagens com o instrumento
+  // no endereço (ex.: ".../documentos?tipo=plano-plurianual"); entre elas, a
+  // que mais fala dele. Caso real (Macajuba): a página de relatórios fiscais
+  // também lista o PPA, com tantas linhas quanto a seção de PPA.
+  const naUrl = (url: string) => URL_DA_SECAO[instrumento].test(url);
+  const listagemPrincipal = examinadas.reduce((a, b) => {
+    if (naUrl(a.url) !== naUrl(b.url)) return naUrl(b.url) ? b : a;
+    return b.trechos > a.trechos ? b : a;
+  });
+
   return [
     {
       item: `${instrumento}:exercicio_vigente`,
       resultado: "nao_atende",
-      url: candidatos[0]!.url,
+      url: listagemPrincipal.url,
       coletadoEm: coletadoEmMaisRecente,
       trecho:
         `exercício ${anoVigente()} não localizado na listagem consultada; exercícios encontrados: ` +

@@ -46,10 +46,29 @@ export interface ConteudoEstavel {
   estavel: boolean;
 }
 
+/**
+ * Alguma linha de tabela com dados de verdade (2 ou mais células não vazias)?
+ * Achado real (Macajuba, 30/11/2026): a seção de PPA tem a tabela dos planos
+ * e, na mesma página, outra tabela vazia com "Nenhum registro encontrado".
+ */
+function temLinhaDeDados(html: string): boolean {
+  for (const linha of html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) ?? []) {
+    const celulas = [...linha.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].filter(
+      (m) => m[1]!.replace(/<[^>]+>/g, "").trim() !== "",
+    );
+    if (celulas.length >= 2) return true;
+  }
+  return false;
+}
+
 function estadoPermiteConclusao(html: string): boolean {
   const texto = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  // O texto de estado vazio só segura a conclusão quando não há nenhuma linha
+  // de dados: é o "Nenhum dado cadastrado" momentâneo da SAI, antes do XHR.
   const estadoVazio =
-    /nenhum\s+(?:dado|registro|documento)s?\s+(?:cadastrado|encontrado|dispon[ií]vel)/i.test(texto);
+    /nenhum\s+(?:dado|registro|documento)s?\s+(?:cadastrado|encontrado|dispon[ií]vel)/i.test(
+      texto,
+    ) && !temLinhaDeDados(html);
   const carregamentoConcluido =
     /(?:aria-busy\s*=\s*["']false|data-(?:loaded|carregado)\s*=\s*["']true|data-state\s*=\s*["']complete)/i.test(
       html,
