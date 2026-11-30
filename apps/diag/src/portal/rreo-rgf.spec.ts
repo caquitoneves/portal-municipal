@@ -96,11 +96,17 @@ describe("extrairPeriodos", () => {
   });
 
   it(
-    "teste de regressao (achado real: Ibitiara) -- uma pagina de edicoes do Diario Oficial " +
-      "(nao a tabela do sistema contabil) nao tem periodo nenhum reconhecido, em vez de inventar",
+    "Ibitiara: a seção de RREO lista cada relatório com a edição do Diário em que saiu; " +
+      "os períodos e as datas são lidos dos cartões",
     () => {
+      // Antes do 5.5 este teste esperava nenhum período, supondo que a página
+      // fosse só uma lista de edições do Diário. É a própria seção de RREO
+      // (mesma URL de ibitiara/rreo-cartoes.html), e o RREO de Ibitiara saía
+      // "não verificado" por causa dessa suposição.
       const html = lerFixture("ibitiara/rreo-diario.html");
-      expect(extrairPeriodos(html)).toEqual([]);
+      const periodos = extrairPeriodos(html);
+      expect(periodos).toHaveLength(15);
+      expect(periodos.every((p) => p.tipo === "bimestre" && p.publicadoEm !== null)).toBe(true);
     },
   );
 });
@@ -218,8 +224,17 @@ describe("verificarSerieHistorica", () => {
     },
   );
 
-  it("teste de regressao (achado real: Souto Soares RGF) -- 2023 e 2025 incompletos, 2024 completo: parcial", () => {
-    const periodos = extrairPeriodos(lerFixture("souto-soares/gestaofiscal-rgf.html"));
+  it("lacuna real continua parcial: o RGF real de Souto Soares sem o 2º quadrimestre de 2025", () => {
+    // Antes do 5.5 este teste esperava parcial com a listagem inteira: era a
+    // conclusão falsa ("SEGUNDO QUADRIMESTRE" e "QUADIMESTRE" não eram
+    // lidos). A linha do 2º quadrimestre de 2025 é removida aqui para provar
+    // que uma lacuna real ainda é apontada.
+    const html = lerFixture("souto-soares/gestaofiscal-rgf.html")
+      .split(/(?=<tr)/)
+      .filter((linha) => !linha.includes("SEGUNDO QUADRIMESTRE - 2025"))
+      .join("");
+    expect(html).not.toContain("SEGUNDO QUADRIMESTRE - 2025");
+    const periodos = extrairPeriodos(html);
     const evidencia = verificarSerieHistorica(
       periodos,
       "quadrimestre",

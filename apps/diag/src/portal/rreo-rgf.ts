@@ -4,7 +4,12 @@ export type TipoPeriodo = "bimestre" | "quadrimestre" | "semestre";
 export type CategoriaRreoRgf = "rreo" | "rgf";
 
 export interface PeriodoRelatorio {
-  tipo: TipoPeriodo;
+  /**
+   * "indefinido": rótulo com número e ano, mas tipo de período ambíguo
+   * (achado real: "RREO - 4º MIMESTRE -2023", a uma letra de "bimestre" e de
+   * "semestre"). Não é contado como período; só impede concluir ausência.
+   */
+  tipo: TipoPeriodo | "indefinido";
   periodo: number;
   ano: number;
   /** ISO "AAAA-MM-DD", ou null quando a data de publicação não pôde ser lida nesta linha. */
@@ -70,15 +75,44 @@ function paraDataLocal(iso: string): Date {
   return new Date(ano, mes - 1, dia);
 }
 
-const REGEX_PERIODO_E_ANO = /(\d)\s*º?\s*(bimestre|quadrimestre|semestre)\D{0,20}?(20\d{2})/i;
-const REGEX_PERIODO_SOMENTE = /(\d)\s*º?\s*(bimestre|quadrimestre|semestre)/i;
+/**
+ * Número do período em algarismo ou por extenso, e qualquer palavra terminada
+ * em "mestre" (o tipo é decidido em `paraTipo`). Achados reais em Souto
+ * Soares: "SEGUNDO QUADRIMESTRE - 2025", "3º QUADIMESTRE - 2023",
+ * "4º MIMESTRE -2023".
+ */
+const REGEX_PERIODO_E_ANO =
+  /(\d|primeiro|segundo|terceiro|quarto|quinto|sexto)\s*[º°ª]?\s*(\p{L}*mestre)\b\D{0,20}?(20\d{2})/iu;
+const REGEX_PERIODO_E_ANO_G = new RegExp(REGEX_PERIODO_E_ANO.source, "giu");
+const REGEX_PERIODO_SOMENTE =
+  /(\d|primeiro|segundo|terceiro|quarto|quinto|sexto)\s*[º°ª]?\s*(\p{L}*mestre)\b/iu;
 const REGEX_DATA_BR = /(\d{1,2})\/(\d{1,2})\/(20\d{2})/;
 const REGEX_LINHA_TABELA = /<tr[^>]*>[\s\S]*?<\/tr>/gi;
 const REGEX_CELULA_TD = /<td[^>]*>([\s\S]*?)<\/td>/gi;
+const REGEX_DATA_PUBLICACAO = /data\s+da\s+publica[çc][ãa]o\s*:?\s*(\d{1,2}\/\d{1,2}\/20\d{2})/giu;
 
-function paraTipo(texto: string): TipoPeriodo {
+const ORDINAIS: Record<string, number> = {
+  primeiro: 1,
+  segundo: 2,
+  terceiro: 3,
+  quarto: 4,
+  quinto: 5,
+  sexto: 6,
+};
+
+function numeroDoPeriodo(texto: string): number {
+  return ORDINAIS[texto.toLowerCase()] ?? Number(texto);
+}
+
+/**
+ * "quadimestre" (letra faltando) só pode ser quadrimestre. Outra palavra em
+ * "mestre" fora das três conhecidas fica "indefinido": não adivinhamos.
+ */
+function paraTipo(texto: string): TipoPeriodo | "indefinido" {
   const tipo = texto.toLowerCase();
-  return tipo === "bimestre" || tipo === "semestre" ? tipo : "quadrimestre";
+  if (tipo === "bimestre" || tipo === "semestre") return tipo;
+  if (/^quadr?imestre$/.test(tipo)) return "quadrimestre";
+  return "indefinido";
 }
 
 /**
@@ -88,15 +122,13 @@ function paraTipo(texto: string): TipoPeriodo {
  * quadrimestre (o padrão da LRF).
  */
 export function tipoDoRgf(periodos: PeriodoRelatorio[]): "quadrimestre" | "semestre" {
-  let maisRecente: PeriodoRelatorio | undefined;
+  let maisRecente: { tipo: "quadrimestre" | "semestre"; fim: Date } | undefined;
   for (const p of periodos) {
     if (p.tipo !== "quadrimestre" && p.tipo !== "semestre") continue;
-    if (
-      !maisRecente ||
-      fimDoPeriodo(p.tipo, p.ano, p.periodo) >
-        fimDoPeriodo(maisRecente.tipo, maisRecente.ano, maisRecente.periodo)
-    ) {
-      maisRecente = p;
+    if (!MES_FIM[p.tipo][p.periodo]) continue;
+    const fim = fimDoPeriodo(p.tipo, p.ano, p.periodo);
+    if (!maisRecente || fim > maisRecente.fim) {
+      maisRecente = { tipo: p.tipo, fim };
     }
   }
   return maisRecente?.tipo === "semestre" ? "semestre" : "quadrimestre";
@@ -141,7 +173,7 @@ function extrairPorDataTitle(html: string): PeriodoRelatorio[] {
 
     resultado.push({
       tipo: paraTipo(m[2]!),
-      periodo: Number(m[1]),
+      periodo: numeroDoPeriodo(m[1]!),
       ano,
       publicadoEm: dataCelula ? paraDataIso(textoDaCelula(dataCelula[1]!)) : null,
       trecho: `${periodoTexto} ${ano}`,
@@ -167,12 +199,16 @@ function extrairPorTabelaGenerica(html: string): PeriodoRelatorio[] {
     if (celulas.length === 0) continue;
 
     let indicePeriodo = -1;
-    let periodoAno: { tipo: TipoPeriodo; periodo: number; ano: number } | null = null;
+    let periodoAno: Omit<PeriodoRelatorio, "publicadoEm" | "trecho"> | null = null;
     for (let i = 0; i < celulas.length; i++) {
       const m = REGEX_PERIODO_E_ANO.exec(celulas[i]!);
       if (m) {
         indicePeriodo = i;
-        periodoAno = { tipo: paraTipo(m[2]!), periodo: Number(m[1]), ano: Number(m[3]) };
+        periodoAno = {
+          tipo: paraTipo(m[2]!),
+          periodo: numeroDoPeriodo(m[1]!),
+          ano: Number(m[3]),
+        };
         break;
       }
     }
@@ -206,7 +242,42 @@ function extrairPorTabelaGenerica(html: string): PeriodoRelatorio[] {
 export function extrairPeriodos(html: string): PeriodoRelatorio[] {
   const porDataTitle = extrairPorDataTitle(html);
   if (porDataTitle.length > 0) return porDataTitle;
-  return extrairPorTabelaGenerica(html);
+  const porTabela = extrairPorTabelaGenerica(html);
+  if (porTabela.length > 0) return porTabela;
+  return extrairPorCartoes(html);
+}
+
+/**
+ * Estratégia 3, para listagens sem tabela: cartões em que cada publicação tem
+ * um "Data da Publicação: dd/mm/aaaa". Achado real: Ibitiara ("Relatório
+ * Resumido de Execução Orçamentária (RREO) do 4º Bimestre de 2026 Data da
+ * Publicação: 16/09/2026"). Cada data é ligada ao último período citado antes
+ * dela, desde a data anterior: o título do próprio cartão.
+ */
+function extrairPorCartoes(html: string): PeriodoRelatorio[] {
+  const texto = html
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ");
+  const resultado: PeriodoRelatorio[] = [];
+  let inicio = 0;
+
+  for (const data of texto.matchAll(REGEX_DATA_PUBLICACAO)) {
+    const antes = texto.slice(inicio, data.index);
+    inicio = data.index + data[0].length;
+    const ultimo = [...antes.matchAll(REGEX_PERIODO_E_ANO_G)].at(-1);
+    if (!ultimo) continue;
+    resultado.push({
+      tipo: paraTipo(ultimo[2]!),
+      periodo: numeroDoPeriodo(ultimo[1]!),
+      ano: Number(ultimo[3]),
+      publicadoEm: paraDataIso(data[1]!),
+      trecho: ultimo[0].trim(),
+    });
+  }
+
+  return resultado;
 }
 
 interface PaginaParaVerificacao {
@@ -348,7 +419,10 @@ export function verificarSerieHistorica(
   // 2026, p. 147).
   const tiposAceitos: TipoPeriodo[] =
     tipo === "quadrimestre" || tipo === "semestre" ? ["quadrimestre", "semestre"] : [tipo];
-  const relevantes = periodos.filter((p) => tiposAceitos.includes(p.tipo));
+  const relevantes = periodos.filter(
+    (p): p is PeriodoRelatorio & { tipo: TipoPeriodo } =>
+      p.tipo !== "indefinido" && tiposAceitos.includes(p.tipo),
+  );
   if (relevantes.length === 0) {
     return {
       ...base,
@@ -364,13 +438,16 @@ export function verificarSerieHistorica(
       tipo: t,
       total: TOTAL_PERIODOS[t],
       presentes: new Set(
-        relevantes.filter((p) => p.tipo === t && p.ano === ano).map((p) => p.periodo),
+        relevantes
+          .filter((p) => p.tipo === t && p.ano === ano && p.periodo <= TOTAL_PERIODOS[t])
+          .map((p) => p.periodo),
       ).size,
     }));
     const melhor = contagens.reduce((a, b) =>
       b.presentes / b.total > a.presentes / a.total ? b : a,
     );
-    return { ano, ...melhor };
+    const ambiguos = periodos.filter((p) => p.tipo === "indefinido" && p.ano === ano);
+    return { ano, ...melhor, ambiguos };
   });
   const detalhe = porAno
     .map((a) => `${a.ano}: ${a.presentes}/${a.total}${a.tipo !== tipo ? ` (${a.tipo}s)` : ""}`)
@@ -380,6 +457,19 @@ export function verificarSerieHistorica(
 
   if (anosCompletos === anos.length) {
     return { ...base, resultado: "atende", trecho: `3 anos anteriores completos (${detalhe}).` };
+  }
+
+  // Rótulo ambíguo que pode completar o ano: a ausência não está provada.
+  const talvezCompletos = porAno.filter(
+    (a) => a.presentes < a.total && a.presentes + a.ambiguos.length >= a.total,
+  );
+  if (anosCompletos + talvezCompletos.length === anos.length) {
+    const rotulos = talvezCompletos.flatMap((a) => a.ambiguos.map((p) => `"${p.trecho}"`));
+    return {
+      ...base,
+      resultado: "nao_verificado",
+      trecho: `Série histórica (${detalhe}) com rótulo não reconhecido na listagem: ${rotulos.join(", ")}; pode ser o período que falta, e a ausência não foi confirmada.`,
+    };
   }
 
   if (anosAusentes === anos.length) {
