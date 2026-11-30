@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { contemExercicioVigente } from "./exercicio-vigente.ts";
+import { padroesDaCategoria } from "./paginas-chave.ts";
 import { extrairPeriodos, verificarAtualidade } from "./rreo-rgf.ts";
 
 /**
@@ -74,5 +76,25 @@ describe("correção 1: o 30º dia após o fim do período ainda está no prazo 
 
     expect(evidencia.resultado).toBe("nao_atende");
     expect(evidencia.trecho).toContain("O 5º bimestre de 2026, exigível desde 30/11/2026");
+  });
+});
+
+const PADROES_LDO = padroesDaCategoria("ldo");
+const PADROES_LOA = padroesDaCategoria("loa");
+
+describe("correção 2: coluna Período/Ano da linha do instrumento (Cartilha p. 150-151)", () => {
+  it('Taperoá (#12): LDO 2026 na coluna PERÍODO e na descrição "Lei Orçamentária de 2026"', () => {
+    const html = lerFixture("taperoa/ldo.html");
+
+    expect(contemExercicioVigente("ldo", html, PADROES_LDO, 2026)).toBe(true);
+  });
+
+  it("Barra da Estiva (#4, #5): LDO e LOA 2026 continuam ausentes", () => {
+    expect(
+      contemExercicioVigente("ldo", lerFixture("barra-da-estiva/ldo.html"), PADROES_LDO, 2026),
+    ).toBe(false);
+    expect(
+      contemExercicioVigente("loa", lerFixture("barra-da-estiva/loa.html"), PADROES_LOA, 2026),
+    ).toBe(false);
   });
 });

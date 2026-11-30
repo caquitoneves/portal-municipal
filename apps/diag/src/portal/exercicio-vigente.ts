@@ -82,11 +82,13 @@ function somenteTexto(html: string): string {
 function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[]): string[] {
   const linhas = html.match(REGEX_LINHA_TABELA) ?? [html];
   const trechos: string[] = [];
+  const cabecalho = [...html.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/gi)].map((m) =>
+    somenteTexto(m[1]!).replace(/\s+/g, " ").trim(),
+  );
 
   for (const linhaHtml of linhas) {
-    const celulas = [...linhaHtml.matchAll(REGEX_CELULA)].map((m) =>
-      removerCitacoesDeLei(somenteTexto(m[1])),
-    );
+    const celulasHtml = [...linhaHtml.matchAll(REGEX_CELULA)];
+    const celulas = celulasHtml.map((m) => removerCitacoesDeLei(somenteTexto(m[1])));
     const alvos = celulas.length > 0 ? celulas : [removerCitacoesDeLei(somenteTexto(linhaHtml))];
 
     let linhaDoInstrumento = false;
@@ -107,13 +109,32 @@ function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[
           trechos.push(m[0]);
         }
       }
+
+      // A coluna Período/Ano/Exercício da linha do instrumento, lida pelo
+      // cabeçalho: `data-title` (SAI) ou o `<th>` da mesma posição. Achado
+      // real (Taperoá, LDO 2026): o ano estava só na coluna "PERÍODO" e na
+      // descrição "Lei Orçamentária de 2026". Datas soltas continuam fora.
+      celulasHtml.forEach((m, indice) => {
+        const titulo =
+          /data-title\s*=\s*["']([^"']*)["']/i.exec(m[0])?.[1] ?? cabecalho[indice] ?? "";
+        if (REGEX_COLUNA_DE_EXERCICIO.test(titulo)) {
+          trechos.push(celulas[indice]!);
+        }
+      });
     }
   }
 
   return trechos;
 }
 
-const REGEX_EXERCICIO_DECLARADO = /exerc[íi]cio\s+(?:financeiro\s+)?de\s+20\d{2}/gi;
+const REGEX_COLUNA_DE_EXERCICIO = /^\s*(?:per[íi]odo|ano|exerc[íi]cio|vig[êe]ncia)\s*$/i;
+
+/**
+ * Frases que declaram o exercício: "exercício (financeiro) de AAAA" (Jitaúna,
+ * LOA) e "Lei Orçamentária (Anual) de AAAA" (Taperoá, descrição da LDO).
+ */
+const REGEX_EXERCICIO_DECLARADO =
+  /exerc[íi]cio\s+(?:financeiro\s+)?de\s+20\d{2}|lei\s+or[çc]ament[áa]ria\s+(?:anual\s+)?(?:de|para)\s+20\d{2}/gi;
 
 /**
  * O exercicio vigente esta mencionado na celula/trecho que fala do
