@@ -297,7 +297,7 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 
 ### 6.10 `support` (chamados e central de ajuda)
 
-- **Central de ajuda** (M2a): artigos e tutoriais curtos em `rules/help/` (Markdown versionado), com link contextual em cada tela do painel.
+- **Central de ajuda** (M2a): artigos e tutoriais curtos em `rules/help/` (Markdown versionado), com link contextual em cada tela do painel. O Vite incorpora os cinco artigos versionados à central `/ajuda`, com marcação renderizada em elementos semânticos.
 - **Chamados** (M5): abertos no próprio painel, já com usuário, órgão e tela de origem. Prioridade, status, histórico e avisos por e-mail.
 - **Prazos (SLA):** contados só em dias úteis, das 8h às 18h de Brasília, sem feriados nacionais (calendário em `rules/`). Primeira resposta: crítica 4 h (site, Diário ou transparência fora do ar para todos), alta 8 h (função com prazo legal travada e sem alternativa), normal 1 dia útil, baixa 3 dias úteis. Primeira resposta não é resolução. Parâmetros a validar no piloto. Fora do horário, quedas são detectadas pelo monitoramento e tratadas no melhor esforço.
 - **Relatório mensal** (M5): disponibilidade, chamados e pendências do PNTP de cada órgão, gerado e enviado pelo worker.

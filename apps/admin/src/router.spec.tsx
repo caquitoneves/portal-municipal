@@ -22,6 +22,21 @@ describe("painel", () => {
     expect(html).toContain("Painel do Portal Municipal");
     expect(html).toContain("Acesse o painel");
     expect(html).toMatch(/autocomplete="current-password"/i);
+    expect(html).toContain('href="/ajuda/acesso"');
+  });
+
+  it("exibe os artigos versionados na central de ajuda", async () => {
+    const index = criarRouter(createMemoryHistory({ initialEntries: ["/ajuda"] }));
+    await index.load();
+    const navigation = renderToString(<RouterProvider router={index} />);
+    expect(navigation).toContain("Central de ajuda");
+    expect(navigation.match(/href="\/ajuda\//g)).toHaveLength(5);
+
+    const details = criarRouter(createMemoryHistory({ initialEntries: ["/ajuda/publicacao"] }));
+    await details.load();
+    const article = renderToString(<RouterProvider router={details} />);
+    expect(article).toContain("Páginas, notícias e publicação");
+    expect(article).toContain("Retirar do ar");
   });
 
   it("o Vite encaminha /api para a API na mesma origem (cookie SameSite=Strict)", () => {

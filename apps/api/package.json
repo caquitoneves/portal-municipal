@@ -9,6 +9,7 @@
     "test": "vitest run",
     "test:integration": "vitest run test/isolation",
     "db:prepare": "node scripts/db-prepare.ts",
+    "db:seed:demo": "node scripts/seed-demo.ts",
     "lint": "eslint . && prettier --check src",
     "typecheck": "tsc --noEmit"
   },

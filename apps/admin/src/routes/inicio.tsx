@@ -5,6 +5,7 @@ import { Button } from "@portal/ui";
 import type { AdminSession, OrgRole } from "@portal/contracts";
 import { adminApi, ApiError, errorMessage, sessionKey } from "../lib/api.ts";
 import { modules } from "../features/site/fields.ts";
+import { HelpLink } from "./ajuda.tsx";
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
 
@@ -52,6 +53,7 @@ function Login({ onLogin }: { onLogin: (session: AdminSession) => void }) {
       <form className="panel signin-card" onSubmit={submit}>
         <h1>Acesse o painel</h1>
         <p className="muted">Entre com a sua conta institucional.</p>
+        <HelpLink article="acesso" />
         {error && (
           <p className="notice error" role="alert">
             {error}
@@ -222,6 +224,22 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
           </div>
         </header>
         <main id="conteudo" tabIndex={-1} className="main">
+          <nav className="help-nav" aria-label="Ajuda do painel">
+            <HelpLink
+              article={
+                !activeOrg
+                  ? "acesso"
+                  : appearance
+                    ? "aparencia"
+                    : kind === "menu"
+                      ? "menus"
+                      : kind === "org-unit" || kind === "service"
+                        ? "servicos"
+                        : "publicacao"
+              }
+            />
+            <Link to="/ajuda">Central de ajuda</Link>
+          </nav>
           {error && (
             <p className="notice error" role="alert">
               {error}

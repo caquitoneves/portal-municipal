@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { Inicio } from "./routes/inicio.tsx";
+import { Ajuda } from "./routes/ajuda.tsx";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -27,7 +28,23 @@ const appearanceRoute = createRoute({
   path: "/aparencia",
   component: () => <Inicio appearance />,
 });
-const routeTree = rootRoute.addChildren([inicioRoute, contentRoute, appearanceRoute]);
+const helpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ajuda",
+  component: Ajuda,
+});
+const helpArticleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ajuda/$article",
+  component: Ajuda,
+});
+const routeTree = rootRoute.addChildren([
+  inicioRoute,
+  contentRoute,
+  appearanceRoute,
+  helpRoute,
+  helpArticleRoute,
+]);
 
 /** Rotas do painel (definidas em código; uma tela por arquivo em `routes/`). */
 export function criarRouter(history?: RouterHistory) {

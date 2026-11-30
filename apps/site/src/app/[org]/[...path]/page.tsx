@@ -21,6 +21,7 @@ const sections = {
   noticias: "Notícias",
   acessibilidade: "Acessibilidade",
   "protecao-de-dados": "Proteção de dados",
+  "mapa-do-site": "Mapa do site",
   busca: "Busca",
 } as const;
 
@@ -93,6 +94,44 @@ export default async function PortalPage({ params, searchParams }: Props) {
   }
   const back = slug ? (section === "paginas" ? "/paginas" : "/noticias") : "/";
   const kind = section === "paginas" ? "page" : "news";
+
+  if (section === "mapa-do-site") {
+    const pages = await publishedEntries(host, profile.orgId, "page");
+    return (
+      <div className="portal-wrap interior">
+        <a className="back-link" href="/">
+          ← Início
+        </a>
+        <h1>{title}</h1>
+        <div className="document-body">
+          <ul>
+            <li>
+              <a href="/paginas">Páginas institucionais</a>
+              <PageTree entries={pages} />
+            </li>
+            <li>
+              <a href="/noticias">Notícias</a>
+            </li>
+            <li>
+              <a href="/servicos">Carta de Serviços</a>
+            </li>
+            <li>
+              <a href="/estrutura-organizacional">Estrutura organizacional</a>
+            </li>
+            <li>
+              <a href="/busca">Busca</a>
+            </li>
+            <li>
+              <a href="/acessibilidade">Acessibilidade</a>
+            </li>
+            <li>
+              <a href="/protecao-de-dados">Proteção de dados</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    );
+  }
 
   if (section === "protecao-de-dados")
     return (

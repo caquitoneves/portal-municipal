@@ -154,6 +154,9 @@ export default async function PortalLayout({ children, params }: Props & { child
         <div className="wrap footer-row">
           <div>
             {brand}
+            {(profile.slug === "demo" || profile.slug === "isolamento") && (
+              <p>Ambiente de demonstração. Informações fictícias.</p>
+            )}
             {!!Object.keys(appearance.perfil).length && (
               <ul className="contatos">
                 {appearance.perfil.endereco && <li>{appearance.perfil.endereco}</li>}
@@ -174,6 +177,7 @@ export default async function PortalLayout({ children, params }: Props & { child
               </a>
             ))}
             <a href="/estrutura-organizacional">Estrutura organizacional</a>
+            <a href="/mapa-do-site">Mapa do site</a>
             <a href="/acessibilidade">Acessibilidade</a>
             <a href="/protecao-de-dados">Proteção de dados</a>
             <a href="#conteudo">Voltar ao conteúdo</a>

@@ -32,7 +32,7 @@ portal/
 │  │
 │  ├─ admin/                        React + Vite: painel do servidor público
 │  │  └─ src/
-│  │     ├─ routes/                 login, seleção do órgão e navegação no painel
+│  │     ├─ routes/                 login, seleção do órgão, navegação e central de ajuda
 │  │     ├─ features/site/          conteúdo, editor em blocos, versões e auditoria
 │  │     ├─ features/appearance/    configuração e publicação da identidade visual
 │  │     └─ lib/api.ts              cliente da API administrativa
