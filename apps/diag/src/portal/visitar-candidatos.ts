@@ -43,6 +43,15 @@ export function classificarStatusHttp(statusHttp: number | null): MotivoQuebra {
  * `classificarStatusHttp`.
  */
 export function candidatoEstaQuebrado(pagina: PaginaColetada): MotivoQuebra {
+  // Página que terminou fora de http(s) (about:blank, chrome-error://) não
+  // carregou: nunca vale como listagem (erro real: LOA de Lagoa Real, 30/11/2026).
+  if (!/^https?:\/\//i.test(pagina.url)) {
+    return {
+      quebrado: true,
+      confirmado: false,
+      motivo: `a página não carregou (endereço final: ${pagina.url})`,
+    };
+  }
   const classificacao = classificarStatusHttp(pagina.statusHttp);
   if (classificacao.quebrado) {
     return classificacao;

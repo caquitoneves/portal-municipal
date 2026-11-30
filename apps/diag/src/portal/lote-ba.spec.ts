@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Coletor, PaginaColetada } from "../rede/coletar.ts";
 import { aguardarHtmlEstavel } from "../rede/coletar.ts";
-import { coletarAchados, verificarInstrumentoVigente } from "./coletar-achados.ts";
+import {
+  coletarAchados,
+  semEvidenciaForaDeHttp,
+  verificarInstrumentoVigente,
+} from "./coletar-achados.ts";
+import type { Evidencia } from "./evidencia.ts";
 import { contemExercicioVigente } from "./exercicio-vigente.ts";
 import { REPO_ROOT } from "../util/repo-root.ts";
 import { carregarPlataformas, dominiosFornecedores } from "./plataformas.ts";
@@ -350,6 +355,62 @@ describe("correção 6: a evidência é a listagem examinada (Cartilha p. 149-15
     );
 
     expect(evidencias.find((e) => e.item === "ppa:exercicio_vigente")!.resultado).toBe(
+      "nao_verificado",
+    );
+  });
+});
+
+describe("correção B: about:blank nunca vale como listagem nem como evidência", () => {
+  // Erro real (2ª rodada, #7): a LOA de Lagoa Real saiu "não atende" com a
+  // evidência about:blank. A candidata era a página inicial do portal, que
+  // termina em about:blank depois de mostrar a lista de instrumentos.
+  it("a página que termina em about:blank não é listagem da LOA", async () => {
+    const homepage = JSON.parse(lerFixture("lagoa-real/homepage.pagina.json")) as PaginaColetada;
+    const coletor = {
+      verificarStatusLinks: async (urls: string[]) =>
+        urls.map((url) => ({
+          url,
+          tipo: "respondeu",
+          statusHttp: 200,
+          urlFinal: url,
+          coletadoEm: homepage.coletadoEm,
+        })),
+      visitarPagina: async () => homepage,
+    } as unknown as Coletor;
+
+    const evidencias = await verificarInstrumentoVigente(
+      coletor,
+      "loa",
+      [
+        {
+          url: "https://portaldatransparencia.lagoareal.ba.gov.br/",
+          texto: "LOA",
+          origemMatch: "texto",
+          paginaOrigem: "https://portaldatransparencia.lagoareal.ba.gov.br/",
+        },
+      ],
+      { semCache: false },
+    );
+
+    expect(
+      evidencias.every((e) => /^https?:\/\//.test(e.url) || e.resultado === "nao_verificado"),
+    ).toBe(true);
+    expect(evidencias.find((e) => e.item === "loa:exercicio_vigente")?.resultado).toBe(
+      "nao_verificado",
+    );
+  });
+
+  it("nenhuma evidência fora de http(s) sai com conclusão (evidências reais de Lagoa Real)", () => {
+    const evidencias = JSON.parse(
+      lerFixture("lagoa-real/evidencias-2a-rodada.json"),
+    ) as Evidencia[];
+
+    const guardadas = semEvidenciaForaDeHttp(evidencias);
+
+    for (const e of guardadas.filter((x) => !/^https?:\/\//.test(x.url))) {
+      expect(e.resultado).toBe("nao_verificado");
+    }
+    expect(guardadas.find((e) => e.item === "loa:exercicio_vigente")?.resultado).toBe(
       "nao_verificado",
     );
   });

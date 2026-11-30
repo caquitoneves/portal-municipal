@@ -388,6 +388,24 @@ async function listagensConsultadas(
   return listagens;
 }
 
+/**
+ * Proteção final (correção de 30/11/2026, pedida pelo fundador): endereço fora
+ * de http(s) (about:blank, chrome-error://) nunca vale como evidência, em
+ * nenhuma verificação. A evidência fica "não verificado", com o motivo.
+ */
+export function semEvidenciaForaDeHttp(evidencias: Evidencia[]): Evidencia[] {
+  return evidencias.map((evidencia) => {
+    if (/^https?:\/\//i.test(evidencia.url) || evidencia.resultado === "nao_verificado") {
+      return evidencia;
+    }
+    return {
+      ...evidencia,
+      resultado: "nao_verificado",
+      trecho: `${evidencia.trecho} Conclusão não confirmada: a página da evidência não carregou (endereço final: ${evidencia.url}).`,
+    };
+  });
+}
+
 /** Com a listagem incompleta, "não atende" e "parcial" viram "não verificado". */
 export function semConclusaoNegativaSeIncompleta(
   evidencia: Evidencia,
@@ -433,7 +451,7 @@ export async function coletarAchados(
   try {
     const resultado = await coletarComColetor();
     if (sinal?.aborted) throw erroDeTempo();
-    return resultado;
+    return { ...resultado, evidencias: semEvidenciaForaDeHttp(resultado.evidencias) };
   } catch (erro) {
     if (sinal?.aborted) throw erroDeTempo();
     throw erro;

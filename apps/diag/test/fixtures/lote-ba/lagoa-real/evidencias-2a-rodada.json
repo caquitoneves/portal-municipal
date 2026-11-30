@@ -1,0 +1,120 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "HTTPS, HTTP 200 em 3191ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum sinal conhecido foi encontrado em rules/plataformas.yaml."
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:28:04.613Z",
+    "trecho": "1 destino(s) não confirmado(s) (código observado, disponibilidade em aberto): \"Acessibilidade\" (sem resposta na coleta)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Acessibilidade",
+        "origem": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+        "destino": "https://https//portaldatransparencia.lagoareal.ba.gov.br/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "nao_verificado",
+    "url": "https://lagoareal.ba.gov.br/lei-de-acesso-a-informacao/",
+    "coletadoEm": "2026-11-30T09:28:52.191Z",
+    "trecho": "a página encontrada (https://lagoareal.ba.gov.br/lei-de-acesso-a-informacao/) fica em lagoareal.ba.gov.br, fora do domínio do município e dos fornecedores reconhecidos; não serve de prova.",
+    "atalhos": [
+      {
+        "categoria": "e_sic",
+        "rotulo": "Acesso à Informação",
+        "origem": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+        "destino": "https://lagoareal.ba.gov.br/lei-de-acesso-a-informacao",
+        "destinoFinal": "https://lagoareal.ba.gov.br/lei-de-acesso-a-informacao/"
+      }
+    ]
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=Inicio",
+    "coletadoEm": "2026-11-30T09:27:35.037Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=ListaInstrumentos",
+    "coletadoEm": "2026-11-30T09:32:03.667Z",
+    "trecho": "Nenhuma listagem de LDO pertinente foi confirmada (página genérica, link quebrado ou falha na coleta)."
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_atende",
+    "url": "about:blank",
+    "coletadoEm": "2026-11-30T09:34:40.129Z",
+    "trecho": "exercício 2026 não localizado na listagem consultada; exercícios encontrados: about:blank (2020, 2021, 2022, 2023, 2024, 2025). Outros canais, como edições do Diário Oficial, não foram verificados.",
+    "ausente": {
+      "categoria": "loa",
+      "ano": 2026
+    },
+    "semCaptura": "a página não respondeu na captura"
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_atende",
+    "url": "https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=ListaInstrumentos",
+    "coletadoEm": "2026-11-30T09:34:46.607Z",
+    "trecho": "exercício 2026 não localizado na listagem consultada; exercícios encontrados: https://portaldatransparencia.lagoareal.ba.gov.br/index.php?class=ListaInstrumentos (2018, 2022). Outros canais, como edições do Diário Oficial, não foram verificados.",
+    "ausente": {
+      "categoria": "ppa",
+      "ano": 2026
+    },
+    "captura": "capturas/02-ppa-vigente.png"
+  }
+]
