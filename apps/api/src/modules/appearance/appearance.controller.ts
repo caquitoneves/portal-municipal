@@ -14,6 +14,7 @@ import {
   Req,
 } from "@nestjs/common";
 import {
+  camposIdentidade,
   aparenciaPadrao,
   appearancePublishSchema,
   appearanceSaveSchema,
@@ -64,10 +65,20 @@ async function verifyAssets(
   if (draft.capa === "foto" && !draft.fotoCapa)
     throw new BadRequestException("Envie uma foto para a capa.");
 
-  for (const [reference, allowed] of [
-    [draft.brasao, ["image/png", "image/svg+xml"]],
-    [draft.fotoCapa, ["image/png", "image/jpeg", "image/webp"]],
-  ] as const) {
+  const identidade = ["image/png", "image/svg+xml"] as const;
+  const foto = ["image/png", "image/jpeg", "image/webp"] as const;
+  const referencias: Array<
+    [{ assetId: string } | undefined, readonly string[], "brasao" | "marca" | "marcaEscura" | null]
+  > = [
+    [draft.brasao, identidade, "brasao"],
+    [draft.marca, identidade, "marca"],
+    [draft.marcaEscura, identidade, "marcaEscura"],
+    [draft.fotoCapa, foto, null],
+    ...draft.campanhas.map(
+      (c) => [c.foto, foto, null] as [{ assetId: string } | undefined, readonly string[], null],
+    ),
+  ];
+  for (const [reference, allowed, campo] of referencias) {
     if (!reference) continue;
     const [asset] = await tx
       .select({ type: siteAssets.mediaType })
@@ -81,14 +92,24 @@ async function verifyAssets(
     }
     const bytes = await storage.read(orgId, reference.assetId).catch(() => null);
     if (!bytes) throw new BadRequestException("O arquivo associado não está disponível.");
-    if (
-      reference === draft.brasao &&
-      (asset.type === "image/png" || asset.type === "image/svg+xml")
-    ) {
-      const validation = validarBrasao(bytes, asset.type);
+    if (campo && (asset.type === "image/png" || asset.type === "image/svg+xml")) {
+      const validation = validarBrasao(bytes, asset.type, campo);
       if (!validation.ok) throw new BadRequestException(validation.motivo);
     }
   }
+}
+
+/** Quem edita a aparência: o administrador da prefeitura e a implantação da Mencer. */
+const gestores = ["admin", "implantacao"] as const;
+
+/** Mantém os campos de identidade como estavam; o resto vem do que a prefeitura enviou. */
+function comIdentidade(enviada: Appearance, atual: Appearance): Appearance {
+  const resultado: Record<string, unknown> = { ...enviada };
+  for (const campo of camposIdentidade) {
+    if (atual[campo] === undefined) delete resultado[campo];
+    else resultado[campo] = atual[campo];
+  }
+  return resultado as Appearance;
 }
 
 @Controller("admin/appearance")
@@ -101,15 +122,21 @@ export class AdminAppearanceController {
   @Get()
   @Header("Cache-Control", "no-store")
   read(@Req() request: FastifyRequest) {
-    return this.admin.run(request, ["admin"], async (tx) => view(await read(tx)));
+    return this.admin.run(request, gestores, async (tx) => view(await read(tx)));
   }
   @Patch()
   @Header("Cache-Control", "no-store")
   save(@Req() request: FastifyRequest, @Body() body: unknown) {
-    return this.admin.run(request, ["admin"], async (tx, context) => {
-      const { revision, appearance } = checked(appearanceSaveSchema, body);
-      await verifyAssets(tx, appearance, this.storage, context.orgId);
+    return this.admin.run(request, gestores, async (tx, context) => {
+      const { revision, appearance: enviada } = checked(appearanceSaveSchema, body);
       const [existing] = await tx.select().from(orgAppearance).for("update");
+      // Cores, marca, brasão e links ficam travados para a prefeitura: só o
+      // perfil de implantação da Mencer altera (decisão do fundador, 30/11/2026).
+      const appearance =
+        context.role === "implantacao"
+          ? enviada
+          : comIdentidade(enviada, existing?.draft ?? aparenciaPadrao());
+      await verifyAssets(tx, appearance, this.storage, context.orgId);
       if ((existing?.revision ?? 0) !== revision)
         throw new ConflictException("A aparência mudou. Recarregue antes de salvar.");
       const [row] = existing
@@ -137,7 +164,7 @@ export class AdminAppearanceController {
   @Header("Cache-Control", "no-store")
   @HttpCode(200)
   publish(@Req() request: FastifyRequest, @Body() body: unknown) {
-    return this.admin.run(request, ["admin"], async (tx, context) => {
+    return this.admin.run(request, gestores, async (tx, context) => {
       const { revision } = checked(appearancePublishSchema, body);
       const [existing] = await tx.select().from(orgAppearance).for("update");
       if (!existing || existing.revision !== revision)
@@ -160,11 +187,11 @@ export class AdminAppearanceController {
   @Post("crest")
   @Header("Cache-Control", "no-store")
   crest(@Req() request: FastifyRequest, @Body() body: unknown) {
-    return this.admin.run(request, ["admin"], async (tx, context) => {
-      const { type, base64 } = checked(brasaoUploadSchema, body);
+    return this.admin.run(request, ["implantacao"], async (tx, context) => {
+      const { type, base64, campo } = checked(brasaoUploadSchema, body);
       const bytes = Buffer.from(base64, "base64");
-      if (bytes.length > 524288) throw new BadRequestException("O brasão deve ter até 512 KiB.");
-      const validation = validarBrasao(bytes, type);
+      if (bytes.length > 524288) throw new BadRequestException("O arquivo deve ter até 512 KiB.");
+      const validation = validarBrasao(bytes, type, campo);
       if (!validation.ok) throw new BadRequestException(validation.motivo);
       const [asset] = await tx
         .insert(siteAssets)

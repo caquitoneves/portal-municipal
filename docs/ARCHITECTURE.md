@@ -123,7 +123,8 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 
 | Papel | Pode |
 | --- | --- |
-| `admin` | tudo no órgão, inclusive usuários e módulos |
+| `admin` | tudo no órgão, inclusive usuários e módulos; na aparência, só capa, serviços em destaque, temas, campanhas e contatos |
+| `implantacao` | perfil interno da Mencer: tudo do `admin` e, só ele, as cores oficiais, a marca, o brasão e os links da barra (decisão do fundador, 30/11/2026) |
 | `editor` | criar e editar conteúdo; enviar para revisão |
 | `publicador` | aprovar e publicar conteúdo e matérias do Diário |
 | `diario_responsavel` | fechar e assinar edições do Diário |
@@ -170,7 +171,9 @@ Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizad
 
 No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens são servidas pelo host do órgão quando vinculadas a notícias ou à aparência publicada. A prévia de imagens no painel requer sessão e vínculo ativo e serve a mídia dentro do mesmo RLS, sem cache. Em `POST /api/admin/site/entries/:id/unpublish`, `admin` e `publicador` podem retirar uma publicação com controle de revisão. A retirada volta o item a rascunho, preserva o histórico e bloqueia a retirada de um pai com filhos publicados. O painel do 2.6 reúne escolha do órgão, edição, revisão, publicação, retirada, versões e auditoria por objeto. A publicação e a retirada enfileiram a revalidação dentro da mesma transação (§7). As rotas `/servicos` e `/estrutura-organizacional` exibem as listagens e os detalhes do órgão ativo.
 
-No 2.5b, `org_appearance` guarda rascunho e versão publicada por órgão, com RLS forçado e controle de revisão. A rota administrativa `/api/admin/appearance` exige papel `admin` e registra as alterações na auditoria. O site recebe a versão publicada em `/api/public/appearance/:host`. Brasões e capas usam a mídia do próprio órgão. A V7 oferece os temas Cidade, Sereno e Vivo, com paleta, cantos, capa, atalhos e contatos configuráveis. Cidade é o padrão da demonstração. Sereno usa diagonais e Vivo inicia com uma capa geométrica.
+No 2.5b, `org_appearance` guarda rascunho e versão publicada por órgão, com RLS forçado e controle de revisão. A rota administrativa `/api/admin/appearance` aceita os papéis `admin` e `implantacao` e registra as alterações na auditoria. O site recebe a versão publicada em `/api/public/appearance/:host`. Marca, brasão, capa e fotos de campanha usam a mídia do próprio órgão.
+
+**Um só desenho (V8, decisão do fundador de 30/11/2026).** Não há mais temas (Sereno, Vivo e Cidade): todo órgão usa o mesmo desenho, com referência principal na Prefeitura de Florianópolis (princípios, não a identidade). O white label é feito pela Mencer na implantação, a partir do briefing de cada prefeitura (`docs/implantacao/briefing.md`). A identidade (cor principal, cor de destaque, marca para fundo claro e escuro, brasão e links da barra de acesso à informação) fica travada para a prefeitura: só o papel `implantacao` altera; quando o `admin` salva, a API mantém esses campos como estavam. Ao salvar uma cor, vale a regra de contraste AA (escurece no mesmo tom e avisa). A marca oficial é um só arquivo (brasão e nome), SVG ou PNG transparente com no mínimo 512 px de largura; o brasão, usado só quando não há marca, é SVG ou PNG transparente com no mínimo 512 px no menor lado. A prefeitura altera a capa (tons, foto ou ilustração), de 3 a 6 serviços mais procurados, os temas de serviço para Cidadão (6 a 9) e Empresa (até 6), até 4 campanhas e os contatos. Links da aparência: internos começam com `/`; externos, só `https`.
 
 ### 6.3 `acts` (legislação e atos)
 

@@ -13,6 +13,7 @@ const roles: Record<OrgRole, string> = {
   admin: "Administrador",
   editor: "Editor",
   publicador: "Publicador",
+  implantacao: "Implantação Mencer",
 };
 
 function Brand() {

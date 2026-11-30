@@ -7,7 +7,6 @@ import {
   derivarTons,
   modulosBarra,
   siteMediaTypeSchema,
-  temasProntos,
   type AdminAppearance,
   type Appearance,
 } from "@portal/contracts";
@@ -121,35 +120,6 @@ function AppearanceForm({ orgId, initial }: { orgId: string; initial: AdminAppea
           {issue}
         </p>
       )}
-      <fieldset disabled={pending}>
-        <legend>Temas</legend>
-        <div className="appearance-themes">
-          {Object.entries(temasProntos).map(([value, preset]) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={draft.tema === value}
-              onClick={() => {
-                const tema = value as Appearance["tema"];
-                edit({
-                  tema,
-                  corPrincipal: preset.corPrincipal,
-                  capa: preset.capa,
-                  cantos: preset.cantos,
-                });
-              }}
-            >
-              <span
-                className="appearance-swatch"
-                style={{ background: derivarTons(preset.corPrincipal).tom2 }}
-                aria-hidden="true"
-              />
-              {preset.nome}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
       <fieldset className="appearance-fields" disabled={pending}>
         <legend>Capa e identidade</legend>
         <div className="field">
@@ -174,17 +144,6 @@ function AppearanceForm({ orgId, initial }: { orgId: string; initial: AdminAppea
             <option value="tons">Geometria</option>
             <option value="ilustracao">Silhueta urbana</option>
             <option value="foto">Foto</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="appearance-corners">Cantos</label>
-          <select
-            id="appearance-corners"
-            value={draft.cantos}
-            onChange={(e) => edit({ cantos: e.target.value as Appearance["cantos"] })}
-          >
-            <option value="retos">Retos</option>
-            <option value="arredondados">Arredondados</option>
           </select>
         </div>
         <div className="field">
@@ -231,14 +190,6 @@ function AppearanceForm({ orgId, initial }: { orgId: string; initial: AdminAppea
             )}
           </div>
         )}
-        <label className="check-line">
-          <input
-            type="checkbox"
-            checked={draft.textura}
-            onChange={(e) => edit({ textura: e.target.checked })}
-          />
-          Textura no fundo
-        </label>
       </fieldset>
 
       <details>

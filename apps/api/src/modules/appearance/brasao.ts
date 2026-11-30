@@ -167,13 +167,22 @@ function alfaDosCantos(png: Png): number[] | null {
   return cantos;
 }
 
-export function validarPng(bytes: Buffer): ResultadoBrasao {
+/**
+ * Brasão: no mínimo 512 px no menor lado. Marca (brasão e nome num só arquivo,
+ * horizontal): no mínimo 512 px de largura e 96 px de altura.
+ */
+export function validarPng(bytes: Buffer, uso: "brasao" | "marca" = "brasao"): ResultadoBrasao {
   const png = lerPng(bytes);
   if (!png) return { ok: false, motivo: "O arquivo não é um PNG válido." };
-  if (Math.min(png.largura, png.altura) < LADO_MINIMO)
+  if (uso === "brasao" && Math.min(png.largura, png.altura) < LADO_MINIMO)
     return {
       ok: false,
       motivo: `O PNG tem ${png.largura}×${png.altura} px; envie com no mínimo ${LADO_MINIMO} px no menor lado.`,
+    };
+  if (uso === "marca" && (png.largura < LADO_MINIMO || png.altura < 96))
+    return {
+      ok: false,
+      motivo: `O PNG tem ${png.largura}×${png.altura} px; envie a marca com no mínimo ${LADO_MINIMO} px de largura e 96 px de altura.`,
     };
   const semAlfa = png.tipoCor !== 6 && png.tipoCor !== 4 && !png.temTrns;
   if (semAlfa) return { ok: false, motivo: "O PNG tem fundo opaco; envie com fundo transparente." };
@@ -192,6 +201,11 @@ export function validarPng(bytes: Buffer): ResultadoBrasao {
   return { ok: true };
 }
 
-export function validarBrasao(bytes: Buffer, tipo: "image/svg+xml" | "image/png"): ResultadoBrasao {
-  return tipo === "image/svg+xml" ? validarSvg(bytes) : validarPng(bytes);
+export function validarBrasao(
+  bytes: Buffer,
+  tipo: "image/svg+xml" | "image/png",
+  campo: "brasao" | "marca" | "marcaEscura" = "brasao",
+): ResultadoBrasao {
+  if (tipo === "image/svg+xml") return validarSvg(bytes);
+  return validarPng(bytes, campo === "brasao" ? "brasao" : "marca");
 }

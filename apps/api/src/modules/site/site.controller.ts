@@ -45,9 +45,9 @@ import {
 import { readMedia, uploadMedia } from "./site-media.ts";
 import { searchPublished } from "./site-search.ts";
 
-const editors = ["admin", "editor"] as const;
-const publishers = ["admin", "publicador"] as const;
-const viewers = ["admin", "editor", "publicador"] as const;
+const editors = ["admin", "editor", "implantacao"] as const;
+const publishers = ["admin", "publicador", "implantacao"] as const;
+const viewers = ["admin", "editor", "publicador", "implantacao"] as const;
 const idSchema = z.uuid();
 const hostnameSchema = z.hostname();
 
@@ -140,7 +140,9 @@ export class AdminSiteController {
   @Get("entries/:id/audit")
   @Header("Cache-Control", "no-store")
   audit(@Req() req: FastifyRequest, @Param("id") id: string) {
-    return this.admin.run(req, ["admin"], (tx) => listAudit(tx, parse(idSchema, id)));
+    return this.admin.run(req, ["admin", "implantacao"], (tx) =>
+      listAudit(tx, parse(idSchema, id)),
+    );
   }
 
   @Get("media/:assetId")

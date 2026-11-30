@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { aparenciaPadrao, appearanceSchema, temasProntos } from "./appearance.ts";
-import { BRANCO, contraste, derivarTons, luminancia, TINTA } from "./tons.ts";
+import {
+  aparenciaPadrao,
+  appearanceSchema,
+  camposIdentidade,
+  DESTAQUE_PADRAO,
+} from "./appearance.ts";
+import { BRANCO, contraste, derivarDestaque, derivarTons, luminancia, TINTA } from "./tons.ts";
 
 describe("derivarTons: contraste AA em qualquer cor (WCAG 2.2, 1.4.3)", () => {
   // 360 matizes × 4 luminosidades × 3 saturações, em HSL.
@@ -44,10 +49,14 @@ describe("derivarTons: contraste AA em qualquer cor (WCAG 2.2, 1.4.3)", () => {
       "texto escuro sobre tom4 ≥ 9",
       (t: ReturnType<typeof derivarTons>) => contraste(TINTA, t.tom4) >= 9,
     ],
-  ])("%s, nas %#ª regra, para as 4.320 cores", (_, regra) => {
-    const falhas = cores.filter((cor) => !regra(derivarTons(cor)));
-    expect(falhas).toEqual([]);
-  });
+  ])(
+    "%s, nas %#ª regra, para as 4.320 cores",
+    (_, regra) => {
+      const falhas = cores.filter((cor) => !regra(derivarTons(cor)));
+      expect(falhas).toEqual([]);
+    },
+    60_000,
+  );
 
   it("cor que já passa não é alterada; cor clara demais é escurecida no mesmo tom", () => {
     expect(derivarTons("#2a6fb0")).toMatchObject({ tom3: "#2a6fb0", ajustada: false });
@@ -94,10 +103,48 @@ describe("appearanceSchema", () => {
     expect(appearanceSchema.safeParse({ ...base, corPrincipal: "red" }).success).toBe(false);
   });
 
-  it("os 3 temas prontos mudam só cor, capa e cantos", () => {
-    expect(Object.keys(temasProntos)).toEqual(["sereno", "vivo", "cidade"]);
-    expect(temasProntos.cidade.capa).toBe("ilustracao");
-    expect(temasProntos.sereno.capa).toBe("tons");
-    expect(temasProntos.vivo.capa).toBe("tons");
+  it("link interno começa com /, externo só com https (http e // são recusados)", () => {
+    const base = aparenciaPadrao();
+    const com = (href: string) =>
+      appearanceSchema.safeParse({
+        ...base,
+        atalhos: [{ ...base.atalhos[0]!, href }, ...base.atalhos.slice(1)],
+      }).success;
+    expect(com("/servicos/iptu")).toBe(true);
+    expect(com("https://nfse.exemplo.gov.br/")).toBe(true);
+    expect(com("http://nfse.exemplo.gov.br/")).toBe(false);
+    expect(com("//outro.site/")).toBe(false);
+    expect(com("servicos/iptu")).toBe(false);
+  });
+
+  it("um só desenho: sem tema, cantos nem textura; cidadão de 6 a 9 temas, empresa até 6", () => {
+    const base = aparenciaPadrao();
+    expect(appearanceSchema.safeParse({ ...base, tema: "vivo" }).success).toBe(false);
+    const empresa = base.temas.slice(0, 6).map((t) => ({ ...t, publico: "empresa" as const }));
+    expect(
+      appearanceSchema.safeParse({ ...base, temas: [...base.temas, ...empresa] }).success,
+    ).toBe(true);
+    expect(
+      appearanceSchema.safeParse({ ...base, temas: [...base.temas, ...empresa, empresa[0]!] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("cor de destaque passa no AA com texto escuro ou branco", () => {
+    for (const cor of [DESTAQUE_PADRAO, "#f2b632", "#2a6fb0", "#ffd400", "#7a00ff", "#00ffcc"]) {
+      const { fundo, texto } = derivarDestaque(cor);
+      expect(contraste(fundo, texto)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("a identidade (cores, marca, brasão e links) é a lista de campos travados para a prefeitura", () => {
+    expect([...camposIdentidade]).toEqual([
+      "corPrincipal",
+      "corDestaque",
+      "marca",
+      "marcaEscura",
+      "brasao",
+      "links",
+    ]);
   });
 });

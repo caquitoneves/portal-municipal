@@ -50,6 +50,13 @@
       "when": 1795996800006,
       "tag": "0006_public_search",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795996800007,
+      "tag": "0007_identidade_mencer",
+      "breakpoints": true
     }
   ]
 }

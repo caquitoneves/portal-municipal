@@ -125,3 +125,16 @@ export function tabelaDuotone(escuro: string, claro: string): [string, string, s
     string,
   ];
 }
+
+/**
+ * Cor de destaque (botão Buscar e faixas de ação): o texto é escuro ou branco,
+ * o que passar de 4,5:1; se nenhum passar, a cor escurece no mesmo tom até o
+ * branco passar (mesma regra da cor principal, com aviso no painel).
+ */
+export function derivarDestaque(cor: string): { fundo: string; texto: string; ajustada: boolean } {
+  const base = /^#[0-9a-f]{6}$/i.test(cor) ? cor.toLowerCase() : "#e4603f";
+  if (contraste(base, TINTA) >= 4.5) return { fundo: base, texto: TINTA, ajustada: false };
+  if (contraste(base, BRANCO) >= 4.5) return { fundo: base, texto: BRANCO, ajustada: false };
+  const fundo = ajustar(base, -0.005, (c) => contraste(c, BRANCO) >= 4.5);
+  return { fundo, texto: BRANCO, ajustada: fundo !== base };
+}

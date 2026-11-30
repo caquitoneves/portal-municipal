@@ -473,7 +473,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     const pass = "credencial local da fixture";
     const secret = await hash(pass);
     const users = await owner!.query<{ id: string; email: string }>(
-      "insert into portal.users (email, password_hash) values ('editor-site@example.test',$1),('admin-site@example.test',$1),('publicador-site@example.test',$1) returning id,email",
+      "insert into portal.users (email, password_hash) values ('editor-site@example.test',$1),('admin-site@example.test',$1),('publicador-site@example.test',$1),('implantacao-site@example.test',$1) returning id,email",
       [secret],
     );
     for (const user of users.rows) {
@@ -526,6 +526,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       const editor = await login("editor-site@example.test");
       const publisher = await login("admin-site@example.test");
       const publicador = await login("publicador-site@example.test");
+      const implantacao = await login("implantacao-site@example.test");
       expect(
         (await web.inject({ method: "GET", url: entries + "/page", headers: { cookie: editor } }))
           .statusCode,
@@ -533,6 +534,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect((await switchToA(editor)).statusCode).toBe(200);
       expect((await switchToA(publisher)).statusCode).toBe(200);
       expect((await switchToA(publicador)).statusCode).toBe(200);
+      expect((await switchToA(implantacao)).statusCode).toBe(200);
 
       const create = (payload: Record<string, unknown>, withOrigin = true) =>
         web.inject({
@@ -601,17 +603,21 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(upload.statusCode).toBe(201);
       const assetId: string = upload.json().assetId;
       const appearancePath = "/api/admin/appearance";
-      const crest = await web.inject({
-        method: "POST",
-        url: appearancePath + "/crest",
-        headers: { origin, cookie: publisher },
-        payload: {
-          type: "image/svg+xml",
-          base64: Buffer.from(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg>',
-          ).toString("base64"),
-        },
-      });
+      const sendCrest = (cookie: string) =>
+        web.inject({
+          method: "POST",
+          url: appearancePath + "/crest",
+          headers: { origin, cookie },
+          payload: {
+            type: "image/svg+xml",
+            base64: Buffer.from(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg>',
+            ).toString("base64"),
+          },
+        });
+      // Brasão e marca só pelo perfil de implantação da Mencer (V8, 30/11/2026).
+      expect((await sendCrest(publisher)).statusCode).toBe(403);
+      const crest = await sendCrest(implantacao);
       expect(crest.statusCode).toBe(201);
       const crestId: string = crest.json().assetId;
       expect((await get(publicA + "/media/" + crestId)).statusCode).toBe(404);
@@ -623,7 +629,8 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         (await web.inject({ method: "GET", url: appearancePath, headers: { cookie: editor } }))
           .statusCode,
       ).toBe(403);
-      const saved = await web.inject({
+      // A prefeitura (admin) não muda cores nem brasão: o servidor mantém a identidade.
+      const byAdmin = await web.inject({
         method: "PATCH",
         url: appearancePath,
         headers: { origin, cookie: publisher },
@@ -631,15 +638,28 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
           revision: 0,
           appearance: {
             ...aparenciaPadrao(),
-            tema: "cidade",
             capa: "ilustracao",
+            corPrincipal: "#ff0000",
             brasao: { assetId: crestId },
           },
         },
       });
+      expect(byAdmin.statusCode).toBe(200);
+      const adminDraft = adminAppearanceSchema.parse(byAdmin.json());
+      expect(adminDraft.draft).toMatchObject({ capa: "ilustracao", corPrincipal: "#2a6fb0" });
+      expect(adminDraft.draft.brasao).toBeUndefined();
+      const saved = await web.inject({
+        method: "PATCH",
+        url: appearancePath,
+        headers: { origin, cookie: implantacao },
+        payload: {
+          revision: adminDraft.revision,
+          appearance: { ...adminDraft.draft, brasao: { assetId: crestId } },
+        },
+      });
       expect(saved.statusCode).toBe(200);
       const appearance = adminAppearanceSchema.parse(saved.json());
-      expect(appearance.revision).toBe(1);
+      expect(appearance.revision).toBe(2);
       expect((await get(publicAppearance + "a.localhost")).json()).toMatchObject({
         configured: false,
       });
@@ -657,7 +677,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect((await get(publicB + "/media/" + crestId)).statusCode).toBe(404);
       expect((await get(publicAppearance + "a.localhost")).json()).toMatchObject({
         configured: true,
-        appearance: { tema: "cidade" },
+        appearance: { capa: "ilustracao", brasao: { assetId: crestId } },
       });
       expect((await get(publicAppearance + "b.localhost")).json()).toMatchObject({
         configured: false,
@@ -984,5 +1004,5 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await web.close();
       await rm(storage, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });

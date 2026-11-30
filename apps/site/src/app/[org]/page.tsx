@@ -64,7 +64,7 @@ function NewsCard({
 export default async function OrgHome({ params }: { params: Promise<{ org: string }> }) {
   const { host, profile } = await portalContext((await params).org);
   const [{ appearance, configured }, pages, news, services] = await Promise.all([
-    visibleAppearance(host, profile.slug),
+    visibleAppearance(host),
     publishedEntries(host, profile.orgId, "page"),
     publishedEntries(host, profile.orgId, "news"),
     publishedEntries(host, profile.orgId, "service"),

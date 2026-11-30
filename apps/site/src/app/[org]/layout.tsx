@@ -55,7 +55,7 @@ function Crest({ asset, name, demo }: { asset?: string; name: string; demo: bool
 export default async function PortalLayout({ children, params }: Props & { children: ReactNode }) {
   const { host, profile, isHome } = await portalContext((await params).org);
   const [{ appearance, modulos }, menus] = await Promise.all([
-    visibleAppearance(host, profile.slug),
+    visibleAppearance(host),
     publishedEntries(host, profile.orgId, "menu"),
   ]);
   const links = menus.flatMap(({ payload }) => (payload.kind === "menu" ? payload.links : []));
@@ -78,12 +78,7 @@ export default async function PortalLayout({ children, params }: Props & { child
     </a>
   );
   return (
-    <div
-      className={"portal capa-" + appearance.capa}
-      data-tema={appearance.tema}
-      data-textura={appearance.textura ? "papel" : undefined}
-      style={appearanceStyle(appearance)}
-    >
+    <div className={"portal capa-" + appearance.capa} style={appearanceStyle(appearance)}>
       <nav className="pular" aria-label="Atalhos de teclado">
         <a href="#conteudo" accessKey="1">
           Ir para o conteúdo

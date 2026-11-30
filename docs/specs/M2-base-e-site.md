@@ -63,7 +63,7 @@ O `ARCHITECTURE.md` §12 registra a divisão e os critérios de aceite de cada p
 | Módulo | Entra no M2a | Fica para o M2b |
 | --- | --- | --- |
 | `orgs` | órgãos, domínios (`*.localhost`), tema, `org_modules` | verificação de domínio real, certificado |
-| `identity` | login por e-mail e senha (Argon2id), sessão em cookie guardada no banco, papéis `admin`, `editor`, `publicador`; rate limit de login | MFA por TOTP, convites por e-mail |
+| `identity` | login por e-mail e senha (Argon2id), sessão em cookie guardada no banco, papéis `admin`, `editor`, `publicador` e `implantacao` (Mencer); rate limit de login | MFA por TOTP, convites por e-mail |
 | `audit` | eventos somente de inclusão, encadeados por SHA-256; cada publicação registra o hash do conteúdo e a verificação cobre a versão salva e a cópia pública | exportação diária para S3 com Object Lock |
 | `site` | páginas (árvore, rascunho, publicação, retirada do ar, versões), notícias (imagem com texto alternativo obrigatório), menus, estrutura organizacional, Carta de Serviços | agenda e eventos, banners |
 | `search` | `tsvector` com `unaccent` e `portuguese` em páginas e notícias, protegido de cortes por atender ao atalho 3 do eMAG | sinônimos |
@@ -76,7 +76,7 @@ Revalidação: ao publicar ou retirar do ar, a API enfileira (pg-boss) e o worke
 - `proxy.ts`: `demo.localhost:3000` → órgão pelo slug (§5.3).
 - Home, páginas, notícias, Carta de Serviços, estrutura organizacional, busca, página de acessibilidade, mapa do site.
 - Barra de acessibilidade do eMAG (atalhos 1 a 4, alto contraste, tamanho de fonte). O botão do VLibras fica visível e acessível desde a primeira renderização. O widget oficial carrega no acionamento.
-- Tema por órgão (brasão, cores) com contraste AA conferido; o painel recusa cores que não passam.
+- Um só desenho para todos os órgãos (V8, 30/11/2026). A identidade (cores oficiais, marca, brasão) é cadastrada pela Mencer na implantação, com o papel `implantacao`, a partir de `docs/implantacao/briefing.md`; a cor que não passa no AA escurece no mesmo tom, com aviso. A prefeitura não altera cores, marca nem brasão.
 - Rotas fixas do PNTP (`/transparencia`, `/acesso-a-informacao`, `/ouvidoria`, `/e-sic`, `/diario-oficial`, `/legislacao`): como os módulos não existem no M2a, ficam inativas (404 e fora do menu), conforme o §5.1. Nada de página "em construção".
 
 ### 4.5 Painel (`apps/admin`)

@@ -63,6 +63,9 @@ export async function readMedia(
         .from(orgAppearance)
         .where(
           sql`${orgAppearance.published} -> 'brasao' ->> 'assetId' = ${assetId}
+          OR ${orgAppearance.published} -> 'marca' ->> 'assetId' = ${assetId}
+          OR ${orgAppearance.published} -> 'marcaEscura' ->> 'assetId' = ${assetId}
+          OR ${orgAppearance.published} -> 'campanhas' @> jsonb_build_array(jsonb_build_object('foto', jsonb_build_object('assetId', ${assetId}::text)))
           OR (${orgAppearance.published} ->> 'capa' = 'foto'
             AND ${orgAppearance.published} -> 'fotoCapa' ->> 'assetId' = ${assetId})`,
         )
