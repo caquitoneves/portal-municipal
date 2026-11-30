@@ -24,11 +24,11 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 | `rules/pntp/resultados/2026.csv` | Resultado oficial do PNTP 2026 de todos os órgãos do país (dados abertos do Radar da Transparência). |
 | `rules/lrf/rreo-anexos.yaml` | Anexos obrigatórios do RREO por bimestre (a validar). |
 
-## Marco atual: M1 — diagnóstico de venda
+## Marco atual: monitor interno do PNCP
 
-- Construa **somente** o que está em `docs/specs/M1-diagnostico.md`.
-- **Não** crie site, painel, API, banco de dados, autenticação nem infraestrutura de nuvem. Isso é M2 em diante e só começa quando o fundador pedir.
-- O M1 é uma ferramenta de linha de comando que roda na máquina do fundador (Windows 11 + Node 24).
+- O monitor interno do PNCP aguarda especificação própria e autorização para começar. Sua versão mínima tem limite de uma semana de trabalho, conforme `docs/ARCHITECTURE.md` §6.11.
+- O M1 está congelado e recebe somente correções de erro. A CLI de diagnóstico roda na máquina do fundador (Windows 11 + Node 24).
+- A sequência é M1 → monitor interno do PNCP → M2a. Troque o marco atual para M2a depois de concluir o monitor. Para iniciar o passo 2.1, siga os pré-requisitos de `docs/specs/M2-base-e-site.md` e aguarde o ok do fundador.
 
 ## Prioridade do M1 (Plano Norte)
 

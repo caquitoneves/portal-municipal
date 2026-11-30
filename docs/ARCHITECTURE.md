@@ -39,7 +39,7 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 | --- | --- | --- |
 | Linguagens | TypeScript (strict, ESM) e Java 21 | TS em tudo que é web e regra; Java só onde as melhores bibliotecas de PDF e assinatura estão |
 | Monorepo | pnpm workspaces e Turborepo | Builds e testes incrementais com cache |
-| Sites públicos | Next.js (App Router), React, Tailwind CSS | Páginas pré-renderizadas por órgão e revalidadas por tag quando algo é publicado |
+| Sites públicos | Next.js 16 estável (App Router), React, Tailwind CSS | Páginas pré-renderizadas por órgão e revalidadas por tag quando algo é publicado |
 | Painel administrativo | React com Vite, TanStack Router e TanStack Query | SPA atrás de login, sem SEO; build estática servida pela CDN |
 | Componentes | `packages/ui`: shadcn/ui sobre Radix | Acessíveis de fábrica e compartilhados entre site e painel |
 | API | NestJS (Fastify), Zod nos contratos | Tipos compartilhados com os fronts via `packages/contracts` |
@@ -53,7 +53,7 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 | Observabilidade | pino (logs JSON), OpenTelemetry, Sentry, página pública de status | |
 | Testes | Vitest, Testcontainers (Postgres real), Playwright, axe-core, Lighthouse CI, JUnit 5 | |
 
-**Turborepo adiado:** entra junto com o segundo pacote do monorepo (a partir do M2, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
+**Turborepo adiado:** entra junto com o segundo pacote do monorepo (no M2a, quando `apps/site`, `apps/api` e `packages/*` existirem). Com um único app (`apps/diag`) no M1, pnpm workspaces basta.
 
 **Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
 
@@ -134,11 +134,11 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 3. Todo acesso passa por `withOrg(orgId, tx => ...)`, que abre a transação e faz `set_config('app.org_id', orgId, true)`. O pool cru não é exportado.
 4. Na API pública, o `orgId` vem do domínio. Na administrativa, vem da sessão e do órgão escolhido, conferido contra a `membership`. Nunca vem do corpo da requisição.
 5. O teste de isolamento cria dois órgãos e, para cada tabela registrada, prova que um não lê nem escreve no outro. Um segundo teste varre o `information_schema` e falha se existir tabela com `org_id` fora da lista, sem `FORCE ROW LEVEL SECURITY` ou sem política: tabela nova não passa no CI sem entrar no isolamento.
-6. As tabelas `orgs`, `org_domains` e `users` são globais. Leitura pública só por função `SECURITY DEFINER` com `search_path` fixo: `resolve_org_by_host(host)` devolve o mínimo.
+6. `orgs` e `org_domains` são globais. A resolução pública passa por `resolve_org_by_host(host)`, função `SECURITY DEFINER` com `search_path` fixo. Login, sessão, memberships e escolha do órgão acessam `users`, `sessions` e `memberships` exclusivamente por funções `SECURITY DEFINER` com `search_path` fixo. Cada função devolve apenas os dados necessários, e cada uma é testada com `portal_app`.
 
 ### 5.3 Resolução do órgão no site
 
-O `middleware` do Next lê o `Host`, consulta `GET /public/orgs/by-host/:host` com cache de 5 minutos e reescreve a rota para `/[org]/...` internamente. Domínio desconhecido devolve 404 estático. Em desenvolvimento, `*.localhost` (ex.: `demo.localhost:3000`) resolve pelo slug.
+O `proxy.ts` do Next 16 lê o `Host`, consulta `GET /public/orgs/by-host/:host` com cache de 5 minutos e reescreve a rota para `/[org]/...` internamente. Domínio desconhecido devolve 404 estático. Em desenvolvimento, `*.localhost` (ex.: `demo.localhost:3000`) resolve pelo slug.
 
 ## 6. Módulos
 
@@ -273,7 +273,7 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` nem `DELETE` nela. Registra quem, quando, o quê, antes e depois (resumido) e IP. A trilha aparece no painel por objeto.
 
-- **Encadeamento:** cada evento guarda o SHA-256 do anterior do mesmo órgão. Alterar ou apagar um registro quebra a cadeia. O job diário verifica só os eventos desde o último ponto conferido (guardado com seu hash); a verificação completa roda uma vez por semana.
+- **Encadeamento:** cada evento guarda o SHA-256 do anterior do mesmo órgão. A gravação adquire `pg_advisory_xact_lock` sobre o hash de `org_id` na mesma transação, antes de ler o hash anterior. Um teste com duas publicações simultâneas no mesmo órgão confirma a integridade da cadeia. Alterar ou apagar um registro quebra a cadeia. O job diário verifica só os eventos desde o último ponto conferido (guardado com seu hash); a verificação completa roda uma vez por semana.
 - **Cópia imutável:** um job diário exporta os eventos do dia (JSON Lines, com o último hash) para o S3 com Object Lock em modo compliance. Nem a conta de administração apaga antes do prazo de retenção.
 - **Superusuário do banco:** fica fora da aplicação, com acesso registrado; a cópia no S3 é a prova independente do que o banco diz.
 
@@ -285,7 +285,7 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 
 ### 6.10 `support` (chamados e central de ajuda)
 
-- **Central de ajuda** (M2): artigos e tutoriais curtos em `rules/help/` (Markdown versionado), com link contextual em cada tela do painel.
+- **Central de ajuda** (M2a): artigos e tutoriais curtos em `rules/help/` (Markdown versionado), com link contextual em cada tela do painel.
 - **Chamados** (M5): abertos no próprio painel, já com usuário, órgão e tela de origem. Prioridade, status, histórico e avisos por e-mail.
 - **Prazos (SLA):** contados só em dias úteis, das 8h às 18h de Brasília, sem feriados nacionais (calendário em `rules/`). Primeira resposta: crítica 4 h (site, Diário ou transparência fora do ar para todos), alta 8 h (função com prazo legal travada e sem alternativa), normal 1 dia útil, baixa 3 dias úteis. Primeira resposta não é resolução. Parâmetros a validar no piloto. Fora do horário, quedas são detectadas pelo monitoramento e tratadas no melhor esforço.
 - **Relatório mensal** (M5): disponibilidade, chamados e pendências do PNTP de cada órgão, gerado e enviado pelo worker.
@@ -307,7 +307,7 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 
 ## 7. Site público: desempenho e acessibilidade
 
-**Metas no celular, Lighthouse:**
+**Metas no celular, Lighthouse:** medir no build de produção com a configuração da demonstração.
 
 - desempenho ≥ 95;
 - acessibilidade = 100;
@@ -333,12 +333,12 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 - React Server Components por padrão; JavaScript no cliente só em componentes interativos (busca, filtros, barra de acessibilidade);
 - `next/image` com AVIF/WebP, tamanhos responsivos e imagens servidas pela CDN;
 - fontes do sistema, ou uma fonte variável auto-hospedada;
-- ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`), com revalidação na publicação.
+- ISR por tag (`org:<id>`, `org:<id>:page:<slug>`, `org:<id>:news`), com revalidação na publicação. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.
 
 **Acessibilidade:**
 
 - barra no topo com atalhos de teclado do eMAG (1 conteúdo, 2 menu, 3 busca, 4 rodapé), alto contraste, tamanho de fonte e link para a página de acessibilidade;
-- VLibras, o widget oficial gratuito;
+- Controle de VLibras visível e acessível desde a primeira renderização, com carregamento do widget oficial no acionamento. Testar com teclado, NVDA e rede lenta;
 - HTML semântico, foco visível, links de pular conteúdo, contraste AA no tema de cada órgão (o painel recusa cores que não passam);
 - PDFs do Diário com tags e documentos anexados com aviso de formato e tamanho.
 
@@ -381,7 +381,7 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
   - O órgão cria um CNAME `www.<municipio>.<uf>.gov.br → clientes.<nosso-dominio>`.
   - A verificação e o certificado são automáticos, e o painel mostra o passo a passo e o status.
   - Os primeiros 100 domínios personalizados são gratuitos; acima disso há custo por domínio. Conferir o preço vigente antes de o contrato prometer HTTPS automático.
-- **Infraestrutura como código:** Terraform em `infra/terraform`, entrando com o primeiro órgão em produção (M2).
+- **Infraestrutura como código:** Terraform em `infra/terraform`, entrando com o primeiro órgão em produção (M2b).
 - **Migrações:** SQL versionado, aplicado no deploy antes de subir a nova versão. Uma migração aplicada nunca é editada.
 
 **Custo de infraestrutura por fase** (estimativa, a conferir na calculadora da AWS):
@@ -389,7 +389,7 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 | Fase | O que roda | Custo por mês |
 | --- | --- | --- |
 | M1 | CLI do diagnóstico na máquina do fundador | quase zero |
-| M2, primeiro cliente | 1 tarefa ECS, RDS pequeno numa zona, S3, Cloudflare | cerca de R$ 300 a 600 |
+| M2b, primeiro cliente | 1 tarefa ECS, RDS pequeno numa zona, S3, Cloudflare | cerca de R$ 300 a 600 |
 | Alguns clientes | 2 tarefas, RDS maior, Multi-AZ se o contrato pedir | cerca de R$ 800 a 1.200 |
 
 Nada de infraestrutura de produção antes do primeiro cliente.
@@ -438,14 +438,15 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 
 **Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
 
-**Regra de construção:** a partir do M2, cada marco é construído com pelo menos uma prefeitura interessada à frente; a ordem de M3 a M6 pode mudar conforme os primeiros clientes e TRs.
+**Regra de construção:** M1 → monitor interno do PNCP (§6.11, versão mínima em até uma semana) → M2a. O M1 fica congelado com manutenção limitada a correções de erro. O M2a prepara a demonstração local. O M2b e os marcos seguintes começam com pelo menos uma prefeitura interessada, e a ordem de M3 a M6 pode mudar conforme os primeiros clientes e TRs.
 
 **Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.
 
 | Marco | Entrega | Critério de aceitação |
 | --- | --- | --- |
 | **M1** Diagnóstico de venda | CLI ou job que recebe a URL do portal, percorre com Playwright, aplica as verificações automáticas de `rules/pntp/`, compara com municípios parecidos (dados do `sources`) e gera o relatório em PDF (pela impressão do próprio Playwright, sem o serviço Java) e em texto para o corpo do e-mail | Diagnóstico das 5 prefeituras feitas à mão reproduz os achados manuais; relatório gerado em menos de 10 minutos por prefeitura |
-| **M2** Base, site oficial e produção | Monorepo, órgãos, domínios, usuários e papéis, auditoria encadeada, páginas, notícias, menus, estrutura organizacional, Carta de Serviços, busca, barra de acessibilidade e VLibras, tema por órgão, central de ajuda; Terraform, staging e produção, domínio do cliente, backups testados, LGPD documentada | Isolamento entre órgãos comprovado por teste; Lighthouse ≥ 95/100/95/100, axe sem violações e teste manual de acessibilidade; publicar uma notícia revalida a home em menos de 5 s; restauração de backup testada; primeiro órgão real no ar com domínio próprio |
+| **M2a** Base e site de demonstração | Compose local, prefeitura fictícia e segundo órgão de teste, site e painel, RLS, identidade, auditoria e publicação | Isolamento comprovado, auditoria íntegra sob concorrência, Lighthouse móvel ≥ 95/100/95/100, axe, teclado e NVDA, publicação na home em menos de 5 s incluindo a fila, sem invalidar outro órgão. Medição Lighthouse com VLibras e publicação de ponta a ponta no fim da semana 1 |
+| **M2b** Produção | Terraform, AWS, Cloudflare, domínio do cliente, backups, MFA, LGPD documentada e primeiro órgão real | Primeiro órgão real no ar com domínio próprio e restauração de backup testada |
 | **M3** Transparência | Modelo canônico, leiaute padrão, primeiro adaptador de Siafic, consultas com filtros, exportações, API aberta | Carga de demonstração conciliada; todas as consultas com os filtros mínimos do PNTP e exportação em três formatos |
 | **M4** e-SIC e ouvidoria | Pedidos, prazos, recursos, notificações por e-mail, relatórios estatísticos | Prazos calculados certo em casos com feriado e prorrogação; relatório anual gerado |
 | **M5** Radar PNTP e operação | Regras 2026, três níveis de verificação, nota estimada, pendências com explicação de como resolver (sem prometer nota ou selo), robô de conferência, relatório em PDF; chamados com prazo de primeira resposta, relatório mensal automático, checklist de implantação, página de status | Portal de demonstração com nota ≥ 95% e 100% dos essenciais no Radar, confirmada pelo robô; chamado de teste com prazo calculado certo em horário útil |

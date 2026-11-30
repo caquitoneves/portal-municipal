@@ -9,15 +9,15 @@
 portal/
 ├─ apps/
 │  ├─ diag/                         M1: CLI do diagnóstico de venda (pnpm diag <url>), Playwright + rules/pntp
-│  ├─ site/                         Next.js: sites públicos de todos os órgãos
-│  │  ├─ src/middleware.ts          Host → órgão; reescreve para /[org]/...
+│  ├─ site/                         Next.js 16: sites públicos de todos os órgãos
+│  │  ├─ src/proxy.ts               Host → órgão; reescreve para /[org]/...
 │  │  ├─ src/app/[org]/             rotas públicas (fixas para os itens do PNTP)
 │  │  │  ├─ page.tsx                home
 │  │  │  ├─ paginas/[...slug]/      páginas institucionais
 │  │  │  ├─ noticias/               lista e [slug]
 │  │  │  ├─ servicos/               Carta de Serviços
-│  │  │  ├─ legislacao/             atos (M2)
-│  │  │  ├─ diario-oficial/         edições e verificação (M2)
+│  │  │  ├─ legislacao/             atos (M6)
+│  │  │  ├─ diario-oficial/         edições e verificação (M6)
 │  │  │  ├─ transparencia/          consultas e exportações (M3)
 │  │  │  ├─ acesso-a-informacao/    itens da LAI, e-SIC (M4)
 │  │  │  ├─ ouvidoria/              (M4)
@@ -50,8 +50,8 @@ portal/
 │     │  │  ├─ documents/           cliente HTTP do services/documentos
 │     │  │  └─ auth/                sessão, MFA, guardas, contexto (usuário, órgão, papel)
 │     │  └─ modules/
-│     │     ├─ orgs/  identity/  audit/  search/  site/   M2
-│     │     ├─ support/  (central de ajuda M2, chamados M5)
+│     │     ├─ orgs/  identity/  audit/  search/  site/   M2a
+│     │     ├─ support/  (central de ajuda M2a, chamados M5)
 │     │     ├─ transparency/ (importers/<fornecedor>/)    M3
 │     │     ├─ foi/  ombudsman/                           M4
 │     │     ├─ pntp/                                      M5
@@ -82,7 +82,7 @@ portal/
 ├─ infra/
 │  ├─ compose.yml                   Postgres, MinIO, Mailpit
 │  ├─ db/init.sql                   papéis portal_owner e portal_app
-│  └─ terraform/                    (M2)
+│  └─ terraform/                    (M2b)
 │
 ├─ docs/  ARCHITECTURE.md  PROJECT_STRUCTURE.md  EXECUTION_PLAN.md  adr/  specs/  milestones/
 ├─ .claude/                         skills e revisores do Claude Code

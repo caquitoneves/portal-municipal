@@ -4,10 +4,12 @@
 
 ## Onde estamos
 
-- **Marco:** M1 (diagnóstico de venda).
+- **Marco atual:** monitor interno do PNCP, aguardando especificação própria e autorização para começar. Versão mínima de até uma semana, conforme `ARCHITECTURE.md` §6.11.
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
-- **Próximo:** lote de 10 prefeituras novas da Bahia, para o fundador conferir. Antes de rodar: o fundador escolhe as 10 (ou aprova uma lista sugerida).
+- **M1 congelado:** só recebe correções de erro.
+- **Próxima ação:** o fundador confere o resultado do lote de 10 prefeituras da Bahia.
+- **Antes do M2a:** registrar a conferência do lote, o envio ou a data dos cinco e-mails e o bloco semanal fixo de vendas. Concluir o monitor e obter autorização para o passo 2.1 antes de iniciar os 15 dias úteis do M2a. O M2b aguarda uma prefeitura interessada.
 
 ## Prazo
 
