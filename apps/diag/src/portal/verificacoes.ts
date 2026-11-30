@@ -277,8 +277,12 @@ export function verificarLinksMenu(
     url: urlPagina,
     coletadoEm: maisRecente,
     trecho: partes.join("; "),
-    atalhos: [...quebrados, ...naoConfirmados].flatMap((grupo) =>
+    atalhos: [
+      ...quebrados.map((grupo) => ({ grupo, incerto: false })),
+      ...naoConfirmados.map((grupo) => ({ grupo, incerto: true })),
+    ].flatMap(({ grupo, incerto }) =>
       grupo.map((l) => ({
+        ...(incerto ? { incerto: true } : {}),
         categoria: "menu_transparencia",
         rotulo: l.link.texto,
         origem: urlPagina,
@@ -323,8 +327,15 @@ export function fonteAceita(
   const host = dominioBase(urlFinal);
   const base = dominioBase(urlPortal);
   if (!host || !base) return false;
+  // "{municipio}": nome do domínio .gov.br do portal ("pintadas.ba.gov.br" → "pintadas").
+  const municipio = /^([a-z0-9-]+)\.[a-z]{2}\.gov\.br$/.exec(base)?.[1];
   return (
-    hostDentroDe(host, base) || dominiosFornecedores.some((dominio) => hostDentroDe(host, dominio))
+    hostDentroDe(host, base) ||
+    dominiosFornecedores.some((dominio) =>
+      dominio.includes("{municipio}")
+        ? municipio !== undefined && hostDentroDe(host, dominio.replace("{municipio}", municipio))
+        : hostDentroDe(host, dominio),
+    )
   );
 }
 

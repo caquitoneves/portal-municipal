@@ -29,3 +29,11 @@ sudoeste:
   vistos_em: ["Souto Soares/BA"]
   # Portal de transparência da prefeitura no fornecedor
   # (transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/).
+transparencia_oficial:
+  nome: "Transparência Oficial"
+  papel: "transparência"
+  sinais: ["transparenciaoficialba.com.br"]
+  # Só vale como fonte a página no subdomínio do próprio município
+  # ({municipio} = nome do domínio .gov.br, ex.: pintadas.ba.gov.br → pmpintadas).
+  dominios_aceitos: ["pm{municipio}.transparenciaoficialba.com.br"]
+  vistos_em: ["Pintadas/BA"]

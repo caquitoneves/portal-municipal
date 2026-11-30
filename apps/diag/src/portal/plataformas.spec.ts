@@ -11,9 +11,9 @@ describe("carregarPlataformas + identificarSinaisPlataforma (rules/plataformas.y
     readFileSync(join(REPO_ROOT, "rules/plataformas.yaml"), "utf8"),
   );
 
-  it("carrega as 5 plataformas conhecidas", () => {
+  it("carrega as 6 plataformas conhecidas", () => {
     expect(regras.map((r) => r.chave).sort()).toEqual(
-      ["fator_sistemas", "ipm", "sai", "sgouve", "sudoeste"].sort(),
+      ["fator_sistemas", "ipm", "sai", "sgouve", "sudoeste", "transparencia_oficial"].sort(),
     );
   });
 

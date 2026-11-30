@@ -12,6 +12,8 @@ export interface Evidencia {
     origem: string;
     destino: string;
     destinoFinal?: string;
+    /** Destino sem erro confirmado (sem resposta ou código incerto): não serve de prova na captura. */
+    incerto?: boolean;
   }[];
   /** Só na evidência "plataforma": fornecedores reconhecidos, para a linha "Fornecedores: ...". */
   fornecedores?: { nome: string; papel?: string }[];

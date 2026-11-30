@@ -15,7 +15,9 @@ import {
   type ChavePaginaChave,
 } from "./paginas-chave.ts";
 import { carregarPlataformas, dominiosFornecedores } from "./plataformas.ts";
-import { verificarPaginasChave } from "./verificacoes.ts";
+import { capturarAchados } from "../relatorio/capturas.ts";
+import { encontrarLinksTransparencia } from "./menu-transparencia.ts";
+import { fonteAceita, verificarLinksMenu, verificarPaginasChave } from "./verificacoes.ts";
 import { visitarCandidatos } from "./visitar-candidatos.ts";
 
 /**
@@ -107,7 +109,8 @@ describe("um link quebrado só acusa o critério se for o atalho dele", () => {
     );
 
     const esicEvidencia = evidencias.find((e) => e.item === "pagina:e_sic")!;
-    expect(esicEvidencia.resultado).not.toBe("parcial");
+    // Transparência Oficial cadastrada (pmpintadas.transparenciaoficialba.com.br).
+    expect(esicEvidencia).toMatchObject({ resultado: "atende", url: esic.url });
     expect(evidencias.some((e) => e.item === "atalho:e_sic")).toBe(false);
 
     const menu = juntarAoMenu([MENU_TRANSPARENCIA, ...evidencias]).find(
@@ -275,5 +278,73 @@ describe("juntarAoMenu", () => {
     expect(saida).toHaveLength(1);
     expect(saida[0]!.atalhos).toHaveLength(1);
     expect(saida[0]!.trecho).toContain("1 link(s) quebrado(s)");
+  });
+});
+
+describe("Transparência Oficial: o subdomínio identifica o município (conferência do fundador, 30/11/2026)", () => {
+  it.each([
+    ["https://www.pmpintadas.transparenciaoficialba.com.br/pagina.php?ref=esic", true],
+    ["http://pmpintadas.transparenciaoficialba.com.br/pagina?ref=home", true],
+    ["https://www.pmoutracidade.transparenciaoficialba.com.br/pagina.php?ref=esic", false],
+    ["https://transparenciaoficialba.com.br/", false],
+  ])("%s → %s", (url, aceita) => {
+    expect(fonteAceita(url, "https://pintadas.ba.gov.br/wp/", DOMINIOS)).toBe(aceita);
+  });
+
+  it("sem domínio .gov.br na origem, o subdomínio não pode ser conferido", () => {
+    expect(
+      fonteAceita(
+        "https://www.pmpintadas.transparenciaoficialba.com.br/pagina.php?ref=esic",
+        "https://www.exemplo.com.br/",
+        DOMINIOS,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("captura do achado do menu: o 404 confirmado, não o link sem resposta", () => {
+  it("Pintadas: fotografa a 'Lei de Acesso à Informação' (404), não o 'Diário Oficial Anterior a 2017' (sem resposta)", async () => {
+    // Erro real da rodada de 30/11/2026: o relatório saiu "sem captura (a
+    // página não respondeu na captura)", porque tentou o link sem resposta.
+    const home = paginaReal("pintadas/homepage");
+    const lai = "https://pintadas.ba.gov.br/wp/lei-de-acesso-a-informacao/";
+    const links = encontrarLinksTransparencia(extrairLinks(home.html), home.url);
+    const diarioAntigo = links.find((l) => /Anterior a 2017/.test(l.texto))!;
+    expect(diarioAntigo).toBeDefined();
+
+    const menu = verificarLinksMenu(
+      links.map((link) => ({
+        link,
+        status:
+          link.url === diarioAntigo.url
+            ? { url: link.url, tipo: "falha_coleta" as const, coletadoEm: COLETADO_EM }
+            : {
+                url: link.url,
+                tipo: "respondeu" as const,
+                statusHttp: 200,
+                urlFinal: link.url,
+                coletadoEm: COLETADO_EM,
+              },
+      })),
+      home.url,
+      COLETADO_EM,
+      DOMINIOS,
+    );
+    const resultado = await visitarCandidatos(
+      coletorDe([pagina404(lai)], [paginaReal("pintadas/esic").urlSolicitada]),
+      candidatosDaHome(home, "e_sic"),
+      { semCache: false },
+    );
+    const evidencias = juntarAoMenu([
+      menu,
+      ...verificarPaginasChave(new Map([["e_sic", resultado]]), home.url, COLETADO_EM, DOMINIOS),
+    ]);
+
+    const pedidas: string[] = [];
+    await capturarAchados(evidencias, "C:/saida", async (url) => {
+      pedidas.push(url);
+      return { ok: true };
+    });
+    expect(pedidas).toEqual([lai]);
   });
 });

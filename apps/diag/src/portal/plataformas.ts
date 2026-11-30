@@ -5,6 +5,8 @@ const regraPlataformaSchema = z.object({
   nome: z.string(),
   papel: z.string().optional(),
   sinais: z.array(z.string()).min(1),
+  /** Domínios aceitos como fonte, quando não é o domínio inteiro (ex.: "pm{municipio}.fornecedor.com.br"). */
+  dominios_aceitos: z.array(z.string().regex(/^[a-z0-9{}-]+(\.[a-z0-9-]+)+$/)).optional(),
   vistos_em: z.array(z.string()).optional(),
   falha_observada: z.string().optional(),
 });
@@ -17,6 +19,7 @@ export interface RegraPlataforma {
   /** O que o fornecedor faz no portal (ex.: "transparência", "e-SIC"). */
   papel?: string;
   sinais: string[];
+  dominiosAceitos?: string[];
 }
 
 export function carregarPlataformas(textoYaml: string): RegraPlataforma[] {
@@ -26,6 +29,7 @@ export function carregarPlataformas(textoYaml: string): RegraPlataforma[] {
     nome: regra.nome,
     papel: regra.papel,
     sinais: regra.sinais,
+    dominiosAceitos: regra.dominios_aceitos,
   }));
 }
 
@@ -90,12 +94,15 @@ export function identificarSinaisPlataforma(
  * são nomes de domínio, não trechos de HTML como "<title>SAI -"). Uma página
  * nesses domínios pode ser a fonte de uma informação do município (Cartilha
  * PNTP 2026, p. 50, item g: a informação pode estar em outro site, desde que
- * o link leve direto às informações do órgão).
+ * o link leve direto às informações do órgão). Quando o fornecedor declara
+ * `dominios_aceitos`, valem só eles: `{municipio}` é trocado pelo nome do
+ * domínio .gov.br do portal em `fonteAceita` (o subdomínio identifica o
+ * município; caso real: Pintadas, pmpintadas.transparenciaoficialba.com.br).
  */
 export function dominiosFornecedores(regras: RegraPlataforma[]): string[] {
   return regras.flatMap((regra) =>
-    regra.sinais
+    (regra.dominiosAceitos ?? regra.sinais)
       .map((sinal) => sinal.trim().toLowerCase())
-      .filter((sinal) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(sinal)),
+      .filter((sinal) => /^[a-z0-9{}-]+(\.[a-z0-9-]+)+$/.test(sinal)),
   );
 }

@@ -12,10 +12,13 @@ function ehPdf(url: string): boolean {
 /**
  * A página que prova o achado. Atalho quebrado: o destino (a página de erro),
  * não a página de origem, onde o link pode nem aparecer na tela (achado real:
- * "Patrimônio Municipal" em Souto Soares).
+ * "Patrimônio Municipal" em Souto Soares). Entre os atalhos, o primeiro com
+ * erro confirmado: o destino sem resposta não prova nada (erro real: Pintadas,
+ * 30/11/2026, a captura do menu tentou o link sem resposta e ficou vazia).
  */
 function alvoDaCaptura(evidencia: Evidencia): string {
-  return evidencia.atalhos?.[0]?.destino ?? evidencia.url;
+  const atalhos = evidencia.atalhos ?? [];
+  return (atalhos.find((a) => !a.incerto) ?? atalhos[0])?.destino ?? evidencia.url;
 }
 
 function slug(texto: string): string {
