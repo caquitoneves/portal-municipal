@@ -9,7 +9,7 @@
   --tom5: #ecf5fe;
   --tinta: #192c39;
   --cinza: #4b5e6b;
-  --fundo: #f4f7f9;
+  --fundo: #f5f6f7;
   --borda: #d8e1e7;
   --ic-traco: var(--tom2);
   --ic-fundo: transparent;
@@ -117,7 +117,7 @@
   gap: 0.4rem;
 }
 .topo-acoes .org-field select {
-  max-width: 16rem;
+  max-width: clamp(13rem, 23vw, 22rem);
   padding: 0.4rem;
   border: 1px solid #a9b0ad;
   border-radius: 0.45rem;
@@ -132,7 +132,7 @@
 /* Estrutura: menu lateral por tarefa e conteúdo */
 .estrutura {
   display: grid;
-  grid-template-columns: 14.25rem minmax(0, 1fr);
+  grid-template-columns: 13.5rem minmax(0, 1fr);
   min-height: calc(100vh - 4.5rem);
 }
 .estrutura:not(:has(.trilho)) {
@@ -144,13 +144,13 @@
   padding: 1.5rem;
 }
 .trilho {
-  padding: 1.45rem 0.9rem;
-  background: #fff;
-  border-right: 1px solid var(--borda);
+  padding: 1.45rem 0.85rem;
+  background: color-mix(in srgb, var(--tom1) 88%, #12202a);
+  --ic-traco: currentColor;
 }
 .trilho ul {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.26rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -158,39 +158,42 @@
 .trilho a {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.68rem;
   min-height: 2.75rem;
-  padding: 0.45rem 0.78rem;
-  font-weight: 590;
+  padding: 0.45rem 0.75rem;
+  color: #fff;
+  font-weight: 570;
   line-height: 1.3;
-  color: var(--cinza);
   text-decoration: none;
-  border-radius: 0.55rem;
+  border-radius: 0.45rem;
+}
+.trilho .ic {
+  width: 1.12rem;
+  height: 1.12rem;
+  opacity: 0.85;
 }
 .trilho a:hover {
-  background: var(--fundo);
+  background: rgb(255 255 255 / 0.1);
 }
 .trilho a[aria-current="page"] {
-  color: var(--tom1);
-  background: var(--tom5);
-  font-weight: 710;
-  box-shadow: inset 3px 0 0 var(--tom3);
+  background: rgb(255 255 255 / 0.16);
+  font-weight: 690;
+  box-shadow: inset 2px 0 0 var(--tom4);
 }
 .trilho hr {
-  margin: 0.9rem 0.4rem;
+  margin: 1.1rem 0.35rem;
   border: 0;
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid rgb(255 255 255 / 0.25);
 }
 .trilho-ajuda {
   margin: 0;
-  padding: 0 0.85rem;
-  font-weight: 700;
+  padding: 0 0.75rem;
 }
 .trilho-ajuda a {
   display: inline;
-  min-height: 0;
   padding: 0;
-  color: var(--tom2);
+  min-height: 0;
+  font-size: 0.94rem;
 }
 .conteudo {
   width: 100%;
@@ -278,8 +281,7 @@
 .cartao {
   background: #fff;
   border: 1px solid var(--borda);
-  border-radius: 0.88rem;
-  box-shadow: 0 2px 5px rgb(15 39 54 / 0.035);
+  border-radius: 0.68rem;
 }
 .cartao > h2 {
   display: flex;
@@ -320,6 +322,23 @@
 }
 .lista li:first-child {
   border-top: 0;
+}
+.lista li:hover {
+  background: #f8fafb;
+}
+.lista .botao.secundario {
+  background: transparent;
+  border-color: transparent;
+}
+.lista .botao.secundario:hover:not(:disabled) {
+  background: var(--tom5);
+}
+.lista .botao.principal {
+  color: var(--tom1);
+  background: var(--tom5);
+}
+.lista .botao.principal:hover:not(:disabled) {
+  border-color: var(--tom2);
 }
 .lista .titulo {
   overflow-wrap: anywhere;
@@ -367,53 +386,68 @@
 }
 
 /* Início */
+.inicio-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.05rem 1.5rem;
+  margin-bottom: 1.15rem;
+  padding: clamp(1.35rem, 3vw, 2.4rem);
+  color: #fff;
+  background: linear-gradient(
+    110deg,
+    var(--tom1),
+    color-mix(in srgb, var(--tom1) 66%, var(--tom2))
+  );
+  border-radius: 0.72rem;
+}
+.inicio-cabeca h1 {
+  font-size: clamp(2rem, 3.5vw, 3.1rem);
+  font-weight: 680;
+}
+.inicio-cabeca p {
+  max-width: 48ch;
+  margin: 0.45rem 0 0;
+}
+.inicio-cabeca .botao.principal {
+  color: var(--tom1);
+  background: #fff;
+  --ic-traco: currentColor;
+}
+.inicio-cabeca .botao.principal:hover {
+  background: var(--tom5);
+}
 .tarefas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
-  gap: 1rem;
-  margin: 0 0 2rem;
-  padding: 0;
-  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.7rem;
+  margin: 0 0 1.45rem;
 }
 .tarefa {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  gap: 0.28rem 0.8rem;
-  height: 100%;
-  padding: 1.18rem;
-  color: var(--tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  padding: 0.35rem 0.75rem;
+  color: var(--tom1);
+  font-weight: 650;
   text-decoration: none;
   background: #fff;
   border: 1px solid var(--borda);
-  border-radius: 0.9rem;
+  border-radius: 0.45rem;
 }
 .tarefa:hover {
+  background: var(--tom5);
   border-color: var(--tom3);
-  box-shadow: 0 0 0 1px var(--tom3);
 }
 .tarefa .ic {
-  grid-row: span 2;
-  width: 2.45rem;
-  height: 2.45rem;
-  padding: 0.52rem;
-  background: var(--tom5);
-  border-radius: 0.65rem;
-}
-.tarefa strong {
-  font-size: 1.14rem;
-  font-weight: 690;
-  line-height: 1.2;
-  color: var(--tom1);
-}
-.tarefa span {
-  font-size: 0.98rem;
-  line-height: 1.45;
-  color: var(--cinza);
+  width: 1.12rem;
+  height: 1.12rem;
 }
 .duas {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -461,22 +495,24 @@
   gap: 0.25rem;
 }
 .abas-situacao button {
-  min-height: 2.4rem;
-  padding: 0.4rem 0.7rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.65rem;
   font: inherit;
-  font-weight: 625;
+  font-weight: 620;
   color: var(--cinza);
   background: none;
   border: 0;
-  border-radius: 0.5rem;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
 }
 .abas-situacao button[aria-pressed="true"] {
   color: var(--tom1);
-  background: var(--tom5);
+  border-bottom-color: var(--tom2);
 }
 .abas-situacao b {
-  margin-left: 0.3rem;
+  margin-left: 0.28rem;
+  font-size: 0.84em;
+  font-weight: 650;
 }
 .busca-lista {
   display: flex;
@@ -499,8 +535,20 @@
   outline: 3px solid #f5b400;
   outline-offset: 2px;
 }
-.itens li {
+.itens li:has(> .miniatura) {
   grid-template-columns: 3.1rem minmax(0, 1fr) auto auto;
+}
+@media (min-width: 60rem) {
+  .itens li {
+    grid-template-columns: minmax(0, 1fr) 7.5rem 10rem;
+  }
+  .itens li:has(> .miniatura) {
+    grid-template-columns: 3.1rem minmax(0, 1fr) 7.5rem 10rem;
+  }
+  .itens li > :nth-last-child(2),
+  .itens li > :last-child {
+    justify-self: start;
+  }
 }
 .miniatura {
   display: block;
@@ -510,21 +558,20 @@
   background: var(--tom5);
   border-radius: 0.45rem;
 }
-.miniatura-icone {
-  display: grid;
-  place-items: center;
-}
 .link-titulo {
   padding: 0;
   font: inherit;
   font-weight: 665;
   text-align: left;
   color: var(--tom1);
-  text-decoration: underline;
-  text-decoration-color: var(--borda);
+  text-decoration: none;
   background: none;
   border: 0;
   cursor: pointer;
+}
+.link-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .paginacao {
   display: flex;
@@ -575,6 +622,28 @@
   background: #fff;
   border: 1px solid var(--borda);
   border-radius: 0.88rem;
+}
+.draft-grade {
+  display: grid;
+  min-width: 0;
+  gap: 1.35rem;
+  align-items: start;
+}
+.editor-guiado .draft-grade fieldset > .field,
+.editor-guiado .draft-grade .editor-fields {
+  max-width: none;
+}
+.editor-guiado .editor-tools {
+  background: var(--fundo);
+}
+.editor-guiado .action-row {
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda);
+}
+@media (min-width: 76rem) {
+  .draft-grade:has(.antes-de-enviar) {
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
+  }
 }
 .etapas {
   display: flex;
@@ -643,8 +712,9 @@
 }
 .antes-de-enviar {
   padding: 1rem 1.25rem;
-  background: var(--tom5);
-  border-radius: 0.8rem;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
 }
 .antes-de-enviar h2 {
   margin-bottom: 0.5rem;
@@ -971,7 +1041,7 @@
 
 @media (max-width: 64rem) {
   .estrutura {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .trilho {
     border-right: 0;
@@ -979,7 +1049,14 @@
   }
   .trilho ul {
     display: flex;
-    flex-wrap: wrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .trilho li {
+    flex: none;
+  }
+  .trilho hr {
+    margin-block: 0.55rem;
   }
   .duas,
   .editor-aparencia {
@@ -1024,7 +1101,7 @@
     font-size: 0.94rem;
   }
   .lista li,
-  .itens li {
+  .itens li:has(> .miniatura) {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem 0.65rem;
     padding: 0.85rem;
@@ -1038,7 +1115,13 @@
   }
   .filtros {
     gap: 0.6rem;
-    padding: 0.75rem;
+    padding: 0.6rem 0.75rem;
+  }
+  .busca-lista {
+    width: 100%;
+  }
+  .abas-situacao button {
+    min-height: 2.45rem;
   }
   .etapas li + li::before {
     width: 0.6rem;

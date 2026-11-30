@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import type { AdminMembership, AdminSiteEntry, SiteKind } from "@portal/contracts";
 import { adminApi } from "../../lib/api.ts";
 import { Icone } from "../../lib/icone.tsx";
-import type { NomeIcone } from "../../lib/icones-dados.ts";
 import { podeEditar, proximaAcao, temPapelDePublicar } from "../site/acoes.ts";
 import { displayDate } from "../site/fields.ts";
 import { Situacao } from "../site/status.tsx";
@@ -50,24 +49,22 @@ function Linha({ item, org, userId }: { item: Item; org: AdminMembership; userId
 
 function Bloco({
   titulo,
-  icone,
+  id,
   itens,
   vazio,
   org,
   userId,
 }: {
   titulo: string;
-  icone: NomeIcone;
+  id: string;
   itens: Item[];
   vazio: string;
   org: AdminMembership;
   userId: string;
 }) {
-  const id = "bloco-" + icone;
   return (
     <section className="cartao" aria-labelledby={id}>
       <h2 id={id}>
-        <Icone nome={icone} />
         {titulo}
         {itens.length > 0 && <span className="contador">{itens.length}</span>}
       </h2>
@@ -106,45 +103,35 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
 
   return (
     <section aria-labelledby="titulo-inicio">
-      <div className="cabeca">
+      <header className="inicio-cabeca">
         <div>
-          <h1 id="titulo-inicio">O que você quer fazer hoje?</h1>
+          <h1 id="titulo-inicio">Visão geral</h1>
           <p>
             {edita
-              ? "Tudo o que você salva fica como rascunho até alguém publicar no site."
-              : "Revise o que a equipe enviou e publique no site."}
+              ? "Acompanhe rascunhos e publicações da prefeitura."
+              : "Revise os conteúdos enviados pela equipe e publique no site."}
           </p>
         </div>
-      </div>
+        {edita && (
+          <Link
+            className="botao principal"
+            to="/conteudo/$kind"
+            params={{ kind: "news" }}
+            search={{ novo: 1 }}
+          >
+            <Icone nome="plus" /> Nova notícia
+          </Link>
+        )}
+      </header>
       {edita && (
-        <ul className="tarefas">
-          <li>
-            <Link
-              className="tarefa"
-              to="/conteudo/$kind"
-              params={{ kind: "news" }}
-              search={{ novo: 1 }}
-            >
-              <Icone nome="newspaper" />
-              <strong>Publicar notícia</strong>
-              <span>Escrever uma notícia com foto e enviar para revisão.</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "page" }} search={{}}>
-              <Icone nome="pencil-simple" />
-              <strong>Editar página</strong>
-              <span>Atualizar textos como História, Secretarias e Contatos.</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "service" }} search={{}}>
-              <Icone nome="list-checks" />
-              <strong>Atualizar serviço</strong>
-              <span>Mudar prazo, documentos ou local de um serviço da Carta.</span>
-            </Link>
-          </li>
-        </ul>
+        <nav className="tarefas" aria-label="Tarefas rápidas">
+          <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "page" }} search={{}}>
+            <Icone nome="pencil-simple" /> Editar página
+          </Link>
+          <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "service" }} search={{}}>
+            <Icone nome="list-checks" /> Atualizar serviço
+          </Link>
+        </nav>
       )}
       {carregando ? (
         <p role="status">Carregando…</p>
@@ -153,7 +140,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
           <div className="pilha">
             <Bloco
               titulo={temPapelDePublicar(org.role) ? "Aguardando revisão" : "Enviados para revisão"}
-              icone="clock"
+              id="fila-revisao"
               itens={revisao}
               vazio="Nada aguardando revisão."
               org={org}
@@ -162,7 +149,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
             {edita && (
               <Bloco
                 titulo="Rascunhos"
-                icone="pencil-simple"
+                id="fila-rascunhos"
                 itens={rascunhos}
                 vazio="Nenhum rascunho."
                 org={org}
@@ -172,10 +159,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
           </div>
           <div className="pilha">
             <section className="cartao" aria-labelledby="titulo-site">
-              <h2 id="titulo-site">
-                <Icone nome="eye" />
-                Seu site hoje
-              </h2>
+              <h2 id="titulo-site">Seu site hoje</h2>
               <div className="site-hoje">
                 <p className="no-ar">No ar</p>
                 {ultima && (
@@ -188,7 +172,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
             </section>
             <Bloco
               titulo="Publicado recentemente"
-              icone="check-circle"
+              id="publicacoes-recentes"
               itens={publicados}
               vazio="Nada publicado ainda."
               org={org}

@@ -146,220 +146,222 @@ export function DraftForm({
           {error}
         </p>
       )}
-      <fieldset disabled={pending || saving}>
-        <div className="field">
-          <label htmlFor="entry-title">Título</label>
-          <input
-            id="entry-title"
-            value={title}
-            required
-            maxLength={180}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              if (!entry && !changedSlug) setSlug(makeSlug(event.target.value));
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="entry-slug">Endereço</label>
-          <input
-            id="entry-slug"
-            value={slug}
-            readOnly={!!entry}
-            required
-            maxLength={100}
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            onChange={(event) => {
-              setChangedSlug(true);
-              setSlug(event.target.value);
-            }}
-          />
-        </div>
-        {!entry && (kind === "page" || kind === "org-unit") && (
+      <div className="draft-grade">
+        <fieldset disabled={pending || saving}>
           <div className="field">
-            <label htmlFor="entry-parent">Item pai</label>
-            <select id="entry-parent" name="parent">
-              <option value="">Sem item pai</option>
-              {entries.map((parent) => (
-                <option key={parent.id} value={parent.id}>
-                  {parent.payload.title}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="entry-title">Título</label>
+            <input
+              id="entry-title"
+              value={title}
+              required
+              maxLength={180}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (!entry && !changedSlug) setSlug(makeSlug(event.target.value));
+              }}
+            />
           </div>
-        )}
-        {(kind === "page" || kind === "news") && (
-          <ContentEditor initial={body} onChange={setBody} />
-        )}
-        {kind === "news" && (
-          <div className="editor-fields">
+          <div className="field">
+            <label htmlFor="entry-slug">Endereço</label>
+            <input
+              id="entry-slug"
+              value={slug}
+              readOnly={!!entry}
+              required
+              maxLength={100}
+              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+              onChange={(event) => {
+                setChangedSlug(true);
+                setSlug(event.target.value);
+              }}
+            />
+          </div>
+          {!entry && (kind === "page" || kind === "org-unit") && (
             <div className="field">
-              <label htmlFor="category">Categoria</label>
-              <input
-                id="category"
-                name="category"
-                maxLength={180}
-                defaultValue={existing?.kind === "news" ? existing.category : undefined}
-              />
+              <label htmlFor="entry-parent">Item pai</label>
+              <select id="entry-parent" name="parent">
+                <option value="">Sem item pai</option>
+                {entries.map((parent) => (
+                  <option key={parent.id} value={parent.id}>
+                    {parent.payload.title}
+                  </option>
+                ))}
+              </select>
             </div>
-            <div className="field">
-              <span className="rotulo-campo" id="cover-rotulo">
-                Foto da notícia
-              </span>
-              <div className="arquivo">
-                <input
-                  id="cover"
-                  className="sr-only"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  aria-labelledby="cover-rotulo cover-botao"
-                  aria-describedby="cover-help"
-                  onChange={(event) => setFile(event.target.files?.[0])}
-                />
-                <label htmlFor="cover" className="botao secundario pequeno" id="cover-botao">
-                  {temImagem ? "Trocar foto" : "Escolher foto"}
-                </label>
-                <span className="arquivo-nome">
-                  {file?.name ?? (previousImage ? "Foto atual" : "Nenhuma foto escolhida")}
-                </span>
-              </div>
-              <p className="field-help" id="cover-help">
-                PNG, JPEG ou WebP, até 512 KiB.
-              </p>
-            </div>
-            {previousImage && !file && (
-              <label className="check-line">
-                <input
-                  type="checkbox"
-                  checked={removeImage}
-                  onChange={(event) => setRemoveImage(event.target.checked)}
-                />{" "}
-                Remover imagem do rascunho
-              </label>
-            )}
-            {(file || (previousImage && !removeImage)) && (
+          )}
+          {(kind === "page" || kind === "news") && (
+            <ContentEditor initial={body} onChange={setBody} />
+          )}
+          {kind === "news" && (
+            <div className="editor-fields">
               <div className="field">
-                <label htmlFor="cover-alt">Descreva a foto para quem não enxerga</label>
+                <label htmlFor="category">Categoria</label>
                 <input
-                  id="cover-alt"
-                  name="alt"
-                  required
+                  id="category"
+                  name="category"
                   maxLength={180}
-                  defaultValue={previousImage?.alt}
+                  defaultValue={existing?.kind === "news" ? existing.category : undefined}
                 />
               </div>
-            )}
-          </div>
-        )}
-        {kind === "menu" && (
-          <div className="editor-fields">
-            <h2 className="field-heading">Links do menu</h2>
-            {links.map((link, index) => (
-              <div className="menu-edit-row" key={index}>
-                <div className="field">
-                  <label htmlFor={"link-label-" + index}>Rótulo {index + 1}</label>
+              <div className="field">
+                <span className="rotulo-campo" id="cover-rotulo">
+                  Foto da notícia
+                </span>
+                <div className="arquivo">
                   <input
-                    id={"link-label-" + index}
+                    id="cover"
+                    className="sr-only"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-labelledby="cover-rotulo cover-botao"
+                    aria-describedby="cover-help"
+                    onChange={(event) => setFile(event.target.files?.[0])}
+                  />
+                  <label htmlFor="cover" className="botao secundario pequeno" id="cover-botao">
+                    {temImagem ? "Trocar foto" : "Escolher foto"}
+                  </label>
+                  <span className="arquivo-nome">
+                    {file?.name ?? (previousImage ? "Foto atual" : "Nenhuma foto escolhida")}
+                  </span>
+                </div>
+                <p className="field-help" id="cover-help">
+                  PNG, JPEG ou WebP, até 512 KiB.
+                </p>
+              </div>
+              {previousImage && !file && (
+                <label className="check-line">
+                  <input
+                    type="checkbox"
+                    checked={removeImage}
+                    onChange={(event) => setRemoveImage(event.target.checked)}
+                  />{" "}
+                  Remover imagem do rascunho
+                </label>
+              )}
+              {(file || (previousImage && !removeImage)) && (
+                <div className="field">
+                  <label htmlFor="cover-alt">Descreva a foto para quem não enxerga</label>
+                  <input
+                    id="cover-alt"
+                    name="alt"
                     required
                     maxLength={180}
-                    value={link.label}
-                    onChange={(event) =>
-                      setLinks((items) =>
-                        items.map((item, i) =>
-                          i === index ? { ...item, label: event.target.value } : item,
-                        ),
-                      )
-                    }
+                    defaultValue={previousImage?.alt}
                   />
                 </div>
-                <div className="field">
-                  <label htmlFor={"link-url-" + index}>Endereço {index + 1}</label>
-                  <input
-                    id={"link-url-" + index}
-                    required
-                    maxLength={2048}
-                    value={link.href}
-                    onChange={(event) =>
-                      setLinks((items) =>
-                        items.map((item, i) =>
-                          i === index ? { ...item, href: event.target.value } : item,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setLinks((items) => items.filter((_, i) => i !== index))}
-                >
-                  Remover link {index + 1}
-                </Button>
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={links.length >= 60}
-              onClick={() => setLinks((items) => [...items, { label: "", href: "" }])}
-            >
-              Adicionar link
-            </Button>
-          </div>
-        )}
-        {(kind === "service" || kind === "org-unit") && (
-          <div className="editor-fields">
-            {(kind === "service" ? serviceFields : unitFields).map((field) => {
-              const value =
-                existing && field.name in existing
-                  ? (existing as unknown as Record<string, string>)[field.name]
-                  : undefined;
-              return (
-                <div className="field" key={field.name}>
-                  <label htmlFor={field.name}>{field.label}</label>
-                  {field.max > 180 ? (
-                    <textarea
-                      id={field.name}
-                      name={field.name}
-                      required
-                      rows={3}
-                      maxLength={field.max}
-                      defaultValue={value}
-                    />
-                  ) : (
+              )}
+            </div>
+          )}
+          {kind === "menu" && (
+            <div className="editor-fields">
+              <h2 className="field-heading">Links do menu</h2>
+              {links.map((link, index) => (
+                <div className="menu-edit-row" key={index}>
+                  <div className="field">
+                    <label htmlFor={"link-label-" + index}>Rótulo {index + 1}</label>
                     <input
-                      id={field.name}
-                      name={field.name}
+                      id={"link-label-" + index}
                       required
-                      maxLength={field.max}
-                      defaultValue={value}
+                      maxLength={180}
+                      value={link.label}
+                      onChange={(event) =>
+                        setLinks((items) =>
+                          items.map((item, i) =>
+                            i === index ? { ...item, label: event.target.value } : item,
+                          ),
+                        )
+                      }
                     />
-                  )}
+                  </div>
+                  <div className="field">
+                    <label htmlFor={"link-url-" + index}>Endereço {index + 1}</label>
+                    <input
+                      id={"link-url-" + index}
+                      required
+                      maxLength={2048}
+                      value={link.href}
+                      onChange={(event) =>
+                        setLinks((items) =>
+                          items.map((item, i) =>
+                            i === index ? { ...item, href: event.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setLinks((items) => items.filter((_, i) => i !== index))}
+                  >
+                    Remover link {index + 1}
+                  </Button>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={links.length >= 60}
+                onClick={() => setLinks((items) => [...items, { label: "", href: "" }])}
+              >
+                Adicionar link
+              </Button>
+            </div>
+          )}
+          {(kind === "service" || kind === "org-unit") && (
+            <div className="editor-fields">
+              {(kind === "service" ? serviceFields : unitFields).map((field) => {
+                const value =
+                  existing && field.name in existing
+                    ? (existing as unknown as Record<string, string>)[field.name]
+                    : undefined;
+                return (
+                  <div className="field" key={field.name}>
+                    <label htmlFor={field.name}>{field.label}</label>
+                    {field.max > 180 ? (
+                      <textarea
+                        id={field.name}
+                        name={field.name}
+                        required
+                        rows={3}
+                        maxLength={field.max}
+                        defaultValue={value}
+                      />
+                    ) : (
+                      <input
+                        id={field.name}
+                        name={field.name}
+                        required
+                        maxLength={field.max}
+                        defaultValue={value}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </fieldset>
+        {kind === "news" && (
+          <aside className="antes-de-enviar" aria-labelledby="antes-titulo">
+            <h2 id="antes-titulo">Antes de enviar</h2>
+            <ul className="checklist">
+              <li className={title.trim() ? "ok" : "falta"}>
+                {title.trim() ? "Título preenchido" : "Falta o título"}
+              </li>
+              <li className={temImagem ? "ok" : "falta"}>
+                {temImagem
+                  ? "Foto escolhida (descreva a foto)"
+                  : "Sem foto: o site mostra um bloco com ícone"}
+              </li>
+              <li className={textoDoCorpo ? "ok" : "falta"}>
+                {textoDoCorpo ? "Texto escrito" : "Escreva o texto da notícia"}
+              </li>
+            </ul>
+            <p className="aviso">Ninguém vê esta notícia no site até um publicador aprovar.</p>
+          </aside>
         )}
-      </fieldset>
-      {kind === "news" && (
-        <aside className="antes-de-enviar" aria-labelledby="antes-titulo">
-          <h2 id="antes-titulo">Antes de enviar</h2>
-          <ul className="checklist">
-            <li className={title.trim() ? "ok" : "falta"}>
-              {title.trim() ? "Título preenchido" : "Falta o título"}
-            </li>
-            <li className={temImagem ? "ok" : "falta"}>
-              {temImagem
-                ? "Foto escolhida (descreva a foto)"
-                : "Sem foto: o site mostra um bloco com ícone"}
-            </li>
-            <li className={textoDoCorpo ? "ok" : "falta"}>
-              {textoDoCorpo ? "Texto escrito" : "Escreva o texto da notícia"}
-            </li>
-          </ul>
-          <p className="aviso">Ninguém vê esta notícia no site até um publicador aprovar.</p>
-        </aside>
-      )}
+      </div>
       <div className="action-row">
         <Button type="submit" disabled={pending || saving}>
           {saving ? "Salvando…" : "Salvar rascunho"}

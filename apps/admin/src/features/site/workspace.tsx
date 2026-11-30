@@ -196,11 +196,7 @@ function Miniatura({ entry }: { entry: AdminSiteEntry }) {
         loading="lazy"
       />
     );
-  return (
-    <span className="miniatura miniatura-icone" aria-hidden="true">
-      <Icone nome={entry.payload.kind === "news" ? "newspaper" : "file-text"} />
-    </span>
-  );
+  return null;
 }
 
 export default function Workspace({
