@@ -1,3 +1,7 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { adminSiteEntrySchema, publicSiteEntrySchema, siteVersionSchema } from "@portal/contracts";
 import { createHash } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -6,14 +10,17 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarApp } from "../../src/app.ts";
 import { lerEnv } from "../../src/env.ts";
-import { createDatabaseAccess } from "../../src/platform/db/with-org.ts";
+import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db/with-org.ts";
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
+import { verifyAuditChain } from "../../src/modules/audit/index.ts";
+import { auditEvents } from "../../src/platform/db/schema/audit.ts";
+import { siteAssets, siteEntries, siteVersions } from "../../src/platform/db/schema/site.ts";
 import { orgModules } from "../../src/platform/db/schema/orgs.ts";
 
 const password = "local-fixture-only-16";
 const schemaTables = {
   global: ["login_attempts", "memberships", "org_domains", "orgs", "sessions", "users"],
-  scoped: ["org_modules"],
+  scoped: ["audit_events", "org_modules", "site_assets", "site_entries", "site_versions"],
 } as const;
 type Access = Awaited<ReturnType<typeof createDatabaseAccess>>;
 
@@ -153,6 +160,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
 
   it("barra tabelas novas ou sem FORCE RLS na varredura do catálogo", async () => {
     expect(await inspectTables(admin!)).toEqual([
+      expect.objectContaining({ name: "audit_events" }),
       expect.objectContaining({ name: "login_attempts" }),
       expect.objectContaining({ name: "memberships" }),
       expect.objectContaining({ name: "org_domains" }),
@@ -166,6 +174,9 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       },
       expect.objectContaining({ name: "orgs" }),
       expect.objectContaining({ name: "sessions" }),
+      expect.objectContaining({ name: "site_assets" }),
+      expect.objectContaining({ name: "site_entries" }),
+      expect.objectContaining({ name: "site_versions" }),
       expect.objectContaining({ name: "users" }),
     ]);
     expect(unprotectedTables(await inspectTables(admin!))).toEqual([]);
@@ -370,5 +381,284 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(await counter(bucket("ip-limitado"), bucket("conta-" + i))).toBe(true);
     }
     expect(await counter(bucket("ip-limitado"), bucket("conta-nova"))).toBe(false);
+  });
+
+  it("isola a publicação editorial, grava histórico e detecta alteração da trilha", async () => {
+    const pass = "credencial local da fixture";
+    const secret = await hash(pass);
+    const users = await owner!.query<{ id: string; email: string }>(
+      "insert into portal.users (email, password_hash) values ('editor-site@example.test',$1),('admin-site@example.test',$1) returning id,email",
+      [secret],
+    );
+    for (const user of users.rows) {
+      const role = user.email.startsWith("editor") ? "editor" : "admin";
+      await owner!.query("insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3)", [
+        user.id,
+        a,
+        role,
+      ]);
+    }
+    const storage = await mkdtemp(join(tmpdir(), "mencer-site-test-"));
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        API_STORAGE_DIR: storage,
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    const entries = "/api/admin/site/entries";
+    const publicA = "/api/public/site/a.localhost";
+    const publicB = "/api/public/site/b.localhost";
+    const body = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Conteúdo de teste" }] }],
+    };
+    const login = async (email: string) => {
+      const response = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password: pass },
+      });
+      expect(response.statusCode).toBe(200);
+      return String(response.headers["set-cookie"]).split(";")[0]!;
+    };
+    const switchToA = (cookie: string) =>
+      web.inject({
+        method: "POST",
+        url: "/api/admin/session/org",
+        headers: { origin, cookie },
+        payload: { orgId: a },
+      });
+    const get = (url: string) => web.inject({ method: "GET", url });
+    await web.init();
+    try {
+      expect((await get(entries + "/page")).statusCode).toBe(401);
+      const editor = await login("editor-site@example.test");
+      const publisher = await login("admin-site@example.test");
+      expect(
+        (await web.inject({ method: "GET", url: entries + "/page", headers: { cookie: editor } }))
+          .statusCode,
+      ).toBe(403);
+      expect((await switchToA(editor)).statusCode).toBe(200);
+      expect((await switchToA(publisher)).statusCode).toBe(200);
+
+      const create = (payload: Record<string, unknown>, withOrigin = true) =>
+        web.inject({
+          method: "POST",
+          url: entries,
+          headers: withOrigin ? { cookie: editor, origin } : { cookie: editor },
+          payload,
+        });
+      const pageDraft = {
+        slug: "institucional",
+        payload: { kind: "page", title: "Institucional", body },
+      };
+      expect((await create(pageDraft, false)).statusCode).toBe(403);
+      const created = await create(pageDraft);
+      expect(created.statusCode).toBe(201);
+      const page = adminSiteEntrySchema.parse(created.json());
+      expect((await create(pageDraft)).statusCode).toBe(409);
+      const childRes = await create({
+        parentId: page.id,
+        slug: "historia",
+        payload: { kind: "page", title: "História", body },
+      });
+      expect(childRes.statusCode).toBe(201);
+      const child = adminSiteEntrySchema.parse(childRes.json());
+      expect(child.parentId).toBe(page.id);
+
+      const extras = [
+        {
+          slug: "principal",
+          payload: { kind: "menu", title: "Menu", links: [{ label: "Início", href: "/" }] },
+        },
+        {
+          slug: "financas",
+          payload: {
+            kind: "org-unit",
+            title: "Finanças",
+            responsible: "Equipe",
+            address: "Centro",
+            hours: "8h",
+            contact: "recepção",
+          },
+        },
+        {
+          slug: "protocolo",
+          payload: {
+            kind: "service",
+            title: "Protocolo",
+            requirements: "Documento",
+            steps: "Enviar",
+            deadline: "5 dias",
+            channel: "Balcão",
+            cost: "Gratuito",
+          },
+        },
+      ];
+      for (const extra of extras) expect((await create(extra)).statusCode).toBe(201);
+
+      const image =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=";
+      const upload = await web.inject({
+        method: "POST",
+        url: "/api/admin/site/media",
+        headers: { origin, cookie: editor },
+        payload: { type: "image/png", base64: image },
+      });
+      expect(upload.statusCode).toBe(201);
+      const assetId: string = upload.json().assetId;
+      expect((await get(publicA + "/media/" + assetId)).statusCode).toBe(404);
+      const newsDraft = {
+        slug: "noticia",
+        payload: {
+          kind: "news",
+          title: "Notícia",
+          body,
+          image: { assetId, alt: "Ilustração de teste" },
+        },
+      };
+      expect(
+        (
+          await create({
+            ...newsDraft,
+            payload: { ...newsDraft.payload, image: { assetId, alt: "" } },
+          })
+        ).statusCode,
+      ).toBe(400);
+      const newsResponse = await create(newsDraft);
+      expect(newsResponse.statusCode).toBe(201);
+      const news = adminSiteEntrySchema.parse(newsResponse.json());
+      expect((await get(publicA + "/page/institucional")).statusCode).toBe(404);
+
+      const transition = (
+        id: string,
+        action: "submit" | "publish",
+        revision: number,
+        cookie: string,
+      ) =>
+        web.inject({
+          method: "POST",
+          url: entries + "/" + id + "/" + action,
+          headers: { origin, cookie },
+          payload: { revision },
+        });
+      expect((await transition(page.id, "publish", page.revision, publisher)).statusCode).toBe(409);
+      for (const entry of [page, news, child])
+        expect((await transition(entry.id, "submit", entry.revision, editor)).statusCode).toBe(200);
+      expect((await transition(page.id, "publish", page.revision + 1, editor)).statusCode).toBe(
+        403,
+      );
+      expect(
+        (await transition(child.id, "publish", child.revision + 1, publisher)).statusCode,
+      ).toBe(409);
+      const published = await Promise.all(
+        [page, news].map((entry) => transition(entry.id, "publish", entry.revision + 1, publisher)),
+      );
+      expect(published.map((response) => response.statusCode)).toEqual([200, 200]);
+      expect(
+        (await transition(child.id, "publish", child.revision + 1, publisher)).statusCode,
+      ).toBe(200);
+      const live = await get(publicA + "/news/noticia");
+      expect(publicSiteEntrySchema.parse(live.json())).toMatchObject({
+        payload: { title: "Notícia" },
+      });
+      expect((await get(publicB + "/news/noticia")).statusCode).toBe(404);
+      const media = await get(publicA + "/media/" + assetId);
+      expect(media.headers["content-type"]).toBe("image/png");
+      expect(media.rawPayload).toEqual(Buffer.from(image, "base64"));
+      expect((await get(publicB + "/media/" + assetId)).statusCode).toBe(404);
+
+      const patch = (revision: number) =>
+        web.inject({
+          method: "PATCH",
+          url: entries + "/" + page.id,
+          headers: { origin, cookie: editor },
+          payload: { revision, payload: { ...pageDraft.payload, title: "Rascunho novo" } },
+        });
+      expect((await patch(page.revision)).statusCode).toBe(409);
+      const newDraft = await patch(page.revision + 2);
+      expect(newDraft.statusCode).toBe(200);
+      expect((await get(publicA + "/page/institucional")).json()).toMatchObject({
+        payload: { title: "Institucional" },
+      });
+      const revision = adminSiteEntrySchema.parse(newDraft.json()).revision;
+      expect((await transition(page.id, "submit", revision, editor)).statusCode).toBe(200);
+      expect((await transition(page.id, "publish", revision + 1, publisher)).statusCode).toBe(200);
+      const versions = await web.inject({
+        method: "GET",
+        url: entries + "/" + page.id + "/versions",
+        headers: { cookie: editor },
+      });
+      expect(
+        versions.json().map((version: unknown) => siteVersionSchema.parse(version).payload.title),
+      ).toEqual(["Rascunho novo", "Institucional"]);
+      const audit = await web.inject({
+        method: "GET",
+        url: entries + "/" + page.id + "/audit",
+        headers: { cookie: publisher },
+      });
+      expect(audit.json().map((event: { action: string }) => event.action)).toEqual([
+        "site.publish",
+        "site.submit",
+        "site.edit",
+        "site.publish",
+        "site.submit",
+        "site.create",
+      ]);
+
+      const actorId = users.rows[0]!.id;
+      const writes: Array<(tx: OrgTransaction) => Promise<unknown>> = [
+        (tx) =>
+          tx.insert(siteEntries).values({
+            orgId: a,
+            kind: "page",
+            slug: "escopo-invalido",
+            draft: page.payload,
+          }),
+        (tx) =>
+          tx.insert(siteVersions).values({
+            orgId: a,
+            entryId: page.id,
+            version: 100,
+            payload: page.payload,
+            publishedAt: new Date(),
+            actorId,
+          }),
+        (tx) => tx.insert(siteAssets).values({ orgId: a, mediaType: "image/png", size: 8 }),
+        (tx) =>
+          tx.insert(auditEvents).values({
+            orgId: a,
+            sequence: 100,
+            objectId: page.id,
+            actorId,
+            action: "teste",
+            occurredAt: new Date(),
+            ip: "127.0.0.1",
+            hash: "a".repeat(64),
+          }),
+      ];
+      for (const table of [siteEntries, siteVersions, siteAssets, auditEvents]) {
+        expect(await app!.withOrg(b, async (tx) => tx.select().from(table))).toEqual([]);
+      }
+      for (const write of writes) {
+        await expect(app!.withOrg(b, write)).rejects.toMatchObject({ cause: { code: "42501" } });
+      }
+      const grants = await rawApp!.query(
+        "select has_table_privilege(current_user, 'portal.audit_events', 'UPDATE,DELETE,TRUNCATE') as writable",
+      );
+      expect(grants.rows).toEqual([{ writable: false }]);
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(true);
+      await admin!.query(
+        "update portal.audit_events set action='alterado' where org_id=$1 and sequence=1",
+        [a],
+      );
+      expect(await app!.withOrg(a, verifyAuditChain)).toBe(false);
+    } finally {
+      await web.close();
+      await rm(storage, { recursive: true, force: true });
+    }
   });
 });

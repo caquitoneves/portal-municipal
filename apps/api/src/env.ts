@@ -17,6 +17,7 @@ const EnvSchema = z.object({
   API_HOST: z.string().min(1).default("127.0.0.1"),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }).optional(),
   ADMIN_ORIGIN: originSchema.optional(),
+  API_STORAGE_DIR: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

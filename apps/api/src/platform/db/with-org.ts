@@ -49,3 +49,7 @@ export async function createDatabaseAccess(connectionString: string, max = 10) {
     close: () => pool.end(),
   };
 }
+
+export type OrgTransaction = Parameters<
+  Parameters<Awaited<ReturnType<typeof createDatabaseAccess>>["withOrg"]>[1]
+>[0];

@@ -1,4 +1,7 @@
 import { Module, type DynamicModule } from "@nestjs/common";
+import { AdminSiteController, PublicSiteController } from "./modules/site/site.controller.ts";
+import { AdminAccess } from "./platform/auth/admin-access.ts";
+import { LocalStorage } from "./platform/storage/local-storage.ts";
 import { API_ENV, type Env } from "./env.ts";
 import { IdentityController } from "./modules/identity/identity.controller.ts";
 import { OrgsController } from "./modules/orgs/orgs.controller.ts";
@@ -6,13 +9,19 @@ import { DatabaseService } from "./platform/db/database.service.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
-  controllers: [HealthController, IdentityController, OrgsController],
+  controllers: [
+    HealthController,
+    IdentityController,
+    OrgsController,
+    AdminSiteController,
+    PublicSiteController,
+  ],
 })
 export class AppModule {
   static configure(env: Env): DynamicModule {
     return {
       module: AppModule,
-      providers: [{ provide: API_ENV, useValue: env }, DatabaseService],
+      providers: [{ provide: API_ENV, useValue: env }, DatabaseService, AdminAccess, LocalStorage],
     };
   }
 }

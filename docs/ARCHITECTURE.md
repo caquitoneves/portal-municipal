@@ -152,7 +152,7 @@ Cada módulo da API é uma pasta em `apps/api/src/modules/<nome>` com `index.ts`
 
 ### 6.1 `identity` e `orgs`
 
-Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). No início do 2.4, um guarda administrativo reutilizável valida sessão, vínculo com o órgão escolhido e papel. A operação de negócio usa `withOrg` com o órgão validado e a transação fica dentro do callback. Convites por e-mail. Rate limit de login por IP e por conta. No M2a, o limite persistido no PostgreSQL é de 30 tentativas por IP e 5 por conta em janelas de 15 minutos. A sessão expira após 8 horas; o banco guarda apenas o hash do token. A seleção de órgão valida a membership antes de associar o órgão à sessão. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
+Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). O guarda administrativo do 2.4 valida sessão, vínculo com o órgão escolhido e papel. A operação usa `withOrg` e reconfirma o vínculo e o papel na mesma transação, antes de ler ou gravar dados do órgão. Convites por e-mail. Rate limit de login por IP e por conta. No M2a, o limite persistido no PostgreSQL é de 30 tentativas por IP e 5 por conta em janelas de 15 minutos. A sessão expira após 8 horas; o banco guarda apenas o hash do token. A seleção de órgão valida a membership antes de associar o órgão à sessão. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
 
 ### 6.2 `site` (site oficial)
 
@@ -165,6 +165,8 @@ Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz bin�
 - **Busca global** em páginas, notícias, atos, Diário e serviços.
 
 Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizado no site com HTML semântico. Isso garante cabeçalhos em ordem, `alt` obrigatório e tabelas com cabeçalho.
+
+No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens só são servidas pelo host do órgão quando vinculadas a uma notícia publicada. A fila de revalidação entra no 2.7.
 
 ### 6.3 `acts` (legislação e atos)
 
@@ -279,7 +281,7 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` nem `DELETE` nela. Registra quem, quando, o quê, antes e depois (resumido) e IP. A trilha aparece no painel por objeto.
 
-- **Encadeamento:** cada evento guarda o SHA-256 do anterior do mesmo órgão. A gravação adquire `pg_advisory_xact_lock` sobre o hash de `org_id` na mesma transação, antes de ler o hash anterior. Um teste com duas publicações simultâneas no mesmo órgão confirma a integridade da cadeia. Alterar ou apagar um registro quebra a cadeia. O job diário verifica só os eventos desde o último ponto conferido (guardado com seu hash); a verificação completa roda uma vez por semana.
+- **Encadeamento:** cada evento guarda o SHA-256 do anterior do mesmo órgão. A gravação adquire `pg_advisory_xact_lock` sobre o hash de `org_id` na mesma transação, antes de ler o hash anterior. Um teste com duas publicações simultâneas no mesmo órgão confirma a integridade da cadeia. A verificação do 2.4 detecta alteração de evento e lacunas na sequência. A cópia externa do M2b também permite detectar a remoção de eventos no fim da cadeia. No M2b, o job diário verifica os eventos desde o último ponto conferido (guardado com seu hash) e a verificação completa roda uma vez por semana.
 - **Cópia imutável:** um job diário exporta os eventos do dia (JSON Lines, com o último hash) para o S3 com Object Lock em modo compliance. Nem a conta de administração apaga antes do prazo de retenção.
 - **Superusuário do banco:** fica fora da aplicação, com acesso registrado; a cópia no S3 é a prova independente do que o banco diz.
 
@@ -477,4 +479,4 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 - **Nuvem:** AWS ou Magalu Cloud, se algum edital exigir nuvem nacional.
 - **Nome definitivo** do produto e domínio.
 - **IP do cliente no M2b:** antes da produção, configurar `trustProxy` no Fastify para confiar apenas nos proxies autorizados da topologia final (CloudFront, ALB ou equivalentes). Validar o IP efetivo atrás da cadeia real, a separação dos limites por cliente e a rejeição de cabeçalhos de encaminhamento de origens não confiáveis.
-- **Serviço S3 de desenvolvimento** (registrado em 30/11/2026): o MinIO deixou de publicar imagens no Docker Hub, e o Quay recusa a imagem sem login (HTTP 401, conferido com o Docker em 30/11/2026). No Compose, o MinIO fica desligado (profile `s3`). Isso não trava o 2.2. No 2.4, o armazenamento entra por trás da interface `platform/storage`, com um adaptador em pasta local no desenvolvimento; o adaptador S3 de produção (M2b) usa a mesma interface. O serviço S3 local (MinIO com tag confirmada ou outro) fica para decidir depois.
+- **Serviço S3 de desenvolvimento** (registrado em 30/11/2026): o MinIO deixou de publicar imagens no Docker Hub, e o Quay recusa a imagem sem login (HTTP 401, conferido com o Docker em 30/11/2026). No Compose, o MinIO fica desligado (profile `s3`). Isso não trava o 2.2. O 2.4 usa `platform/storage` com um adaptador local em `apps/api/.local/media` (configurável por `API_STORAGE_DIR`); o adaptador S3 de produção (M2b) usa a mesma interface. O serviço S3 local (MinIO com tag confirmada ou outro) fica para decidir depois.

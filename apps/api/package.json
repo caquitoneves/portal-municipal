@@ -17,6 +17,7 @@
     "@nestjs/core": "12.5.0",
     "@nestjs/platform-fastify": "12.5.0",
     "@node-rs/argon2": "2.2.0",
+    "@portal/contracts": "workspace:*",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "pg": "8.23.1",
@@ -26,7 +27,6 @@
   },
   "devDependencies": {
     "@nestjs/testing": "12.5.0",
-    "@portal/contracts": "workspace:*",
     "@testcontainers/postgresql": "12.2.1",
     "@types/pg": "8.23.1"
   }

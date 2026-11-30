@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import {
   BadRequestException,
@@ -18,27 +18,24 @@ import {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { API_ENV, type Env } from "../../env.ts";
+import {
+  defaultAdminOrigin,
+  digest,
+  requireAdminOrigin,
+  sessionCookieName,
+  sessionToken,
+} from "../../platform/auth/session.ts";
 import { DatabaseService } from "../../platform/db/database.service.ts";
 
 const loginSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(256) });
 const orgSchema = z.object({ orgId: z.uuid() });
-const cookieName = "portal_session";
 const maxAge = 8 * 60 * 60;
-const defaultOrigin = "http://127.0.0.1:5173";
-const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const passwordOptions = {
   memoryCost: 19456,
   timeCost: 2,
   parallelism: 1,
 };
 let dummyHash: Promise<string> | undefined;
-
-function sessionToken(request: FastifyRequest): string | null {
-  const cookies = request.headers.cookie?.split(";").map((part) => part.trim()) ?? [];
-  const matches = cookies.filter((part) => part.startsWith(`${cookieName}=`));
-  const token = matches[0]?.slice(cookieName.length + 1);
-  return matches.length === 1 && token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
-}
 
 @Controller("admin/session")
 export class IdentityController {
@@ -47,19 +44,13 @@ export class IdentityController {
     @Inject(API_ENV) private readonly env: Env,
   ) {}
 
-  private requireOrigin(request: FastifyRequest): void {
-    if (request.headers.origin !== (this.env.ADMIN_ORIGIN ?? defaultOrigin)) {
-      throw new ForbiddenException("Origem da requisição inválida.");
-    }
-  }
-
   private setCookie(reply: FastifyReply, token: string, seconds: number): void {
-    const secure = (this.env.ADMIN_ORIGIN ?? defaultOrigin).startsWith("https://")
+    const secure = (this.env.ADMIN_ORIGIN ?? defaultAdminOrigin).startsWith("https://")
       ? "; Secure"
       : "";
     reply.header(
       "Set-Cookie",
-      `${cookieName}=${token}; Max-Age=${seconds}; Path=/api/admin; HttpOnly; SameSite=Strict${secure}`,
+      `${sessionCookieName}=${token}; Max-Age=${seconds}; Path=/api/admin; HttpOnly; SameSite=Strict${secure}`,
     );
   }
 
@@ -78,7 +69,7 @@ export class IdentityController {
     @Res({ passthrough: true }) reply: FastifyReply,
     @Body() body: unknown,
   ) {
-    this.requireOrigin(request);
+    requireAdminOrigin(request, this.env);
     const input = loginSchema.safeParse(body);
     if (!input.success) throw new BadRequestException("Informe e-mail e senha válidos.");
     const email = input.data.email.toLowerCase();
@@ -115,7 +106,7 @@ export class IdentityController {
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
   async selectOrg(@Req() request: FastifyRequest, @Body() body: unknown) {
-    this.requireOrigin(request);
+    requireAdminOrigin(request, this.env);
     const token = sessionToken(request);
     if (!token) throw new UnauthorizedException("Sessão inválida ou expirada.");
     const selection = orgSchema.safeParse(body);
@@ -134,7 +125,7 @@ export class IdentityController {
   @HttpCode(204)
   @Header("Cache-Control", "no-store")
   async logout(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    this.requireOrigin(request);
+    requireAdminOrigin(request, this.env);
     const token = sessionToken(request);
     if (token) await (await this.database.access()).identity.revokeSession(digest(token));
     this.setCookie(reply, "", 0);

@@ -1,0 +1,184 @@
+import { z } from "zod";
+
+export const siteKindSchema = z.enum(["page", "news", "menu", "org-unit", "service"]);
+export const siteStateSchema = z.enum(["draft", "review", "published"]);
+export const siteSlugSchema = z
+  .string()
+  .max(100)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const label = z.string().trim().min(1).max(180);
+const details = z.string().trim().min(1).max(2000);
+const href = z
+  .string()
+  .max(2048)
+  .refine((value) => {
+    if (/[\\\s]/.test(value)) return false;
+    if (value.startsWith("/") && !value.startsWith("//")) return true;
+    const parsed = URL.canParse(value) && new URL(value);
+    return (
+      !!parsed &&
+      ["http:", "https:"].includes(parsed.protocol) &&
+      !parsed.username &&
+      !parsed.password
+    );
+  }, "Use um caminho local ou endereço HTTP(S).");
+
+const mark = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("bold") }),
+  z.object({ type: z.literal("italic") }),
+  z.object({ type: z.literal("link"), attrs: z.object({ href }) }),
+]);
+const text = z.object({
+  type: z.literal("text"),
+  text: z.string().min(1).max(4000),
+  marks: z.array(mark).max(3).optional(),
+});
+const paragraph = z.object({
+  type: z.literal("paragraph"),
+  content: z.array(text).max(100).optional(),
+});
+const heading = z.object({
+  type: z.literal("heading"),
+  attrs: z.object({ level: z.int().min(2).max(6) }),
+  content: z.array(text).min(1).max(20),
+});
+const list = z.object({
+  type: z.enum(["bulletList", "orderedList"]),
+  content: z
+    .array(
+      z.object({
+        type: z.literal("listItem"),
+        content: z.array(paragraph).min(1).max(12),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+const tableCell = z.object({
+  type: z.enum(["tableHeader", "tableCell"]),
+  content: z.array(paragraph).min(1).max(6),
+});
+const tableRow = z.object({
+  type: z.literal("tableRow"),
+  content: z.array(tableCell).min(1).max(12),
+});
+const table = z
+  .object({
+    type: z.literal("table"),
+    content: z.array(tableRow).min(2).max(50),
+  })
+  .refine(
+    ({ content: [header, ...rows] }) =>
+      header!.content.every((cell) => cell.type === "tableHeader") &&
+      rows.every(
+        (row) =>
+          row.content.length === header!.content.length &&
+          row.content.every((cell) => cell.type === "tableCell"),
+      ),
+    "Use uma linha de cabeçalho e o mesmo número de colunas nas linhas de dados.",
+  );
+const document = z
+  .object({
+    type: z.literal("doc"),
+    content: z
+      .array(z.union([paragraph, heading, list, table]))
+      .min(1)
+      .max(120),
+  })
+  .superRefine(({ content }, ctx) => {
+    let previous = 1;
+    for (const [index, block] of content.entries()) {
+      if (block.type !== "heading") continue;
+      if (block.attrs.level > previous + 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["content", index, "attrs", "level"],
+          message: "Mantenha a sequência dos níveis de título.",
+        });
+      }
+      previous = block.attrs.level;
+    }
+  });
+
+export const sitePayloadSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("page"), title: label, body: document }),
+  z.object({
+    kind: z.literal("news"),
+    title: label,
+    body: document,
+    category: label.optional(),
+    image: z.object({ assetId: z.uuid(), alt: label }).optional(),
+  }),
+  z.object({
+    kind: z.literal("menu"),
+    title: label,
+    links: z.array(z.object({ label, href })).max(60),
+  }),
+  z.object({
+    kind: z.literal("org-unit"),
+    title: label,
+    responsible: label,
+    address: details,
+    hours: label,
+    contact: details,
+  }),
+  z.object({
+    kind: z.literal("service"),
+    title: label,
+    requirements: details,
+    steps: details,
+    deadline: label,
+    channel: details,
+    cost: label,
+  }),
+]);
+
+export const siteCreateSchema = z.strictObject({
+  slug: siteSlugSchema,
+  parentId: z.uuid().optional(),
+  payload: sitePayloadSchema,
+});
+
+export const siteEditSchema = z.strictObject({
+  revision: z.int().positive(),
+  payload: sitePayloadSchema,
+});
+
+export const siteTransitionSchema = z.strictObject({ revision: z.int().positive() });
+export const siteMediaTypeSchema = z.enum(["image/png", "image/jpeg", "image/webp"]);
+export const siteMediaUploadSchema = z.strictObject({
+  type: siteMediaTypeSchema,
+  base64: z.base64().min(4).max(699052),
+});
+
+export const publicSiteEntrySchema = z.object({
+  id: z.uuid(),
+  slug: siteSlugSchema,
+  parentId: z.uuid().nullable(),
+  payload: sitePayloadSchema,
+  publishedAt: z.iso.datetime(),
+});
+export const adminSiteEntrySchema = z.object({
+  id: z.uuid(),
+  slug: siteSlugSchema,
+  parentId: z.uuid().nullable(),
+  payload: sitePayloadSchema,
+  state: siteStateSchema,
+  revision: z.int().positive(),
+  publishedAt: z.iso.datetime().nullable(),
+});
+export const siteVersionSchema = z.object({
+  version: z.int().positive(),
+  payload: sitePayloadSchema,
+  publishedAt: z.iso.datetime(),
+});
+
+export type SiteKind = z.infer<typeof siteKindSchema>;
+export type SiteState = z.infer<typeof siteStateSchema>;
+export type SitePayload = z.infer<typeof sitePayloadSchema>;
+export type SiteCreate = z.infer<typeof siteCreateSchema>;
+export type SiteEdit = z.infer<typeof siteEditSchema>;
+export type SiteMediaType = z.infer<typeof siteMediaTypeSchema>;
+export type AdminSiteEntry = z.infer<typeof adminSiteEntrySchema>;
+export type PublicSiteEntry = z.infer<typeof publicSiteEntrySchema>;
+export type SiteVersion = z.infer<typeof siteVersionSchema>;
