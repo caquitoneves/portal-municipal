@@ -10,6 +10,19 @@ export interface DadosColetaSite {
   statusHttp: number | null;
   tempoRespostaMs: number;
   coletadoEm: string;
+  /** Conteúdo recebido, para distinguir "não respondeu" de "não terminou de carregar". */
+  html?: string;
+}
+
+/**
+ * Por que a página inicial ficou sem código HTTP. Erro real do segundo lote
+ * (Guajeru, 30/11/2026): a navegação estourou os 30 s com 504 KB já recebidos,
+ * e o relatório disse que o portal não respondeu.
+ */
+export function motivoSemResposta(dados: DadosColetaSite): string {
+  return dados.html
+    ? `a página inicial não terminou de carregar em ${Math.round(dados.tempoRespostaMs / 1000)} s (o conteúdo começou a chegar, mas a navegação não terminou)`
+    : "o portal não respondeu";
 }
 
 export function verificarSite(dados: DadosColetaSite, destinoAceito = true): Evidencia {
@@ -44,7 +57,7 @@ export function verificarSite(dados: DadosColetaSite, destinoAceito = true): Evi
       resultado: "nao_verificado",
       url: dados.url,
       coletadoEm: dados.coletadoEm,
-      trecho: "o portal não respondeu; disponibilidade não confirmada",
+      trecho: `${motivoSemResposta(dados)}; disponibilidade não confirmada`,
     };
   }
 

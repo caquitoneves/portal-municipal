@@ -234,9 +234,10 @@ describe("coletarAchados sem homepage disponível", () => {
       coleta.evidencias
         .filter((e) => e.item.startsWith("pagina:"))
         .every(
-          (e) => e.resultado === "nao_verificado" && e.trecho.includes("homepage não respondeu"),
+          (e) => e.resultado === "nao_verificado" && e.trecho.includes("portal não respondeu"),
         ),
     ).toBe(true);
+    expect(coleta.motivoColetaIncompleta).toBe("O portal não respondeu");
     expect(coleta.evidencias.some((e) => e.trecho.includes("Nenhum link foi encontrado"))).toBe(
       false,
     );

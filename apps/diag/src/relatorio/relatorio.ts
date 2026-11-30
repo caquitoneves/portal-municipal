@@ -164,13 +164,21 @@ function categoriaDoItem(item: string): string {
  */
 export function montarAchados(evidencias: Evidencia[]): string | null {
   const vistos = new Set<string>();
+  // O mesmo link quebrado sai uma vez só: um achado cujos destinos já estão
+  // todos num achado escolhido antes não ocupa outra vaga. Erro real do
+  // segundo lote (Baianópolis, 30/11/2026): o link "Receitas" saiu no achado
+  // do menu e de novo como achado próprio; "Escuta Pública" gerou LDO e LOA.
+  const destinosVistos = new Set<string>();
   const confirmados = consolidarPorItem(itensDasSecoes(evidencias))
     .filter((i) => i.resultado === "nao_atende" || i.resultado === "parcial")
     .sort((a, b) => GRAVIDADE[a.resultado] - GRAVIDADE[b.resultado])
     .filter((i) => {
       const categoria = categoriaDoItem(i.item);
       if (vistos.has(categoria)) return false;
+      const destinos = i.evidencias.flatMap((e) => (e.atalhos ?? []).map((a) => a.destino));
+      if (destinos.length > 0 && destinos.every((d) => destinosVistos.has(d))) return false;
       vistos.add(categoria);
+      for (const destino of destinos) destinosVistos.add(destino);
       return true;
     })
     .slice(0, MAX_ACHADOS);

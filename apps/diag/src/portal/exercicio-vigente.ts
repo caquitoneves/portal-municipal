@@ -178,6 +178,27 @@ export function contemExercicioVigente(
 }
 
 /**
+ * A página tem uma tabela com uma linha que cita o instrumento? É o que
+ * distingue a listagem da seção (LDO, LOA, PPA) de uma notícia, página de tag
+ * ou formulário que só menciona o instrumento. Erro real do segundo lote
+ * (30/11/2026): notícias de Brejões e Nordestina, a tag de Almadina e um
+ * formulário do Google em Aramari viraram "atende" porque citavam a LDO ou a
+ * LOA e tinham "2026" em qualquer lugar (data da notícia, rodapé).
+ */
+export function temLinhaDoInstrumento(
+  html: string,
+  padroesInstrumento: readonly RegExp[],
+): boolean {
+  for (const linha of html.match(REGEX_LINHA_TABELA) ?? []) {
+    for (const celula of linha.matchAll(REGEX_CELULA)) {
+      const texto = removerCitacoesDeLei(somenteTexto(celula[1]!));
+      if (padroesInstrumento.some((padrao) => padrao.test(texto))) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Alguma celula/trecho da pagina de fato fala desse instrumento? Usado
  * para distinguir "pagina generica" (nao verificado -- nunca vimos uma
  * listagem de LDO/LOA/PPA de verdade) de "listagem do instrumento

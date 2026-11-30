@@ -202,7 +202,7 @@ export async function executarDiagnostico(
   log("Coletando evidências no portal (Playwright)...");
 
   let evidencias: Evidencia[] = [];
-  let motivoFalhaColeta: string | null = null;
+  let motivoFalhaColeta: string | null;
   const inicio = Date.now();
   try {
     const coleta = await coletarAchados(diagnostico.urlPortal, {
@@ -211,6 +211,7 @@ export async function executarDiagnostico(
       limiteDescricao: "10 minutos",
     });
     evidencias = coleta.evidencias;
+    motivoFalhaColeta = coleta.motivoColetaIncompleta ?? null;
   } catch (erro) {
     motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
     console.error(`Não foi possível coletar evidências no portal: ${motivoFalhaColeta}`);

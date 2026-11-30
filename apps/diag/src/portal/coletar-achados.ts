@@ -10,6 +10,7 @@ import {
   contemExercicioVigente,
   paginaConfirmaCategoria,
   pareceErroSuave,
+  temLinhaDoInstrumento,
   temListagemPertinente,
   type InstrumentoComExercicio,
 } from "./exercicio-vigente.ts";
@@ -50,6 +51,7 @@ import { linksDePaginacao } from "./paginacao.ts";
 import { procurarEmOutraSecao, type ListagemColetada } from "./secao-errada.ts";
 import {
   fonteAceita,
+  motivoSemResposta,
   verificarLinksMenu,
   verificarPaginasChave,
   verificarPlataforma,
@@ -65,6 +67,12 @@ import {
 export interface ResultadoColeta {
   pagina: PaginaColetada;
   evidencias: Evidencia[];
+  /**
+   * A página inicial não carregou (sem resposta, carregamento incompleto ou
+   * destino fora das fontes aceitas): a cidade sai como "coleta não
+   * concluída", não como diagnóstico pronto (erro real: Guajeru, 30/11/2026).
+   */
+  motivoColetaIncompleta?: string;
 }
 
 export type FabricaColetor = (diretorioCache: string) => Promise<Coletor>;
@@ -183,6 +191,18 @@ export async function verificarInstrumentoVigente(
           },
         ],
       });
+      continue;
+    }
+
+    // Só vale como listagem do instrumento uma página no domínio do município
+    // ou de fornecedor reconhecido, com uma linha de tabela que cite o
+    // instrumento. Notícia, tag ou formulário externo não é a listagem (erro
+    // real do segundo lote, 30/11/2026: Aramari, Brejões, Nordestina e
+    // Almadina com "atende" falso; Cartilha p. 149-150).
+    if (
+      !fonteAceita(pagina.url, candidato.paginaOrigem, dominiosDosFornecedores) ||
+      !temLinhaDoInstrumento(pagina.html, padroes)
+    ) {
       continue;
     }
 
@@ -514,10 +534,14 @@ export async function coletarAchados(
       const motivoHomepage = !destinoAceito
         ? `A página inicial do portal não pôde ser confirmada no endereço final (${pagina.url}); as categorias não foram verificadas.`
         : pagina.statusHttp === null
-          ? "A homepage não respondeu; as categorias não foram verificadas."
+          ? `${motivoSemResposta(pagina).replace(/^./, (l) => l.toUpperCase())}; as categorias não foram verificadas.`
           : `A homepage retornou HTTP ${pagina.statusHttp}; as categorias não foram verificadas.`;
       return {
         pagina,
+        motivoColetaIncompleta:
+          pagina.statusHttp === null || !destinoAceito
+            ? motivoHomepage.replace(/; as categorias não foram verificadas.$/, "")
+            : undefined,
         evidencias: [
           evidenciaSite,
           {

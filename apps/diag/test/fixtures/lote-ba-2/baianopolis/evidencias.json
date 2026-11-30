@@ -1,0 +1,214 @@
+[
+  {
+    "item": "site",
+    "resultado": "atende",
+    "url": "https://baianopolis.ba.gov.br/",
+    "coletadoEm": "2026-11-30T11:38:56.077Z",
+    "trecho": "HTTPS, HTTP 200 em 3445ms"
+  },
+  {
+    "item": "plataforma",
+    "resultado": "atende",
+    "url": "https://baianopolis.ba.gov.br/",
+    "coletadoEm": "2026-11-30T11:38:56.077Z",
+    "trecho": "Fator Sistemas (sinal \"transparencia.fatorsistemas.com.br\" via html em https://portaldatransparencia.baianopolis.ba.gov.br/)",
+    "fornecedores": [
+      {
+        "nome": "Fator Sistemas",
+        "papel": "transparência"
+      }
+    ]
+  },
+  {
+    "item": "menu_transparencia",
+    "resultado": "parcial",
+    "url": "https://baianopolis.ba.gov.br/",
+    "coletadoEm": "2026-11-30T11:39:56.539Z",
+    "trecho": "2 destino(s) com atalho(s) quebrado(s) (HTTP 404): \"Receitas\" (origem https://baianopolis.ba.gov.br/, destino https://portaldatransparencia.baianopolis.ba.gov.br/receitas-geral/), \"RH - Recursos Humanos\" (origem https://baianopolis.ba.gov.br/, destino https://portaldatransparencia.baianopolis.ba.gov.br/recursos-humanos/); 1 destino(s) não confirmado(s) (código observado, disponibilidade em aberto): \"Diário Oficial\" (sem resposta na coleta)",
+    "atalhos": [
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Receitas",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://portaldatransparencia.baianopolis.ba.gov.br/receitas-geral/"
+      },
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "RH - Recursos Humanos",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://portaldatransparencia.baianopolis.ba.gov.br/recursos-humanos/"
+      },
+      {
+        "categoria": "menu_transparencia",
+        "rotulo": "Diário Oficial",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "http://ba.portaldatransparencia.com.br/prefeitura/baianopolis/"
+      }
+    ],
+    "captura": "capturas/01-links-do-menu-de-transparencia.png"
+  },
+  {
+    "item": "pagina:receitas",
+    "resultado": "atende",
+    "url": "https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_baianopolis",
+    "coletadoEm": "2026-11-30T11:41:08.475Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "atalho:receitas",
+    "resultado": "parcial",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/receitas-geral/",
+    "coletadoEm": "2026-11-30T11:40:45.871Z",
+    "trecho": "a página existe (https://transparencia.fatorsistemas.com.br/dados/receita.php?id=pm_baianopolis), mas há link quebrado em https://baianopolis.ba.gov.br/ (\"Receitas\", destino https://portaldatransparencia.baianopolis.ba.gov.br/receitas-geral/: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "receitas",
+        "rotulo": "Receitas",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://portaldatransparencia.baianopolis.ba.gov.br/receitas-geral/"
+      }
+    ],
+    "captura": "capturas/01-links-do-menu-de-transparencia.png"
+  },
+  {
+    "item": "pagina:despesas",
+    "resultado": "atende",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/despesas-geral/",
+    "coletadoEm": "2026-11-30T11:40:45.870Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:rreo",
+    "resultado": "nao_verificado",
+    "url": "https://baianopolis.ba.gov.br/",
+    "coletadoEm": "2026-11-30T11:38:56.077Z",
+    "trecho": "Nenhum link foi encontrado para esta categoria na página inicial."
+  },
+  {
+    "item": "pagina:rgf",
+    "resultado": "atende",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/rgf/",
+    "coletadoEm": "2026-11-30T11:43:05.889Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "atalho:ldo",
+    "resultado": "parcial",
+    "url": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023",
+    "coletadoEm": "2026-11-30T11:41:12.215Z",
+    "trecho": "a página existe (https://portaldatransparencia.baianopolis.ba.gov.br/ldo/), mas há link quebrado em https://baianopolis.ba.gov.br/ (\"Escuta Pública\", destino https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "ldo",
+        "rotulo": "Escuta Pública",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023"
+      }
+    ],
+    "captura": "capturas/02-ldo-link-quebrado-para-a-pagina.png"
+  },
+  {
+    "item": "atalho:loa",
+    "resultado": "parcial",
+    "url": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023",
+    "coletadoEm": "2026-11-30T11:41:30.462Z",
+    "trecho": "a página existe (https://portaldatransparencia.baianopolis.ba.gov.br/loa/), mas há link quebrado em https://baianopolis.ba.gov.br/ (\"Escuta Pública\", destino https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "loa",
+        "rotulo": "Escuta Pública",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023"
+      }
+    ],
+    "captura": "capturas/02-ldo-link-quebrado-para-a-pagina.png"
+  },
+  {
+    "item": "pagina:e_sic",
+    "resultado": "atende",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/esic-ouvidoria/",
+    "coletadoEm": "2026-11-30T11:42:07.972Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:ouvidoria",
+    "resultado": "atende",
+    "url": "https://baianopolis.ba.gov.br/contato/",
+    "coletadoEm": "2026-11-30T11:40:26.377Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "pagina:lgpd",
+    "resultado": "atende",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/lgpd-e-governo-digital/",
+    "coletadoEm": "2026-11-30T11:42:26.126Z",
+    "trecho": "link encontrado e confirmado (HTTP 200)"
+  },
+  {
+    "item": "ldo:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/ldo",
+    "coletadoEm": "2026-11-30T11:43:49.917Z",
+    "trecho": "A listagem de LDO não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "pagina:ldo",
+    "resultado": "parcial",
+    "url": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023",
+    "coletadoEm": "2026-11-30T11:43:31.993Z",
+    "trecho": "link quebrado em https://baianopolis.ba.gov.br/ (\"Escuta Pública\", destino https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "ldo",
+        "rotulo": "Escuta Pública",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023"
+      }
+    ],
+    "captura": "capturas/02-ldo-link-quebrado-para-a-pagina.png"
+  },
+  {
+    "item": "loa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/loa/",
+    "coletadoEm": "2026-11-30T11:44:06.972Z",
+    "trecho": "A listagem de LOA não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "pagina:loa",
+    "resultado": "parcial",
+    "url": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023",
+    "coletadoEm": "2026-11-30T11:43:52.178Z",
+    "trecho": "link quebrado em https://baianopolis.ba.gov.br/ (\"Escuta Pública\", destino https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023: retornou HTTP 404)",
+    "atalhos": [
+      {
+        "categoria": "loa",
+        "rotulo": "Escuta Pública",
+        "origem": "https://baianopolis.ba.gov.br/",
+        "destino": "https://baianopolis.ba.gov.br/escuta-publica-on-line-ldo-2023-loa-2023"
+      }
+    ],
+    "captura": "capturas/02-ldo-link-quebrado-para-a-pagina.png"
+  },
+  {
+    "item": "ppa:exercicio_vigente",
+    "resultado": "nao_verificado",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/ppa/",
+    "coletadoEm": "2026-11-30T11:44:27.887Z",
+    "trecho": "A listagem de PPA não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "rgf:atualidade",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/rgf/",
+    "coletadoEm": "2026-11-30T11:43:05.889Z",
+    "resultado": "nao_verificado",
+    "trecho": "A listagem não terminou de carregar a tempo. Tente novamente."
+  },
+  {
+    "item": "rgf:serie_historica",
+    "url": "https://portaldatransparencia.baianopolis.ba.gov.br/rgf/",
+    "coletadoEm": "2026-11-30T11:43:05.889Z",
+    "resultado": "nao_verificado",
+    "trecho": "A listagem não terminou de carregar a tempo. Tente novamente."
+  }
+]
