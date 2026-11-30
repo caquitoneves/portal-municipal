@@ -89,15 +89,31 @@ function trechosDoInstrumento(html: string, padroesInstrumento: readonly RegExp[
     );
     const alvos = celulas.length > 0 ? celulas : [removerCitacoesDeLei(somenteTexto(linhaHtml))];
 
+    let linhaDoInstrumento = false;
     for (const alvo of alvos) {
       if (padroesInstrumento.some((padrao) => padrao.test(alvo))) {
         trechos.push(alvo);
+        linhaDoInstrumento = true;
+      }
+    }
+
+    // Nas outras células da mesma linha, só vale a frase explícita "exercício
+    // (financeiro) de AAAA", nunca uma data solta. Achado real (Jitaúna, LOA):
+    // a coluna de ano mostra 2025 (o ano da lei) e a descrição diz "para o
+    // exercício financeiro de 2026".
+    if (linhaDoInstrumento && celulas.length > 0) {
+      for (const celula of celulas) {
+        for (const m of celula.matchAll(REGEX_EXERCICIO_DECLARADO)) {
+          trechos.push(m[0]);
+        }
       }
     }
   }
 
   return trechos;
 }
+
+const REGEX_EXERCICIO_DECLARADO = /exerc[íi]cio\s+(?:financeiro\s+)?de\s+20\d{2}/gi;
 
 /**
  * O exercicio vigente esta mencionado na celula/trecho que fala do

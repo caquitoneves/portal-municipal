@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   anosNasLinhasDoInstrumento,
@@ -10,6 +12,7 @@ import {
 } from "./exercicio-vigente.ts";
 
 const PADROES_LDO = [/\bldo\b/i, /lei\s+de\s+diretrizes\s+or[cç]ament[aá]rias/i];
+const PADROES_LOA = [/\bloa\b/i, /lei\s+or[cç]ament[aá]ria\s+anual/i];
 const PADROES_PPA = [/\bppa\b/i, /plano\s+plurianual/i];
 
 describe("extrairAnosMencionados", () => {
@@ -179,5 +182,27 @@ describe("pareceErroSuave", () => {
         "<title>Lei de Diretrizes Orçamentárias (LDO) | Portal da Transparência</title>",
       ),
     ).toBe(false);
+  });
+});
+
+describe("LOA de Jitaúna (fixture real): ano da lei na coluna, exercício no texto", () => {
+  const html = readFileSync(
+    join(import.meta.dirname, "../../test/fixtures/pilotos/jitauna/loa.html"),
+    "utf8",
+  );
+
+  // Erro real (29/11/2026): "não atende" para a LOA 2026 de Jitaúna. A linha
+  // diz "Estima a receita e fixa a despesa ... para o exercício financeiro de
+  // 2026", mas a coluna de ano mostra 2025, o ano da lei. A LOA do exercício
+  // vigente é o que a Cartilha PNTP 2026 pede (11.10, p. 151).
+  it("reconhece o exercício 2026 declarado no texto da linha", () => {
+    expect(contemExercicioVigente("loa", html, PADROES_LOA, 2026)).toBe(true);
+    expect(anosNasLinhasDoInstrumento(html, PADROES_LOA)).toContain(2026);
+  });
+
+  it("uma data solta na célula vizinha continua sem contar como exercício", () => {
+    const linha =
+      "<table><tr><td>Lei Orçamentária Anual - LOA 2025</td><td>Publicado em 22/09/2026</td></tr></table>";
+    expect(contemExercicioVigente("loa", linha, PADROES_LOA, 2026)).toBe(false);
   });
 });
