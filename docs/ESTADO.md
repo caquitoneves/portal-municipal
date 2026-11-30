@@ -4,11 +4,11 @@
 
 ## Onde estamos
 
-- **Marco atual:** M2a (base e site de demonstração), passo 2.1, em paralelo ao lote corrigido do M1 (decisão do fundador de 30/11/2026). O 2.2 em diante exige o Docker Desktop instalado e o repositório fora do OneDrive.
+- **Marco atual:** M2a (base e site de demonstração). **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). O 2.2 (banco, RLS e isolamento) só começa com o Docker Desktop instalado e o repositório em `C:/dev/portal-municipal`.
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
 - **M1 congelado:** só recebe correções de erro. Quando um lote aponta erro, a correção passa na frente do M2a.
-- **Próxima ação:** terminar o passo 2.1 (esqueleto do monorepo) e conferir com o fundador a 3ª rodada do lote de 10 prefeituras da Bahia.
+- **Próxima ação:** o fundador confere a 3ª rodada do lote de 10 prefeituras da Bahia (11 achados) e revisa o passo 2.1. Depois: instalar o Docker, mover o repositório e criar o worktree `C:/dev/portal-lote` (CLAUDE.md, Comandos).
 - **Monitor do PNCP:** versão mínima implementada, sem o envio por e-mail (SES não configurado); aguarda a revisão do fundador.
 - **Pendências de venda (não bloqueiam o 2.1):** registrar o envio ou a data dos cinco e-mails do piloto e o bloco semanal fixo de vendas.
 
@@ -26,13 +26,14 @@ Atualize a cada nova conferência do fundador.
 
 | Data | Situação | Conferidos | Certos | Errados | Observação |
 | --- | --- | --- | --- | --- | --- |
-| 30/11/2026 | **M2a começa agora, pelo passo 2.1, em paralelo ao lote corrigido do M1.** O M2a não toca em `apps/diag` nem no que o lote usa; correções do M1 passam na frente. O monitor do PNCP fica como está, aguardando revisão. Spec do M2 na v0.3: Docker e repositório fora do OneDrive como pré-requisitos do 2.2; CSRF (`SameSite=Strict` + `Origin`), proxy do Vite e `@node-rs/argon2` definidos (ARCHITECTURE §6.1); semana 1 redistribuída; calendário e segundo lote do M1 registrados. |
 | 29/11/2026 | não atende | 6 | 4 | 2 | Jitaúna, LOA (corrigido no 5.11) e Souto Soares, RREO (corrigido no 5.12). |
 | 29/11/2026 | parcial | 3 | 3 | 0 | |
 | 30/11/2026 | não atende | 8 | 5 | 3 | Lote de 10 cidades novas da BA. Errados: Apuarema e Taperoá, RREO do 5º bimestre (dia do prazo contado como vencido); Taperoá, LDO 2026 (coluna Período ignorada). Certo com texto errado: Barra da Estiva, RREO (cita o 5º bimestre à toa). Certo com prova errada: Macajuba, PPA (evidência de outra página). |
 | 30/11/2026 | parcial | 5 | 2 | 3 | Lote de 10 cidades novas da BA. Errados: Lagoa Real, "sem HTTPS" (coleta falhou, evidência `about:blank`); Macajuba, receitas (link de convênios, 5.1); Macajuba, e-SIC (link externo). |
 | 30/11/2026 (2ª rodada) | não atende | 9 | 8 | 1 | Mesmo lote, depois das 6 correções. Errado: Lagoa Real, LOA (conclusão certa, prova `about:blank`). Macajuba, RREO e RGF de 2026: certos (o fundador abriu os 106 registros). |
 | 30/11/2026 (2ª rodada) | parcial | 4 | 2 | 2 | Errados: Macajuba, série histórica de RREO e RGF (2024 tem 6/6 e 3/3 nas páginas seguintes da tabela, que mostra 15 de 106 registros). |
+| 30/11/2026 (3ª rodada) | não atende | 7 | a conferir | a conferir | Depois das correções A (tabela paginada) e B (`about:blank`). Floresta Azul: coleta não concluída (10 min). Lagoa Real: tudo não verificado (o portal bloqueia navegador automatizado, ver Pendências). |
+| 30/11/2026 (3ª rodada) | parcial | 4 | a conferir | a conferir | Macajuba, série histórica com os 106 registros: 2023 em 0/6 (RREO) e 0/3 (RGF); 2024 e 2025 completos. |
 
 **Lote de 30/11/2026: 13 achados, 7 certos e 6 errados.** A ferramenta ainda não está pronta para cidades novas. Correções feitas em 30/11/2026 (M1, correção de erro), cada uma com fixture real que falha antes e passa depois: prazo inclusivo (e1def96); coluna Período/Ano e "Lei Orçamentária de AAAA" (de6c98a); página que não carregou não vira achado (6fac844); transferências/convênios não são receitas (8ab3c32); link quebrado só no domínio do município ou de fornecedor reconhecido, com a Sudoeste Informática cadastrada para manter o achado certo de Souto Soares (2057cdb); evidência é a listagem examinada, com a espera por estabilidade corrigida para páginas com uma tabela de dados e outra vazia (3591aed). O mesmo lote roda de novo com --sem-cache (o cache guardava as leituras erradas); o monitor do PNCP pode avançar em paralelo conforme autorização do fundador. A conferência do lote corrigido continua pendente para o M2a, e depois vem um segundo lote com outras 10 cidades.
 
@@ -40,6 +41,8 @@ Atualize a cada nova conferência do fundador.
 
 | Data | Decisão |
 | --- | --- |
+| 30/11/2026 | **Passo 2.1 do M2a.** Versões fixas, cada uma com pelo menos duas semanas de publicada (Next 16.4.6, NestJS 12.5.0, Vite 8.3.8, Turbo 2.11.11, React 19.3.1, Tailwind 4.3.5). Pacotes auxiliares aprovados (ARCHITECTURE §3). A API compila com `tsc` (decorators), sem SWC. Serviço S3 de desenvolvimento em aberto (ARCHITECTURE §14): no 2.4, `platform/storage` com adaptador em pasta local. Lotes do M1 num worktree próprio depois da mudança para `C:/dev`. |
+| 30/11/2026 | **M2a começa agora, pelo passo 2.1, em paralelo ao lote corrigido do M1.** O M2a não toca em `apps/diag` nem no que o lote usa; correções do M1 passam na frente. O monitor do PNCP fica como está, aguardando revisão. Spec do M2 na v0.3: Docker e repositório fora do OneDrive como pré-requisitos do 2.2; CSRF (`SameSite=Strict` + `Origin`), proxy do Vite e `@node-rs/argon2` definidos (ARCHITECTURE §6.1); semana 1 redistribuída; calendário e segundo lote do M1 registrados. |
 | 29/11/2026 | Plano Norte versionado em `docs/strategy/plano-norte.md`, só leitura, fonte de verdade de negócio. |
 | 29/11/2026 | O "total de essenciais = 38" do CSV conta **itens de verificação** dos 12 critérios essenciais do Executivo (1.1, 1.2, 3.1, 3.2, 4.1, 4.2, 4.3, 11.5, 11.6, 11.8, 11.9, 11.10), não critérios. Corrige um erro da spec original (passo 5.8). |
 | 29/11/2026 | O CSV não diz qual item essencial ficou pendente: o relatório não adivinha. |
@@ -79,4 +82,5 @@ Lacunas de cobertura (não geram acusação, só "não verificado"): RGF das lis
 
 ## Pendências conhecidas
 
-- Nenhuma em aberto. (O RGF de Souto Soares na seção de LDO foi resolvido pela regra do item na seção errada.)
+- **Lagoa Real bloqueia o navegador automatizado** (3ª rodada, 30/11/2026): o portal usa a biblioteca `disable-devtool`, que manda a página para `about:blank` ou para `theajack.github.io/disable-devtool/404.html`. Na rodada deu `about:blank` e tudo saiu "não verificado" (certo). Risco: quando o destino é a página do GitHub (HTTP 200, HTTPS), a verificação do site pode dar "atende" para um domínio que não é do município. Proposta de correção de erro do M1, aguardando o fundador: página inicial que termina fora do domínio do município ou de fornecedor reconhecido conta como "não carregou".
+- O RGF de Souto Soares na seção de LDO foi resolvido pela regra do item na seção errada.

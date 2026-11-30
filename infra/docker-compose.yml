@@ -1,0 +1,47 @@
+# Ambiente local do M2a: PostgreSQL 16, MinIO (S3) e Mailpit (e-mail de teste).
+# Uso (a partir da raiz): copie infra/.env.example para infra/.env, defina as
+# senhas e rode `docker compose -f infra/docker-compose.yml up -d`.
+# As portas ficam presas a 127.0.0.1: nada exposto na rede local.
+name: portal-municipal
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em infra/.env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal_owner -d portal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    # Decisão em aberto (ARCHITECTURE §14): o MinIO deixou de publicar imagens
+    # no Docker Hub e esta tag não foi confirmada. Não trava o 2.2: no 2.4 o
+    # desenvolvimento usa o adaptador em pasta local de platform/storage.
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER em infra/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD em infra/.env}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio:/data
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres:
+  minio:

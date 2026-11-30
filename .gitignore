@@ -4,3 +4,8 @@ out/
 .env
 *.log
 .claude/
+.next/
+.turbo/
+dist/
+*.tsbuildinfo
+next-env.d.ts
