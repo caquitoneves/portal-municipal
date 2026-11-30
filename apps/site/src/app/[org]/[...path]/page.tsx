@@ -143,8 +143,16 @@ export default async function PortalPage({ params, searchParams }: Props) {
         <div className="document-body">
           <h2>Tradução em Libras</h2>
           <p>
-            O portal consulta o servidor do VLibras do Governo Federal para oferecer tradução em
-            Libras. O conteúdo do portal continua disponível se a ferramenta ficar indisponível.
+            Para oferecer a tradução do conteúdo em Libras, este site usa o VLibras, ferramenta
+            gratuita do Governo Federal. Quando você abre uma página, o seu navegador busca a
+            ferramenta no servidor do VLibras (vlibras.gov.br), que a entrega por meio do jsDelivr,
+            um serviço de distribuição de arquivos usado pelo próprio governo. Nessa consulta, esses
+            serviços recebem o endereço de internet do seu aparelho, como em qualquer site. A
+            prefeitura não envia nenhum dado seu ao VLibras.
+          </p>
+          <p>
+            Se o VLibras estiver fora do ar, o site continua funcionando normalmente; só a tradução
+            em Libras fica indisponível.
           </p>
         </div>
       </div>

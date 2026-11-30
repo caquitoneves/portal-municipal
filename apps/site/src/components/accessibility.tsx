@@ -51,6 +51,11 @@ function load() {
   if (widgetPromise) return widgetPromise;
   widgetPromise = new Promise<HTMLElement>((resolve, reject) => {
     const script = document.createElement("script");
+    // Trecho oficial de integração do VLibras Widget (documentação 7.0.0):
+    // https://vlibras.gov.br/doc/widget/installation/webpageintegration.html
+    // Em 30/11/2026, este endereço responde com redirecionamento 302 para a
+    // cópia publicada pelo próprio governo no jsDelivr
+    // (spbgovbr-vlibras/vlibras-portal@v7.12.3). Sem resposta, o site segue normal.
     script.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
     script.async = true;
     script.fetchPriority = "low";
