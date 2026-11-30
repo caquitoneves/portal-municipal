@@ -43,7 +43,7 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 | Painel administrativo | React com Vite, TanStack Router e TanStack Query | SPA atrás de login, sem SEO; build estática servida pela CDN |
 | Componentes | `packages/ui`: shadcn/ui sobre Radix | Acessíveis de fábrica e compartilhados entre site e painel |
 | API | NestJS (Fastify), Zod nos contratos | Tipos compartilhados com os fronts via `packages/contracts` |
-| Banco | PostgreSQL 16, Drizzle ORM, RLS por `org_id` | Isolamento no próprio banco; busca full-text em português com `unaccent` |
+| Banco | PostgreSQL 16, Drizzle ORM com `pg` (node-postgres), RLS por `org_id` | Isolamento no próprio banco; busca full-text em português com `unaccent` |
 | Filas | pg-boss (no mesmo Postgres) | Importações, PDF, e-mails, prazos e revalidação sem mais uma infraestrutura |
 | Documentos | Spring Boot 3, OpenHTMLtoPDF e PDFBox (PDF/A), veraPDF (validação), EU DSS (assinatura PAdES) | O melhor ecossistema aberto de PDF/A e assinatura avançada. Entra só com o Diário (M6, ou antes se o primeiro cliente precisar); até lá tudo roda em Node |
 | Arquivos | S3 (MinIO no desenvolvimento) | Anexos, PDFs do Diário, arquivos importados |
@@ -56,6 +56,8 @@ Ter o portal municipal que o avaliador do PNTP, o cidadão e o servidor público
 **Turborepo:** entrou no passo 2.1 do M2a (30/11/2026), com o segundo pacote do monorepo, como previsto. `pnpm test`, `pnpm lint` e `pnpm typecheck` rodam pelo Turborepo em todos os pacotes; `apps/diag` e `apps/pncp` seguem sem depender dos pacotes novos.
 
 **Pacotes auxiliares da stack (aprovados pelo fundador em 30/11/2026, passo 2.1):** `@nestjs/platform-fastify`, `reflect-metadata` e `rxjs` (exigidos pelo NestJS com Fastify); `@vitejs/plugin-react`, `@tailwindcss/vite` e `@tailwindcss/postcss` (React e Tailwind no Vite e no Next); `clsx`, `tailwind-merge`, `class-variance-authority` e `@radix-ui/react-slot` (base dos componentes shadcn/ui); `eslint-plugin-react-hooks` (lint do React). Os componentes React são testados com `react-dom/server`, sem testing-library nem jsdom. A API compila com `tsc` (decorators do NestJS), sem SWC. Versões fixas no `package.json`, escolhidas com pelo menos duas semanas de publicadas.
+
+**Pacotes auxiliares do banco e dos testes do M2a:** `pg` e `@types/pg` para o driver do Drizzle, e `@testcontainers/postgresql` para os testes com PostgreSQL real. O pin acompanha a versão estável mais recente que já tenha duas semanas de publicação.
 
 **Leitura de PDF no M1 (decisão de 29/11/2026):** `apps/diag` usa `pdfjs-dist` (pdf.js, build `legacy` para Node) para extrair o texto dos PDFs do RREO e conferir os anexos, só a camada de texto, sem canvas nativo. Isso não muda a decisão de usar Java/PDFBox para *gerar* e assinar o Diário (M6).
 
@@ -150,7 +152,7 @@ Cada módulo da API é uma pasta em `apps/api/src/modules/<nome>` com `index.ts`
 
 ### 6.1 `identity` e `orgs`
 
-Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). Convites por e-mail. Rate limit de login por IP e por conta. No M2a, o limite persistido no PostgreSQL é de 30 tentativas por IP e 5 por conta em janelas de 15 minutos. A sessão expira após 8 horas; o banco guarda apenas o hash do token. A seleção de órgão valida a membership antes de associar o órgão à sessão. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
+Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz binário pronto e não exige compilação nativa no Windows) com MFA por TOTP, obrigatório para `admin`, `publicador` e `diario_responsavel`. A sessão fica em cookie `HttpOnly`, `Secure`, `SameSite=Strict` e é guardada no banco, com revogação. O painel chama a API pela mesma origem (proxy do Vite em desenvolvimento, mesma origem em produção), o que mantém o cookie `Strict`. Rotas que alteram dados conferem também o cabeçalho `Origin` (CSRF). No início do 2.4, um guarda administrativo reutilizável valida sessão, vínculo com o órgão escolhido e papel. A operação de negócio usa `withOrg` com o órgão validado e a transação fica dentro do callback. Convites por e-mail. Rate limit de login por IP e por conta. No M2a, o limite persistido no PostgreSQL é de 30 tentativas por IP e 5 por conta em janelas de 15 minutos. A sessão expira após 8 horas; o banco guarda apenas o hash do token. A seleção de órgão valida a membership antes de associar o órgão à sessão. (Decisão de 30/11/2026: `SameSite=Lax` passou a `Strict` e o Argon2id ganhou pacote definido.)
 
 ### 6.2 `site` (site oficial)
 
@@ -474,4 +476,5 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 - **Primeiro fornecedor de Siafic** com adaptador: depende do primeiro cliente.
 - **Nuvem:** AWS ou Magalu Cloud, se algum edital exigir nuvem nacional.
 - **Nome definitivo** do produto e domínio.
+- **IP do cliente no M2b:** antes da produção, configurar `trustProxy` no Fastify para confiar apenas nos proxies autorizados da topologia final (CloudFront, ALB ou equivalentes). Validar o IP efetivo atrás da cadeia real, a separação dos limites por cliente e a rejeição de cabeçalhos de encaminhamento de origens não confiáveis.
 - **Serviço S3 de desenvolvimento** (registrado em 30/11/2026): o MinIO deixou de publicar imagens no Docker Hub, e o Quay recusa a imagem sem login (HTTP 401, conferido com o Docker em 30/11/2026). No Compose, o MinIO fica desligado (profile `s3`). Isso não trava o 2.2. No 2.4, o armazenamento entra por trás da interface `platform/storage`, com um adaptador em pasta local no desenvolvimento; o adaptador S3 de produção (M2b) usa a mesma interface. O serviço S3 local (MinIO com tag confirmada ou outro) fica para decidir depois.

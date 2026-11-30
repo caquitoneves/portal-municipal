@@ -115,7 +115,7 @@ Cada passo com teste, commit em português, push e o `docs/ESTADO.md` atualizado
 | 2.1 | Turborepo, esqueleto dos apps e pacotes, Docker Compose, scripts de teste, lint e typecheck | 1 |
 | 2.2 | Banco: papéis, migrações, `withOrg`, RLS e os testes de isolamento | 1 |
 | 2.3 | `orgs` e `identity`: órgãos, sessão, papéis, rate limit | 1 |
-| 2.4 | `audit` encadeada e o módulo `site` na API (com contratos em `packages/contracts`) | 2 |
+| 2.4 | Primeiro, guarda administrativo reutilizável (sessão, órgão escolhido, vinculação e papel) e operação com `withOrg`; depois, `audit` encadeada e o módulo `site` na API (com contratos em `packages/contracts`) | 2 |
 | 2.5 | `apps/site`: `proxy.ts`, layout, home, páginas, notícias, barra de acessibilidade, VLibras, tema | 2 |
 | 2.6 | `apps/admin`: login, telas de conteúdo, fluxo de publicação, trilha de auditoria | 3 |
 | 2.7 | Revalidação por tag, busca, Carta de Serviços, estrutura organizacional | 3 |

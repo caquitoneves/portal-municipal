@@ -208,6 +208,48 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     ).rejects.toThrow("portal_app");
   });
 
+  it("reserva todas as permissões diretas nas tabelas globais", async () => {
+    const { rows } = await admin!.query(
+      `
+      SELECT t.name AS table_name, p.name AS privilege
+      FROM unnest($1::text[]) AS t(name)
+      CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) AS p(name)
+      WHERE has_table_privilege('portal_app', format('portal.%I', t.name), p.name)
+      UNION ALL
+      SELECT t.name, 'column ' || p.name
+      FROM unnest($1::text[]) AS t(name)
+      CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','REFERENCES']) AS p(name)
+      WHERE has_any_column_privilege('portal_app', format('portal.%I', t.name), p.name)
+      `,
+      [schemaTables.global],
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it("exige search_path fixo nas funções SECURITY DEFINER da aplicação", async () => {
+    const { rows } = await admin!.query<{ name: string; fixedPath: boolean }>(`
+      SELECT n.nspname || '.' || p.proname AS name,
+        COALESCE('search_path=pg_catalog' = ANY(p.proconfig), false) AS "fixedPath"
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.prosecdef AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+      ORDER BY name
+    `);
+    expect(rows.map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        "portal.resolve_org_by_host",
+        "portal.check_login_rate",
+        "portal.find_login",
+        "portal.create_session",
+        "portal.read_session",
+        "portal.list_session_orgs",
+        "portal.select_session_org",
+        "portal.revoke_session",
+      ]),
+    );
+    expect(rows.filter(({ fixedPath }) => !fixedPath)).toEqual([]);
+  });
+
   it("autentica por cookie, limita a seleção à membership e revoga a sessão", async () => {
     const pass = "senha de fixture do M2a";
     const passwordHash = await hash(pass, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
