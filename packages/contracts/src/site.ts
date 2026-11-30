@@ -164,6 +164,7 @@ export const siteEditSchema = z.strictObject({
 
 export const siteTransitionSchema = z.strictObject({ revision: z.int().positive() });
 export const siteMediaTypeSchema = z.enum(["image/png", "image/jpeg", "image/webp"]);
+export type StoredMediaType = z.infer<typeof siteMediaTypeSchema> | "image/svg+xml";
 export const siteMediaUploadSchema = z.strictObject({
   type: siteMediaTypeSchema,
   base64: z.base64().min(4).max(699052),

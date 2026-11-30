@@ -22,7 +22,12 @@ const contentRoute = createRoute({
   component: Inicio,
 });
 
-const routeTree = rootRoute.addChildren([inicioRoute, contentRoute]);
+const appearanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/aparencia",
+  component: () => <Inicio appearance />,
+});
+const routeTree = rootRoute.addChildren([inicioRoute, contentRoute, appearanceRoute]);
 
 /** Rotas do painel (definidas em código; uma tela por arquivo em `routes/`). */
 export function criarRouter(history?: RouterHistory) {

@@ -1,0 +1,8 @@
+- fotos/capa-rua.jpg: "Colorful colonial houses at the Héctor Millán corner in San Juan Bautista, Margarita Island, Venezuela", Wilfredor, CC0.
+  https://commons.wikimedia.org/wiki/File:Colorful_colonial_houses_at_the_H%C3%A9ctor_Mill%C3%A1n_corner_in_San_Juan_Bautista,_Margarita_Island,_Venezuela.jpg
+- fotos/escola.jpg: "Summer empty classroom, potted flowers on tables, 2023", AKA MBG, CC0.
+  https://commons.wikimedia.org/wiki/File:Summer_empty_classroom,_potted_flowers_on_tables,_2023.jpg
+- fotos/saude.jpg: "Syringe-1884784 1920", Pixabay, CC0.
+  https://commons.wikimedia.org/wiki/File:Syringe-1884784_1920.jpg
+- fotos/calcamento.jpg: "Cobblestones - Arlington, MA - 20200619 081516", Daderot, CC0.
+  https://commons.wikimedia.org/wiki/File:Cobblestones_-_Arlington,_MA_-_20200619_081516.jpg

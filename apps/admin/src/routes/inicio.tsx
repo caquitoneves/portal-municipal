@@ -6,6 +6,7 @@ import type { AdminSession, OrgRole } from "@portal/contracts";
 import { adminApi, ApiError, errorMessage, sessionKey } from "../lib/api.ts";
 import { modules } from "../features/site/fields.ts";
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
+const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
 
 const roles: Record<OrgRole, string> = {
   admin: "Administrador",
@@ -86,7 +87,7 @@ function Login({ onLogin }: { onLogin: (session: AdminSession) => void }) {
   );
 }
 
-export function Inicio() {
+export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -180,11 +181,16 @@ export function Inicio() {
                 to="/conteudo/$kind"
                 params={{ kind: item.kind }}
                 key={item.kind}
-                aria-current={item.kind === kind ? "page" : undefined}
+                aria-current={!appearance && item.kind === kind ? "page" : undefined}
               >
                 {item.label}
               </Link>
-            ))}
+            ))}{" "}
+            {activeOrg.role === "admin" && (
+              <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
+                Aparência
+              </Link>
+            )}
           </nav>
         )}
       </aside>
@@ -223,7 +229,15 @@ export function Inicio() {
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando conteúdo…</p>}>
-              <Workspace key={activeOrg.orgId + ":" + kind} org={activeOrg} kind={kind} />
+              {appearance ? (
+                activeOrg.role === "admin" ? (
+                  <AppearanceWorkspace key={activeOrg.orgId} orgId={activeOrg.orgId} />
+                ) : (
+                  <p role="alert">A aparência do portal é configurada por administradores.</p>
+                )
+              ) : (
+                <Workspace key={activeOrg.orgId + ":" + kind} org={activeOrg} kind={kind} />
+              )}
             </Suspense>
           ) : (
             <section className="panel padded choose-panel">

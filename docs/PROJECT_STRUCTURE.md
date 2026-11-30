@@ -25,6 +25,7 @@ portal/
 │  │  ├─ src/app/api/media/[id]/    lê imagem publicada pelo host atual
 │  │  ├─ src/app/api/revalidate/    recebe tags do worker (2.7)
 │  │  ├─ src/components/            layout, barra de acessibilidade, blocos de conteúdo
+│  │  ├─ src/appearance.ts          tema e identidade publicados pelo órgão
 │  │  ├─ src/portal-context.ts      perfil resolvido pelo proxy, por requisição
 │  │  └─ src/site-api.ts            cliente da API pública (tipado por @portal/contracts)
 │  │
@@ -32,6 +33,7 @@ portal/
 │  │  └─ src/
 │  │     ├─ routes/                 login, seleção do órgão e navegação no painel
 │  │     ├─ features/site/          conteúdo, editor em blocos, versões e auditoria
+│  │     ├─ features/appearance/    configuração e publicação da identidade visual
 │  │     └─ lib/api.ts              cliente da API administrativa
 │  │
 │  └─ api/                          NestJS: API pública, administrativa e worker
@@ -51,7 +53,7 @@ portal/
 │     │  │  ├─ documents/           cliente HTTP do services/documentos
 │     │  │  └─ auth/                sessão, MFA, guardas, contexto (usuário, órgão, papel)
 │     │  └─ modules/
-│     │     ├─ orgs/  identity/  audit/  search/  site/   M2a
+│     │     ├─ orgs/  identity/  audit/  search/  site/  appearance/   M2a
 │     │     ├─ support/  (central de ajuda M2a, chamados M5)
 │     │     ├─ transparency/ (importers/<fornecedor>/)    M3
 │     │     ├─ foi/  ombudsman/                           M4

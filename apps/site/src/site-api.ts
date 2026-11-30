@@ -1,4 +1,5 @@
 import {
+  publicAppearanceSchema,
   publicHostSchema,
   publicOrgSchema,
   publicSiteEntriesSchema,
@@ -35,6 +36,15 @@ export async function publishedEntries(host: string, kind: SiteKind) {
   );
   if (!response.ok) throw new Error("Falha ao consultar o conteúdo publicado.");
   return publicSiteEntriesSchema.parse(await response.json());
+}
+
+export async function publishedAppearance(host: string) {
+  const response = await fetch(
+    new URL("/api/public/appearance/" + encodeURIComponent(host), apiBase),
+    { cache: "no-store" },
+  );
+  if (!response.ok) throw new Error("Falha ao consultar a aparência do órgão.");
+  return publicAppearanceSchema.parse(await response.json());
 }
 
 export function mediaUrl(host: string, id: string) {

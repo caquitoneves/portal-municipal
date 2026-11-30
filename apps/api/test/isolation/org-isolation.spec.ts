@@ -1,7 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { adminSiteEntrySchema, publicSiteEntrySchema, siteVersionSchema } from "@portal/contracts";
+import {
+  adminAppearanceSchema,
+  adminSiteEntrySchema,
+  aparenciaPadrao,
+  publicSiteEntrySchema,
+  siteVersionSchema,
+} from "@portal/contracts";
 import { createHash } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -20,7 +26,14 @@ import { orgModules } from "../../src/platform/db/schema/orgs.ts";
 const password = "local-fixture-only-16";
 const schemaTables = {
   global: ["login_attempts", "memberships", "org_domains", "orgs", "sessions", "users"],
-  scoped: ["audit_events", "org_modules", "site_assets", "site_entries", "site_versions"],
+  scoped: [
+    "audit_events",
+    "org_appearance",
+    "org_modules",
+    "site_assets",
+    "site_entries",
+    "site_versions",
+  ],
 } as const;
 type Access = Awaited<ReturnType<typeof createDatabaseAccess>>;
 
@@ -163,6 +176,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "audit_events" }),
       expect.objectContaining({ name: "login_attempts" }),
       expect.objectContaining({ name: "memberships" }),
+      expect.objectContaining({ name: "org_appearance" }),
       expect.objectContaining({ name: "org_domains" }),
       {
         name: "org_modules",
@@ -517,6 +531,75 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       });
       expect(upload.statusCode).toBe(201);
       const assetId: string = upload.json().assetId;
+      const appearancePath = "/api/admin/appearance";
+      const crest = await web.inject({
+        method: "POST",
+        url: appearancePath + "/crest",
+        headers: { origin, cookie: publisher },
+        payload: {
+          type: "image/svg+xml",
+          base64: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg>',
+          ).toString("base64"),
+        },
+      });
+      expect(crest.statusCode).toBe(201);
+      const crestId: string = crest.json().assetId;
+      expect((await get(publicA + "/media/" + crestId)).statusCode).toBe(404);
+      const publicAppearance = "/api/public/appearance/";
+      expect((await get(publicAppearance + "a.localhost")).json()).toMatchObject({
+        configured: false,
+      });
+      expect(
+        (await web.inject({ method: "GET", url: appearancePath, headers: { cookie: editor } }))
+          .statusCode,
+      ).toBe(403);
+      const saved = await web.inject({
+        method: "PATCH",
+        url: appearancePath,
+        headers: { origin, cookie: publisher },
+        payload: {
+          revision: 0,
+          appearance: {
+            ...aparenciaPadrao(),
+            tema: "cidade",
+            capa: "ilustracao",
+            brasao: { assetId: crestId },
+          },
+        },
+      });
+      expect(saved.statusCode).toBe(200);
+      const appearance = adminAppearanceSchema.parse(saved.json());
+      expect(appearance.revision).toBe(1);
+      expect((await get(publicAppearance + "a.localhost")).json()).toMatchObject({
+        configured: false,
+      });
+      const madePublic = await web.inject({
+        method: "POST",
+        url: appearancePath + "/publish",
+        headers: { origin, cookie: publisher },
+        payload: { revision: appearance.revision },
+      });
+      expect(madePublic.statusCode).toBe(200);
+      const publicCrest = await get(publicA + "/media/" + crestId);
+      expect(publicCrest.statusCode).toBe(200);
+      expect(publicCrest.headers["content-type"]).toBe("image/svg+xml");
+      expect(publicCrest.headers["content-security-policy"]).toContain("sandbox");
+      expect((await get(publicB + "/media/" + crestId)).statusCode).toBe(404);
+      expect((await get(publicAppearance + "a.localhost")).json()).toMatchObject({
+        configured: true,
+        appearance: { tema: "cidade" },
+      });
+      expect((await get(publicAppearance + "b.localhost")).json()).toMatchObject({
+        configured: false,
+      });
+      const stale = await web.inject({
+        method: "POST",
+        url: appearancePath + "/publish",
+        headers: { origin, cookie: publisher },
+        payload: { revision: appearance.revision },
+      });
+      expect(stale.statusCode).toBe(409);
       const previewUrl = "/api/admin/site/media/" + assetId;
       expect((await get(previewUrl)).statusCode).toBe(401);
       const preview = await web.inject({

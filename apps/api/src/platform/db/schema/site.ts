@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { SiteKind, SiteMediaType, SitePayload, SiteState } from "@portal/contracts";
+import type { SiteKind, SitePayload, SiteState, StoredMediaType } from "@portal/contracts";
 
 const portal = pgSchema("portal");
 
@@ -33,6 +33,6 @@ export const siteAssets = portal.table("site_assets", {
     .primaryKey()
     .default(sql`portal.uuid_v7()`),
   orgId: uuid("org_id").notNull(),
-  mediaType: text("media_type").$type<SiteMediaType>().notNull(),
+  mediaType: text("media_type").$type<StoredMediaType>().notNull(),
   size: integer("size").notNull(),
 });

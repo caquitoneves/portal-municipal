@@ -1,93 +1,91 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+const key = "portal-accessibility";
+const changeEvent = "portal-accessibility-change";
+const defaultValue = "normal:1";
+let temporary: string | undefined;
 
-const preferenceEvent = "portal-accessibility-change";
-const preferenceKey = "portal-accessibility";
-const defaultPreference = "normal:1";
-
-function preference() {
-  try {
-    return window.localStorage.getItem(preferenceKey) ?? defaultPreference;
-  } catch {
-    return defaultPreference;
-  }
-}
-
-let temporaryPreference: string | undefined;
-function subscribe(onChange: () => void) {
-  window.addEventListener(preferenceEvent, onChange);
-  window.addEventListener("storage", onChange);
+function subscribe(callback: () => void) {
+  window.addEventListener(changeEvent, callback);
+  window.addEventListener("storage", callback);
   return () => {
-    window.removeEventListener(preferenceEvent, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener(changeEvent, callback);
+    window.removeEventListener("storage", callback);
   };
 }
-
-function writePreference(contrast: boolean, scale: number) {
-  temporaryPreference = (contrast ? "contrast:" : "normal:") + scale;
+function read() {
   try {
-    window.localStorage.setItem(preferenceKey, temporaryPreference);
-    temporaryPreference = undefined;
+    return temporary ?? localStorage.getItem(key) ?? defaultValue;
   } catch {
-    // Os controles continuam funcionando se o navegador bloquear o armazenamento.
+    return temporary ?? defaultValue;
   }
-  window.dispatchEvent(new Event(preferenceEvent));
 }
-
+function save(contrast: boolean, scale: number) {
+  temporary = (contrast ? "contrast:" : "normal:") + scale;
+  try {
+    localStorage.setItem(key, temporary);
+    temporary = undefined;
+  } catch {
+    // Keep the preference in memory when the browser blocks storage.
+  }
+  window.dispatchEvent(new Event(changeEvent));
+}
 type WidgetWindow = Window & { VLibrasWidget?: { initBtn?: HTMLElement } };
-let plugin: Promise<void> | undefined;
-
-function loadVLibras(): Promise<void> {
-  if (plugin) return plugin;
-  plugin = new Promise<void>((resolve, reject) => {
+function widget() {
+  const button = (window as WidgetWindow).VLibrasWidget?.initBtn;
+  const holder = button?.closest<HTMLElement>("#vlibras-access");
+  if (!holder) return button;
+  const root = holder.getRootNode();
+  if (root instanceof ShadowRoot) {
+    root.host.setAttribute("role", "region");
+    root.host.setAttribute("aria-label", "Tradução em Libras");
+  }
+  holder.style.setProperty("top", "auto", "important");
+  holder.style.setProperty("bottom", "var(--acesso-base)", "important");
+  holder.style.setProperty("right", "var(--acesso-inset)", "important");
+  return button;
+}
+let widgetPromise: Promise<HTMLElement> | undefined;
+function load() {
+  if (widgetPromise) return widgetPromise;
+  widgetPromise = new Promise<HTMLElement>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
     script.async = true;
-    const timer = window.setTimeout(fail, 15000);
+    script.fetchPriority = "low";
     function fail() {
-      window.clearTimeout(timer);
+      window.clearInterval(poll);
+      window.clearTimeout(deadline);
       script.remove();
       reject(new Error("VLibras indisponível."));
     }
-    script.onload = () => {
-      window.clearTimeout(timer);
-      resolve();
-    };
+    const poll = window.setInterval(() => {
+      const button = widget();
+      if (!button) return;
+      window.clearInterval(poll);
+      window.clearTimeout(deadline);
+      resolve(button);
+    }, 125);
+    const deadline = window.setTimeout(fail, 15000);
     script.onerror = fail;
     document.head.append(script);
-  }).catch((error: unknown) => {
-    plugin = undefined;
+  }).catch((error) => {
+    widgetPromise = undefined;
     throw error;
   });
-  return plugin;
-}
-
-async function openVLibras() {
-  await loadVLibras();
-  for (let tries = 0; tries < 150; tries++) {
-    const control = (window as WidgetWindow).VLibrasWidget?.initBtn;
-    if (control) {
-      control.focus();
-      control.click();
-      return;
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, 100));
-  }
-  throw new Error("VLibras indisponível.");
+  return widgetPromise;
 }
 
 export function AccessibilityBar() {
-  const value = useSyncExternalStore(
-    subscribe,
-    () => temporaryPreference ?? preference(),
-    () => defaultPreference,
-  );
+  const value = useSyncExternalStore(subscribe, read, () => defaultValue);
   const [mode, size] = value.split(":");
   const contrast = mode === "contrast";
   const scale = [0, 1, 2, 3].includes(Number(size)) ? Number(size) : 1;
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     document.documentElement.dataset.contraste = contrast ? "alto" : "normal";
     document.documentElement.style.setProperty(
@@ -95,85 +93,139 @@ export function AccessibilityBar() {
       [".9", "1", "1.15", "1.3"][scale]!,
     );
   }, [contrast, scale]);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void load().catch(() => undefined);
+    }, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
 
-  async function activateVLibras() {
-    if (status === "loading") return;
-    setStatus("loading");
+  async function openWidget() {
+    if (busy) return;
+    setBusy(true);
+    setStatus("Carregando VLibras…");
     try {
-      await openVLibras();
-      setStatus("ready");
+      const button = await load();
+      dialog.current?.close();
+      window.requestAnimationFrame(() => {
+        button.focus();
+        button.click();
+      });
+      setStatus("");
     } catch {
-      setStatus("error");
+      setStatus("VLibras indisponível. Use o botão novamente para tentar.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <div className="access-bar">
-      <div className="portal-wrap access-row">
-        <nav aria-label="Atalhos de acessibilidade">
-          <a href="#conteudo" accessKey="1">
-            Conteúdo <span>[1]</span>
-          </a>
-          <a href="#menu" accessKey="2">
-            Menu <span>[2]</span>
-          </a>
-          <a href="#busca" accessKey="3">
-            Busca <span>[3]</span>
-          </a>
-          <a href="#rodape" accessKey="4">
-            Rodapé <span>[4]</span>
-          </a>
-        </nav>
-        <div className="access-tools">
-          <button
-            type="button"
-            aria-pressed={contrast}
-            onClick={() => writePreference(!contrast, scale)}
-          >
-            Alto contraste
-          </button>
-          <button
-            type="button"
-            aria-label="A−, diminuir texto"
-            disabled={scale === 0}
-            onClick={() => writePreference(contrast, scale - 1)}
-          >
-            A−
-          </button>
-          <button
-            type="button"
-            aria-label="A, restaurar tamanho do texto"
-            disabled={scale === 1}
-            onClick={() => writePreference(contrast, 1)}
-          >
-            A
-          </button>
-          <button
-            type="button"
-            aria-label="A+, aumentar texto"
-            disabled={scale === 3}
-            onClick={() => writePreference(contrast, scale + 1)}
-          >
-            A+
-          </button>
-          <button
-            className="libras-control"
-            type="button"
-            aria-disabled={status === "loading"}
-            onClick={activateVLibras}
-          >
-            VLibras
-          </button>
+    <div role="region" aria-label="Controle de acessibilidade">
+      <button
+        type="button"
+        ref={trigger}
+        className="botao-acessibilidade"
+        aria-label="Acessibilidade"
+        aria-haspopup="dialog"
+        aria-controls="acessibilidade"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <svg
+          viewBox="0 0 32 32"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="16" cy="16" r="13" />
+          <circle cx="16" cy="9" r="1.3" fill="currentColor" />
+          <path strokeLinecap="round" d="M9 13l7 2 7-2m-7 2v5m0 0l-4 5m4-5l4 5" />
+        </svg>
+      </button>
+      <dialog
+        ref={dialog}
+        id="acessibilidade"
+        aria-labelledby="painel-titulo"
+        className="painel-acessibilidade"
+        onClose={() => trigger.current?.focus()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div className="painel-corpo">
+          <div className="painel-topo">
+            <h2 id="painel-titulo">Acessibilidade</h2>
+            <button
+              type="button"
+              className="fechar"
+              aria-label="Fechar o painel de acessibilidade"
+              onClick={() => dialog.current?.close()}
+            >
+              ×
+            </button>
+          </div>
+          <div className="painel-grupo" role="group" aria-label="Tamanho do texto">
+            <p className="painel-rotulo">Tamanho do texto</p>
+            <div className="painel-botoes">
+              <button
+                type="button"
+                aria-label="A−, diminuir texto"
+                disabled={scale === 0}
+                onClick={() => save(contrast, scale - 1)}
+              >
+                A−
+              </button>
+              <button
+                type="button"
+                aria-label="A, restaurar tamanho do texto"
+                onClick={() => save(contrast, 1)}
+              >
+                A
+              </button>
+              <button
+                type="button"
+                aria-label="A+, aumentar texto"
+                disabled={scale === 3}
+                onClick={() => save(contrast, scale + 1)}
+              >
+                A+
+              </button>
+            </div>
+          </div>
+          <div className="painel-grupo">
+            <button
+              type="button"
+              className="painel-linha"
+              aria-pressed={contrast}
+              onClick={() => save(!contrast, scale)}
+            >
+              Alto contraste
+            </button>
+          </div>
+          <div className="painel-grupo">
+            <button
+              type="button"
+              className="painel-linha"
+              aria-disabled={busy}
+              onClick={() => void openWidget()}
+            >
+              Abrir VLibras
+            </button>
+            <p className="libras-estado" role="status">
+              {status}
+            </p>
+          </div>
+          <div className="painel-grupo painel-rodape">
+            <button type="button" className="painel-linha" onClick={() => save(false, 1)}>
+              Restaurar o padrão
+            </button>
+            <a href="/acessibilidade">Página de acessibilidade e atalhos</a>
+          </div>
         </div>
-      </div>
-      <div className="portal-wrap" role="status">
-        {status === "loading" && <p className="access-status">Carregando VLibras…</p>}
-        {status === "error" && (
-          <p className="access-status">
-            VLibras indisponível. Acione o botão novamente para tentar.
-          </p>
-        )}
-      </div>
+      </dialog>
     </div>
   );
 }

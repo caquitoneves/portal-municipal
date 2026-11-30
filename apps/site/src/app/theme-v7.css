@@ -1,0 +1,182 @@
+/* Ajustes de integração da V7 em páginas reais. */
+.portal {
+  font-family: var(--fonte-texto);
+  color: var(--cor-tinta);
+  background: var(--papel);
+}
+.portal[data-textura="papel"] {
+  background-color: var(--papel);
+  background-image: radial-gradient(rgb(38 40 31 / 0.04) 0.5px, transparent 0.8px);
+  background-size: 9px 9px;
+}
+.portal :is(ul, ol) {
+  padding-inline-start: revert;
+}
+.portal :is(.gov-principais, .gov-mais ul, .atalhos, .temas, .cartoes, .quick-grid, .contatos) {
+  padding-inline-start: 0;
+}
+.portal .wrap {
+  width: 100%;
+}
+.portal .portal-menu {
+  flex-wrap: wrap;
+}
+.portal .footer-row .marca {
+  min-width: 0;
+}
+.portal .rodape :is(.marca strong, .marca small, nav a) {
+  color: var(--cor-tinta);
+}
+.portal .exemplos a {
+  text-decoration: underline;
+}
+.portal .brasao {
+  object-fit: contain;
+}
+.portal .brand-mark {
+  width: 2.45rem;
+  min-width: 2.45rem;
+  height: 2.9rem;
+}
+.portal .busca-interna {
+  padding-top: 1rem;
+}
+.busca-interna .campo {
+  width: min(100%, 37rem);
+  border-color: #737e74;
+}
+.portal .page-tree {
+  list-style: disc;
+}
+.portal .document-body ol {
+  list-style: decimal;
+}
+.portal .document-body ul {
+  list-style: disc;
+}
+.portal .vitrine-unica {
+  grid-template-columns: minmax(0, 1fr);
+}
+.portal .vitrine-unica .atalhos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.portal[data-tema="sereno"] .abertura .capa::before {
+  display: none;
+}
+.portal .noticias .cartao h3 {
+  margin-bottom: 0;
+}
+.portal .rodape {
+  overflow-wrap: anywhere;
+}
+.portal .rodape .contatos {
+  margin-top: 0.6rem;
+}
+.portal .pular a:focus {
+  color: #162720;
+}
+.portal .painel-acessibilidade {
+  padding: 0;
+  border: 0;
+  margin: 0 0 0 auto;
+  max-height: none;
+  visibility: visible;
+  transform: none;
+  box-shadow: none;
+  background: transparent;
+}
+.portal .painel-acessibilidade:not([open]) {
+  display: none;
+}
+.portal .painel-acessibilidade[open] {
+  display: block;
+  animation: portal-panel-in 0.22s ease-out;
+}
+.portal .painel-acessibilidade::backdrop {
+  background: rgb(13 23 21 / 0.5);
+}
+.portal .painel-corpo {
+  padding: 1.15rem 1.25rem;
+  min-height: 100%;
+  background: #fff;
+  color: var(--cor-tinta);
+}
+.portal .painel-rodape a {
+  text-decoration: underline;
+}
+.portal .fechar {
+  background: none;
+  cursor: pointer;
+}
+@keyframes portal-panel-in {
+  from {
+    translate: 100% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal .painel-acessibilidade[open] {
+    animation: none;
+  }
+}
+
+html[data-contraste="alto"] .portal {
+  --tom1: #000 !important;
+  --tom2: #000 !important;
+  --tom3: #000 !important;
+  --tom4: #fff !important;
+  --tom5: #000 !important;
+  --fundo-capa: #000 !important;
+  --meio-capa: #000 !important;
+  --geometria: #000 !important;
+  --portal-brand: #000 !important;
+  --portal-surface: #000;
+  --portal-border: #fff;
+  --portal-muted: #fff;
+  --portal-ink: #fff;
+  --portal-paper: #000;
+  --portal-focus: #ff0;
+  --papel: #000;
+  --neutro: #000;
+  --cor-tinta: #fff;
+  --cor-cinza: #fff;
+  --linha-suave: #fff;
+  background: #000 !important;
+}
+html[data-contraste="alto"]
+  .portal
+  :is(.painel-corpo, .quick-grid a, .news-card, .empty-state, .brand-mark) {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+html[data-contraste="alto"] .portal .painel-topo h2 {
+  color: #fff;
+}
+html[data-contraste="alto"] .portal .pular a:focus {
+  background: #000;
+  color: #ff0 !important;
+}
+
+@media (max-width: 48rem) {
+  .portal .cabecalho .wrap {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+  }
+  .portal .portal-menu {
+    display: flex;
+    gap: 0;
+  }
+  .portal .portal-menu a {
+    min-height: 2.2rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 40rem) {
+  .portal .vitrine-unica .atalhos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

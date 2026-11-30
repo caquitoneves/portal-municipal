@@ -168,7 +168,9 @@ Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz bin�
 
 Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizado no site com HTML semântico. Isso garante cabeçalhos em ordem, `alt` obrigatório e tabelas com cabeçalho.
 
-No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens só são servidas pelo host do órgão quando vinculadas a uma notícia publicada. A prévia de imagens no painel requer sessão e vínculo ativo e serve a mídia dentro do mesmo RLS, sem cache. Em `POST /api/admin/site/entries/:id/unpublish`, `admin` e `publicador` podem retirar uma publicação com controle de revisão. A retirada volta o item a rascunho, preserva o histórico e bloqueia a retirada de um pai com filhos publicados. O painel do 2.6 reúne escolha do órgão, edição, revisão, publicação, retirada, versões e auditoria por objeto. A fila de revalidação de publicação e retirada entra no 2.7.
+No 2.4, a API valida os blocos e mantém o rascunho separado da última versão publicada. O painel usa `/api/admin/site/entries` para conteúdo e histórico e `/api/admin/site/media` para imagens PNG, JPEG ou WebP de até 512 KiB. O site lê pelo host em `/api/public/site/:host/:kind` e `/api/public/site/:host/:kind/:slug`. Imagens são servidas pelo host do órgão quando vinculadas a notícias ou à aparência publicada. A prévia de imagens no painel requer sessão e vínculo ativo e serve a mídia dentro do mesmo RLS, sem cache. Em `POST /api/admin/site/entries/:id/unpublish`, `admin` e `publicador` podem retirar uma publicação com controle de revisão. A retirada volta o item a rascunho, preserva o histórico e bloqueia a retirada de um pai com filhos publicados. O painel do 2.6 reúne escolha do órgão, edição, revisão, publicação, retirada, versões e auditoria por objeto. A fila de revalidação de publicação e retirada entra no 2.7.
+
+No 2.5b, `org_appearance` guarda rascunho e versão publicada por órgão, com RLS forçado e controle de revisão. A rota administrativa `/api/admin/appearance` exige papel `admin` e registra as alterações na auditoria. O site recebe a versão publicada em `/api/public/appearance/:host`. Brasões e capas usam a mídia do próprio órgão. A V7 oferece os temas Cidade, Sereno e Vivo, com paleta, cantos, capa, atalhos e contatos configuráveis. Cidade é o padrão da demonstração. Sereno usa diagonais e Vivo inicia com uma capa geométrica.
 
 ### 6.3 `acts` (legislação e atos)
 
@@ -347,8 +349,8 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 
 **Acessibilidade:**
 
-- barra no topo com atalhos de teclado do eMAG (1 conteúdo, 2 menu, 3 busca, 4 rodapé), alto contraste, tamanho de fonte e link para a página de acessibilidade;
-- Controle de VLibras visível e acessível desde a primeira renderização, com carregamento do widget oficial no acionamento. Testar com teclado, NVDA e rede lenta;
+- atalhos de teclado do eMAG (1 conteúdo, 2 menu, 3 busca, 4 rodapé) visíveis ao receber foco e controle de acessibilidade em destaque, com alto contraste, tamanho de fonte e link para a página de acessibilidade;
+- o controle de acessibilidade está disponível na primeira renderização e abre o VLibras sob demanda. O widget oficial também carrega em segundo plano após a renderização inicial. Testar com teclado, NVDA e rede lenta;
 - HTML semântico, foco visível, links de pular conteúdo, contraste AA no tema de cada órgão (o painel recusa cores que não passam);
 - PDFs do Diário com tags e documentos anexados com aviso de formato e tamanho.
 

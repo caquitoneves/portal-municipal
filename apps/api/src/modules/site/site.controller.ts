@@ -118,6 +118,7 @@ export class AdminSiteController {
 
   @Get("media/:assetId")
   @Header("Cache-Control", "no-store")
+  @Header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
   @Header("X-Content-Type-Options", "nosniff")
   async media(@Req() req: FastifyRequest, @Param("assetId") id: string) {
     const { bytes, mediaType } = await this.admin.run(req, viewers, (tx, context) =>
@@ -180,6 +181,7 @@ export class PublicSiteController {
   }
 
   @Get(":host/media/:assetId")
+  @Header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
   @Header("X-Content-Type-Options", "nosniff")
   async media(@Param("host") host: string, @Param("assetId") id: string) {
     const { bytes, mediaType } = await this.withHost(host, (tx, orgId) =>

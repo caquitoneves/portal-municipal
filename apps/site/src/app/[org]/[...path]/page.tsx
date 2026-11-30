@@ -20,6 +20,7 @@ const sections = {
   paginas: "Páginas",
   noticias: "Notícias",
   acessibilidade: "Acessibilidade",
+  "protecao-de-dados": "Proteção de dados",
   busca: "Busca",
 } as const;
 
@@ -85,6 +86,23 @@ export default async function PortalPage({ params, searchParams }: Props) {
   const back = slug ? (section === "paginas" ? "/paginas" : "/noticias") : "/";
   const kind = section === "paginas" ? "page" : "news";
 
+  if (section === "protecao-de-dados")
+    return (
+      <div className="portal-wrap interior">
+        <a className="back-link" href="/">
+          ← Início
+        </a>
+        <h1>{title}</h1>
+        <div className="document-body">
+          <h2>Tradução em Libras</h2>
+          <p>
+            O portal consulta o servidor do VLibras do Governo Federal para oferecer tradução em
+            Libras. O conteúdo do portal continua disponível se a ferramenta ficar indisponível.
+          </p>
+        </div>
+      </div>
+    );
+
   if (section === "acessibilidade")
     return (
       <div className="portal-wrap interior">
@@ -94,8 +112,8 @@ export default async function PortalPage({ params, searchParams }: Props) {
         <h1>{title}</h1>
         <div className="document-body">
           <p>
-            A barra no topo oferece atalhos de navegação, alto contraste, ajustes de texto e
-            tradução em Libras.
+            Os atalhos aparecem ao receber foco. O painel lateral oferece alto contraste e ajustes
+            de texto.
           </p>
           <h2>Teclado</h2>
           <p>
@@ -109,7 +127,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
             <li>4 — Rodapé</li>
           </ul>
           <h2>VLibras</h2>
-          <p>Acione o botão VLibras na barra superior para carregar a ferramenta de tradução.</p>
+          <p>Acione o botão oficial na lateral ou use Abrir VLibras no painel de acessibilidade.</p>
         </div>
       </div>
     );

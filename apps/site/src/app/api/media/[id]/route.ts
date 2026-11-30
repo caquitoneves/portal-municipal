@@ -1,7 +1,7 @@
 import { publicAssetIdSchema } from "@portal/contracts";
 import { mediaUrl, normalizeHost } from "../../../../site-api.ts";
 
-const imageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+const imageTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml"]);
 const cacheHeaders = { "Cache-Control": "no-store" };
 
 function empty(status: number) {
@@ -26,6 +26,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       "Content-Type": type,
       ...cacheHeaders,
       "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
     },
   });
 }

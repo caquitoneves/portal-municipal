@@ -1,4 +1,8 @@
 import { Module, type DynamicModule } from "@nestjs/common";
+import {
+  AdminAppearanceController,
+  PublicAppearanceController,
+} from "./modules/appearance/appearance.controller.ts";
 import { AdminSiteController, PublicSiteController } from "./modules/site/site.controller.ts";
 import { AdminAccess } from "./platform/auth/admin-access.ts";
 import { LocalStorage } from "./platform/storage/local-storage.ts";
@@ -16,6 +20,8 @@ import { HealthController } from "./health/health.controller.ts";
     OrgsController,
     AdminSiteController,
     PublicSiteController,
+    AdminAppearanceController,
+    PublicAppearanceController,
   ],
 })
 export class AppModule {

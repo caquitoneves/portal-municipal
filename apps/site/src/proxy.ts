@@ -8,9 +8,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const org = await resolveHost(host);
     if (!org) return missing();
     const url = new URL(request.url);
-    url.pathname = "/" + org.slug + (url.pathname === "/" ? "" : url.pathname);
+    const isHome = url.pathname === "/";
+    url.pathname = "/" + org.slug + (isHome ? "" : url.pathname);
     const headers = new Headers(request.headers);
     headers.set("x-portal-resolved-host", host);
+    headers.set("x-portal-home", isHome ? "1" : "0");
     headers.set("x-portal-resolved-org", encodeURIComponent(JSON.stringify(org)));
     return NextResponse.rewrite(url, { request: { headers } });
   } catch {
@@ -29,5 +31,5 @@ function missing() {
 }
 
 export const config = {
-  matcher: ["/((?!api(?:/|$)|_next(?:/|$)|favicon.ico).*)"],
+  matcher: ["/((?!api(?:/|$)|_next(?:/|$)|fotos(?:/|$)|favicon.ico).*)"],
 };

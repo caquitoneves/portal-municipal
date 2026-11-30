@@ -1,4 +1,7 @@
 import {
+  adminAppearanceSchema,
+  type Appearance,
+  type brasaoMediaTypeSchema,
   adminSessionSchema,
   adminSiteEntriesSchema,
   adminSiteEntrySchema,
@@ -56,6 +59,25 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  appearance: (orgId: string) => request("appearance", adminAppearanceSchema, { orgId }),
+  saveAppearance: (orgId: string, revision: number, appearance: Appearance) =>
+    request("appearance", adminAppearanceSchema, {
+      orgId,
+      method: "PATCH",
+      body: { revision, appearance },
+    }),
+  publishAppearance: (orgId: string, revision: number) =>
+    request("appearance/publish", adminAppearanceSchema, {
+      orgId,
+      method: "POST",
+      body: { revision },
+    }),
+  uploadCrest: (orgId: string, type: (typeof brasaoMediaTypeSchema)["_output"], base64: string) =>
+    request("appearance/crest", mediaReceiptSchema, {
+      orgId,
+      method: "POST",
+      body: { type, base64 },
+    }),
   session: () => request("session", adminSessionSchema),
   login: (email: string, password: string) =>
     request("session/login", adminSessionSchema, { method: "POST", body: { email, password } }),

@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { SiteMediaType } from "@portal/contracts";
 import { eq, sql } from "drizzle-orm";
+import { orgAppearance } from "../../platform/db/schema/appearance.ts";
 import { siteAssets, siteEntries } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import type { MediaStorage } from "../../platform/storage/local-storage.ts";
@@ -56,7 +57,18 @@ export async function readMedia(
       .from(siteEntries)
       .where(sql`${siteEntries.published} -> 'image' ->> 'assetId' = ${assetId}`)
       .limit(1);
-    if (!attached) throw new NotFoundException("Imagem não encontrada.");
+    if (!attached) {
+      const [appearance] = await tx
+        .select({ orgId: orgAppearance.orgId })
+        .from(orgAppearance)
+        .where(
+          sql`${orgAppearance.published} -> 'brasao' ->> 'assetId' = ${assetId}
+          OR (${orgAppearance.published} ->> 'capa' = 'foto'
+            AND ${orgAppearance.published} -> 'fotoCapa' ->> 'assetId' = ${assetId})`,
+        )
+        .limit(1);
+      if (!appearance) throw new NotFoundException("Imagem não encontrada.");
+    }
   }
   try {
     const bytes = await storage.read(orgId, assetId);
