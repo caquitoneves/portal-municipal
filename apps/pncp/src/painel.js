@@ -18,6 +18,7 @@ let carregando = 0;
 let consultando = false;
 let primeiroCliente;
 let regiaoPadrao;
+let acompanhandoConsulta = false;
 
 function elemento(tag, texto, classe) {
   const no = document.createElement(tag);
@@ -156,6 +157,48 @@ async function carregar(inicial = false) {
   desenhar();
   return dados.ocupado;
 }
+async function acompanharConsulta() {
+  const no = seletor("progresso");
+  try {
+    const { consulta } = await requisitar("/api/progresso");
+    const ativa = consulta?.situacao === "consultando";
+    seletor("consultar").disabled = ativa || consultando;
+    if (ativa) {
+      acompanhandoConsulta = true;
+      const escopo = consulta.perfil ? "Primeiro cliente" : nomeRegiao(consulta.uf);
+      const pagina = consulta.pagina;
+      const modalidade = { 6: "Pregão eletrônico", 8: "Dispensa" }[pagina?.modalidade];
+      const texto = pagina
+        ? [
+            escopo,
+            modalidade ?? "Modalidade " + pagina.modalidade,
+            "Página " + pagina.pagina + (pagina.totalPaginas ? " de " + pagina.totalPaginas : ""),
+            "Oportunidades até agora: " + inteiro.format(pagina.oportunidades),
+          ].join(" · ")
+        : "Preparando consulta · " + escopo;
+      if (no.textContent !== texto) no.textContent = texto;
+      no.hidden = false;
+    } else if (acompanhandoConsulta) {
+      acompanhandoConsulta = false;
+      no.hidden = true;
+      if (!consultando) {
+        if (consulta?.situacao === "concluida") {
+          status("Consulta concluída · " + inteiro.format(consulta.total) + " oportunidade(s).");
+          if (!historico.value) await carregar();
+        } else {
+          status(
+            "A consulta terminou com falha. O último resultado salvo continua disponível.",
+            true,
+          );
+        }
+      }
+    }
+  } catch {
+    // A próxima leitura recupera o acompanhamento após uma interrupção local.
+  } finally {
+    globalThis.setTimeout(acompanharConsulta, 3000);
+  }
+}
 function ajustarCorte() {
   const corte = seletor("corte");
   corte.disabled = uf.value !== "BA";
@@ -254,7 +297,8 @@ try {
   ajustarCorte();
   perfil.disabled = false;
   status(ocupado ? "Já existe uma consulta em andamento." : "");
-  seletor("consultar").disabled = false;
+  seletor("consultar").disabled = ocupado;
+  void acompanharConsulta();
 } catch (erro) {
   status(erro.message, true);
 }

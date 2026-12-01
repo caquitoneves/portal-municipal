@@ -10,6 +10,7 @@ import {
   montarResumo,
   nomeRegiao,
   PRIMEIRO_CLIENTE,
+  type ProgressoConsulta,
 } from "./monitor.ts";
 
 export const UFS = [
@@ -103,12 +104,28 @@ async function numerosDaRodadaAnterior(
 
 export async function rodarConsulta(
   filtros: z.infer<typeof filtroSchema>,
-  { raiz = PASTA_LOCAL, agora = new Date(), consultar = consultarPncp } = {},
+  {
+    raiz = PASTA_LOCAL,
+    agora = new Date(),
+    consultar = consultarPncp,
+    informarProgresso,
+  }: {
+    raiz?: string;
+    agora?: Date;
+    consultar?: typeof consultarPncp;
+    informarProgresso?: (progresso: ProgressoConsulta) => void;
+  } = {},
 ) {
   const populacao =
     filtros.populacaoMaxima === undefined ? undefined : await carregarPopulacao(filtros.uf);
   const dia = diaLocal(agora);
-  const itens = await consultar({ ...filtros, populacao }, agora);
+  const itens = await consultar(
+    { ...filtros, populacao },
+    agora,
+    undefined,
+    undefined,
+    informarProgresso,
+  );
   const escopo = escopoDaRodada(filtros.uf, filtros.perfil);
   const anteriores = await numerosDaRodadaAnterior(raiz, escopo, dia);
   const marcados = itens.map((item) => ({

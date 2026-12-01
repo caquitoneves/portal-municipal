@@ -11,6 +11,7 @@ import {
   POPULACAO_MAXIMA_PADRAO,
   prazoEmAte3Dias,
   PRIMEIRO_CLIENTE,
+  type ProgressoConsulta,
 } from "./monitor.ts";
 import {
   escopoDaRodada,
@@ -110,7 +111,14 @@ async function lerFormulario(req: IncomingMessage) {
 }
 
 export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = {}) {
-  let ocupado = false;
+  let consultaAtual: {
+    uf: string;
+    perfil?: z.infer<typeof perfilSchema>;
+    situacao: "consultando" | "concluida" | "falhou";
+    pagina?: ProgressoConsulta;
+    total?: number;
+  } | null = null;
+  const ocupado = () => consultaAtual?.situacao === "consultando";
   return createServer(async (req, res) => {
     const host = "127.0.0.1:" + req.socket.localPort;
     const origem = "http://" + host;
@@ -125,6 +133,9 @@ export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = 
       return json(res, { erro: "Abra pelo endereço local do painel." }, 403);
     try {
       const url = new URL(req.url ?? "/", origem);
+      if (req.method === "GET" && url.pathname === "/api/progresso") {
+        return json(res, { consulta: consultaAtual });
+      }
       if (req.method === "GET" && url.pathname === "/api/painel") {
         const uf = ufSchema.parse(url.searchParams.get("uf") ?? padrao.uf);
         const dia = url.searchParams.has("dia")
@@ -142,7 +153,7 @@ export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = 
           ufs: UFS,
           padrao,
           primeiroCliente: PRIMEIRO_CLIENTE,
-          ocupado,
+          ocupado: ocupado(),
           historico: rodadas.map((rodada) => rodada.dia),
           atual: atual
             ? {
@@ -160,23 +171,32 @@ export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = 
       if (req.method === "POST" && url.pathname === "/api/consultar") {
         if (req.headers.origin !== origem || req.headers["content-type"] !== "application/json")
           return json(res, { erro: "Use o formulário do painel local." }, 403);
-        if (ocupado) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
+        if (ocupado()) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
         const entrada = filtroSchema.parse(await lerFormulario(req));
         const filtros = entrada.perfil ? { ...entrada, ...PRIMEIRO_CLIENTE } : entrada;
-        if (ocupado) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
-        ocupado = true;
+        if (ocupado()) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
+        const consulta: NonNullable<typeof consultaAtual> = {
+          uf: filtros.uf,
+          perfil: filtros.perfil,
+          situacao: "consultando",
+        };
+        consultaAtual = consulta;
         try {
-          await consultar(filtros, { raiz });
+          const rodada = await consultar(filtros, {
+            raiz,
+            informarProgresso: (pagina) => (consulta.pagina = pagina),
+          });
+          consulta.total = rodada.itens.length;
+          consulta.situacao = "concluida";
           return json(res, { ok: true });
         } catch (erro) {
+          consulta.situacao = "falhou";
           console.error(erro instanceof Error ? erro.message : String(erro));
           const mensagem =
             erro instanceof Error && erro.message.startsWith("Sem tabela de população")
               ? "O filtro por população está disponível para a Bahia. Escolha todos os órgãos para consultar outra UF."
               : "A consulta não foi concluída. O último resultado salvo continua disponível.";
           return json(res, { erro: mensagem }, 502);
-        } finally {
-          ocupado = false;
         }
       }
       const asset =

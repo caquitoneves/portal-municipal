@@ -247,11 +247,19 @@ function linkDaCompra(numero: string): string {
   return `https://pncp.gov.br/app/editais/${cnpj}/${ano}/${Number(id)}`;
 }
 
+export interface ProgressoConsulta {
+  modalidade: number;
+  pagina: number;
+  totalPaginas?: number;
+  oportunidades: number;
+}
+
 export async function consultarPncp(
   filtros: Filtros,
   agora: Date,
   requisitar: typeof fetch = fetch,
   pausaEntreTentativas = 5_000,
+  informarProgresso?: (progresso: ProgressoConsulta) => void,
 ) {
   const dia = diaLocal(agora);
   const inicio = new Date(`${dia}T00:00:00Z`);
@@ -260,6 +268,12 @@ export async function consultarPncp(
   for (const modalidade of filtros.modalidades) {
     let total = 1;
     for (let pagina = 1; pagina <= total; pagina++) {
+      informarProgresso?.({
+        modalidade,
+        pagina,
+        totalPaginas: pagina > 1 ? total : undefined,
+        oportunidades: resultados.size,
+      });
       const url = new URL(API);
       url.search = new URLSearchParams({
         dataInicial: inicio.toISOString().slice(0, 10).replaceAll("-", ""),
@@ -280,6 +294,12 @@ export async function consultarPncp(
       for (const compra of lote.data) {
         if (corresponde(compra, filtros, agora)) resultados.set(compra.numeroControlePNCP, compra);
       }
+      informarProgresso?.({
+        modalidade,
+        pagina,
+        totalPaginas: total > 0 ? total : undefined,
+        oportunidades: resultados.size,
+      });
     }
   }
   return [...resultados.values()]

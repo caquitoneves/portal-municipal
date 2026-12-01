@@ -137,6 +137,39 @@ describe("painel local do PNCP", () => {
     expect(await dados("uf=BA")).toMatchObject({ atual: { itens: [editais] } });
   });
 
+  it("permite acompanhar uma consulta em outra requisição enquanto a rodada está ativa", async () => {
+    const iniciou = Promise.withResolvers<void>();
+    const liberar = Promise.withResolvers<void>();
+    const base = await iniciar(async (_filtros, opcoes) => {
+      opcoes?.informarProgresso?.({ modalidade: 8, pagina: 2, totalPaginas: 5, oportunidades: 1 });
+      iniciou.resolve();
+      await liberar.promise;
+      return { itens: [], assunto: "", resumo: "", pasta: "" };
+    });
+    const post = fetch(base + "/api/consultar", {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify(filtros),
+    });
+    await iniciou.promise;
+    try {
+      const progresso = await fetch(base + "/api/progresso");
+      expect(await progresso.json()).toMatchObject({
+        consulta: {
+          uf: "BA",
+          situacao: "consultando",
+          pagina: { modalidade: 8, pagina: 2, totalPaginas: 5, oportunidades: 1 },
+        },
+      });
+    } finally {
+      liberar.resolve();
+    }
+    expect((await post).status).toBe(200);
+    expect(await (await fetch(base + "/api/progresso")).json()).toMatchObject({
+      consulta: { situacao: "concluida", total: 0 },
+    });
+  });
+
   it("aceita o formulário local, guarda a saída e mantém a rodada após uma falha", async () => {
     let falha = false;
     const buscar = vi.fn<typeof rodarConsulta>(async (entrada, opcoes) => {
