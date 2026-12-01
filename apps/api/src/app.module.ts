@@ -16,6 +16,10 @@ import {
   AdminTransparencyController,
   PublicTransparencyController,
 } from "./modules/transparency/transparency.controller.ts";
+import {
+  AdminOmbudsmanController,
+  PublicOmbudsmanController,
+} from "./modules/ombudsman/ombudsman.controller.ts";
 import { AdminSicController, PublicSicController } from "./modules/sic/sic.controller.ts";
 import { AttendanceNotices } from "./platform/attendance/notices.ts";
 import { HealthController } from "./health/health.controller.ts";
@@ -25,6 +29,8 @@ import { HealthController } from "./health/health.controller.ts";
     HealthController,
     PublicSicController,
     AdminSicController,
+    PublicOmbudsmanController,
+    AdminOmbudsmanController,
     IdentityController,
     OrgsController,
     AdminSiteController,

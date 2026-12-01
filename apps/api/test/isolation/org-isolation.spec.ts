@@ -3,6 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   publicTransparencyResponseSchema,
+  attendanceReceiptSchema,
+  manifestationDetailSchema,
+  manifestationListSchema,
+  manifestationPublicSchema,
+  manifestationReportSchema,
   sicDetailSchema,
   sicListSchema,
   sicPublicSchema,
@@ -50,6 +55,7 @@ const schemaTables = {
   global: ["login_attempts", "memberships", "org_domains", "orgs", "sessions", "users"],
   scoped: [
     "audit_events",
+    "ombudsman_requests",
     "org_appearance",
     "org_holidays",
     "org_modules",
@@ -414,6 +420,176 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         }),
       ]);
     } finally {
+      await web.close();
+    }
+  });
+
+  it("D3: prorroga a manifestação, responde, conta por tipo e isola o órgão", async () => {
+    const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('ouv-a', 'Ouvidoria A'), ('ouv-b', 'Ouvidoria B') RETURNING id, slug",
+    );
+    for (const { id, slug } of organizations) {
+      await owner!.query("INSERT INTO portal.org_domains (host, org_id) VALUES ($1, $2)", [
+        slug + ".localhost",
+        id,
+      ]);
+      await app!.withOrg(id, (tx) =>
+        tx.insert(orgModules).values({ orgId: id, module: "ouvidoria" }),
+      );
+    }
+    const orgA = organizations.find((row) => row.slug === "ouv-a")!.id;
+    const orgB = organizations.find((row) => row.slug === "ouv-b")!.id;
+    await admin!.query("INSERT INTO portal.org_holidays (org_id, day) VALUES ($1, '2026-12-28')", [
+      orgA,
+    ]);
+    const email = "ouvidor@example.test";
+    const secret = await hash(password);
+    const { rows } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.users (email, password_hash) VALUES ($1, $2) RETURNING id",
+      [email, secret],
+    );
+    for (const id of [orgA, orgB]) {
+      await owner!.query("INSERT INTO portal.memberships VALUES ($1, $2, 'ouvidor')", [
+        rows[0]!.id,
+        id,
+      ]);
+    }
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-25T15:00:00Z"));
+    const pub = "/api/public/ombudsman/ouv-a.localhost";
+    const adminUrl = "/api/admin/ombudsman";
+    try {
+      const body = {
+        kind: "report",
+        email: "cidadao@example.test",
+        description: "Relato fictício para a análise da unidade municipal.",
+        channel: "system",
+      };
+      const create = await web.inject({ method: "POST", url: pub, payload: body });
+      expect(create.statusCode).toBe(201);
+      const { protocol, token } = attendanceReceiptSchema.parse(create.json());
+      expect(protocol).toMatch(/^OUV-2026-/);
+      expect(
+        (await web.inject({ method: "POST", url: pub, payload: { ...body, kind: "suggestion" } }))
+          .statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await web.inject({
+            method: "POST",
+            url: pub,
+            payload: { ...body, kind: "suggestion", name: "Pessoa fictícia" },
+          })
+        ).statusCode,
+      ).toBe(201);
+      const headers = { "x-attendance-token": token };
+      const track = (base = pub) => web.inject({ method: "GET", url: base + "/tracking", headers });
+      const tracking = (await track()).json();
+      expect(manifestationPublicSchema.parse(tracking)).toMatchObject({
+        protocol,
+        kind: "report",
+        deadline: "2026-12-29",
+        status: "open",
+      });
+      expect(tracking).not.toHaveProperty("email");
+      expect(tracking).not.toHaveProperty("name");
+      expect((await track("/api/public/ombudsman/ouv-b.localhost")).statusCode).toBe(404);
+
+      const logged = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password },
+      });
+      expect(logged.statusCode).toBe(200);
+      const cookie = String(logged.headers["set-cookie"]).split(";")[0]!;
+      const authenticated = { origin, cookie };
+      const select = async (orgId: string) => {
+        expect(
+          (
+            await web.inject({
+              method: "POST",
+              url: "/api/admin/session/org",
+              headers: authenticated,
+              payload: { orgId },
+            })
+          ).statusCode,
+        ).toBe(200);
+      };
+      await select(orgA);
+      const list = async () =>
+        manifestationListSchema.parse(
+          (await web.inject({ method: "GET", url: adminUrl, headers: authenticated })).json(),
+        );
+      const item = (await list()).find((item) => item.protocol === protocol)!;
+      expect(item).toMatchObject({ daysLeft: 34, status: "open" });
+      const url = adminUrl + "/" + item.id;
+      const update = (action: string, text?: string) =>
+        web.inject({
+          method: "POST",
+          url,
+          headers: authenticated,
+          payload: { action, ...(text ? { text } : {}) },
+        });
+      expect(
+        manifestationDetailSchema.parse(
+          (await web.inject({ method: "GET", url, headers: authenticated })).json(),
+        ).name,
+      ).toBeNull();
+      await select(orgB);
+      expect(await list()).toEqual([]);
+      expect((await update("extend", "Uma justificativa de outro órgão.")).statusCode).toBe(404);
+      await select(orgA);
+      expect((await update("close")).statusCode).toBe(409);
+      const extended = await update(
+        "extend",
+        "A equipe precisa conferir os registros da demonstração.",
+      );
+      expect(extended.statusCode).toBe(201);
+      expect(manifestationDetailSchema.parse(extended.json())).toMatchObject({
+        extended: true,
+        deadline: "2027-01-25",
+      });
+      expect((await update("extend", "A segunda prorrogação não é permitida.")).statusCode).toBe(
+        409,
+      );
+      clock.mockReturnValue(Date.parse("2027-01-04T15:00:00Z"));
+      expect(
+        (await update("answer", "A Ouvidoria respondeu ao relato de demonstração.")).statusCode,
+      ).toBe(201);
+      expect((await update("close")).statusCode).toBe(201);
+      expect(manifestationPublicSchema.parse((await track()).json())).toMatchObject({
+        status: "closed",
+        history: expect.arrayContaining([
+          expect.objectContaining({
+            kind: "answer",
+            text: "A Ouvidoria respondeu ao relato de demonstração.",
+          }),
+        ]),
+      });
+      const report = await web.inject({
+        method: "GET",
+        url: adminUrl + "/report",
+        headers: authenticated,
+      });
+      expect(manifestationReportSchema.parse(report.json())).toMatchObject({
+        received: 2,
+        answered: 1,
+        averageDays: 40,
+        byKind: expect.arrayContaining([
+          { kind: "report", received: 1, answered: 1 },
+          { kind: "suggestion", received: 1, answered: 0 },
+        ]),
+      });
+    } finally {
+      clock.mockRestore();
       await web.close();
     }
   });
@@ -1307,6 +1483,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "audit_events" }),
       expect.objectContaining({ name: "login_attempts" }),
       expect.objectContaining({ name: "memberships" }),
+      expect.objectContaining({ name: "ombudsman_requests", forced: true, scopedPolicy: true }),
       expect.objectContaining({ name: "org_appearance" }),
       expect.objectContaining({ name: "org_domains" }),
       expect.objectContaining({ name: "org_holidays", forced: true, scopedPolicy: true }),

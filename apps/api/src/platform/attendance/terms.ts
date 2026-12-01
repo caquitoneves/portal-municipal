@@ -5,11 +5,13 @@ import { digest } from "../auth/session.ts";
 
 const root = new URL("../../../../../rules/", import.meta.url);
 const integer = z.number().int().positive();
-export const sicTerms = z
+const terms = z
   .object({
     sic: z.object({ response: integer, extension: integer, appeal: integer, review: integer }),
+    ombudsman: z.object({ response: integer, extension: integer }),
   })
-  .parse(JSON.parse(readFileSync(new URL("deadlines/attendance.json", root), "utf8"))).sic;
+  .parse(JSON.parse(readFileSync(new URL("deadlines/attendance.json", root), "utf8")));
+export const { sic: sicTerms, ombudsman: ombudsmanTerms } = terms;
 const national = new Set(
   z
     .object({ fixed: z.array(z.string().regex(/^\d{2}-\d{2}$/)) })

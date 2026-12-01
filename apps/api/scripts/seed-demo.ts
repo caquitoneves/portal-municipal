@@ -186,7 +186,7 @@ try {
         tx
           .insert(orgModules)
           .values(
-            ["transparencia", "esic", "acesso-informacao"].map((module) => ({
+            ["transparencia", "esic", "acesso-informacao", "ouvidoria"].map((module) => ({
               orgId: tenant.orgId,
               module,
             })),

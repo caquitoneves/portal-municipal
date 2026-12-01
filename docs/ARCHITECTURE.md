@@ -166,6 +166,7 @@ Login por e-mail e senha (Argon2id, pelo pacote `@node-rs/argon2`, que traz bin�
 - **Estrutura organizacional:** secretarias, responsáveis, endereço, horário e contato.
 - **Menus, banners e links rápidos,** com mapa do site gerado automaticamente.
 - **Busca global** em páginas, notícias, atos, Diário e serviços.
+- **Acervo de notícias:** `original_published_at` é a data editorial opcional de uma matéria migrada. `published_at` registra a publicação no Portal Municipal. A home ordena pela data editorial efetiva e apresenta a data de migração quando existe data original. O pipeline de importação fica para o primeiro cliente.
 
 Editor de conteúdo em blocos (Tiptap), salvo como JSON estruturado e renderizado no site com HTML semântico. Isso garante cabeçalhos em ordem, `alt` obrigatório e tabelas com cabeçalho.
 
@@ -297,7 +298,10 @@ XLSX e API aberta ficam para produção.
 - respostas públicas opcionais, com anonimização;
 - relatório estatístico anual automático (pedidos, atendidos, negados e motivos).
 
-**Ouvidoria (Lei 13.460):** manifestações (reclamação, denúncia, sugestão, elogio, solicitação, simplifique), com prazo de 30 dias prorrogável por mais 30, e relatório de gestão.
+**Ouvidoria (Lei 13.460):** o D3 apresenta reclamação, denúncia, sugestão, elogio e solicitação, com nome opcional apenas em denúncia. E-mail continua obrigatório para os avisos locais. A unidade e os horários vêm da aparência pública. A resposta fica no link privado, sem dados cadastrais do solicitante. A modalidade Simplifique e o tratamento reforçado da denúncia anônima ficam fora da demonstração.
+
+- `portal.ombudsman_requests` usa RLS forçado. A API pública resolve o órgão pelo host e verifica se a Ouvidoria está ativa. O painel usa o papel `ouvidor` e o órgão da sessão. O relatório agrega as cinco categorias, o total respondido e a média de dias corridos da abertura à primeira resposta.
+- Prazo de 30 dias corridos com uma prorrogação de 30, justificada e comunicada. O relógio da demonstração usa America/Bahia, exclui o dia inicial e desloca o vencimento sem expediente. D2 e D3 compartilham `platform/attendance` para protocolo, chave privada, prazos e calendário por órgão, além da fila de avisos e do Mailpit em desenvolvimento. [Lei 13.460/2017, art. 16](https://planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/l13460.htm)
 
 **Canais:** só formulário web e e-mail. Telefone não é canal do produto.
 

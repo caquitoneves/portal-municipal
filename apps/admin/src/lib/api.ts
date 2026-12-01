@@ -1,6 +1,10 @@
 import {
   adminAppearanceSchema,
   sicListSchema,
+  manifestationListSchema,
+  manifestationDetailSchema,
+  manifestationReportSchema,
+  type ManifestationAction,
   sicDetailSchema,
   sicReportSchema,
   type SicAction,
@@ -71,6 +75,13 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  manifestations: (orgId: string) => request("ombudsman", manifestationListSchema, { orgId }),
+  manifestation: (orgId: string, id: string) =>
+    request("ombudsman/" + id, manifestationDetailSchema, { orgId }),
+  manifestationUpdate: (orgId: string, id: string, body: ManifestationAction) =>
+    request("ombudsman/" + id, manifestationDetailSchema, { orgId, method: "POST", body }),
+  manifestationReport: (orgId: string) =>
+    request("ombudsman/report", manifestationReportSchema, { orgId }),
   sicRequests: (orgId: string) => request("sic", sicListSchema, { orgId }),
   sicDetail: (orgId: string, id: string) => request("sic/" + id, sicDetailSchema, { orgId }),
   sicUpdate: (orgId: string, id: string, body: SicAction) =>

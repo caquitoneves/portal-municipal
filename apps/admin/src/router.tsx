@@ -47,6 +47,11 @@ const sicRoute = createRoute({
   path: "/sic",
   component: () => <Inicio sic />,
 });
+const ombudsmanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ouvidoria",
+  component: () => <Inicio ombudsman />,
+});
 const helpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda",
@@ -63,6 +68,7 @@ const routeTree = rootRoute.addChildren([
   appearanceRoute,
   transparencyRoute,
   sicRoute,
+  ombudsmanRoute,
   helpRoute,
   helpArticleRoute,
 ]);

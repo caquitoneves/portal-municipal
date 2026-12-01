@@ -1,3 +1,4 @@
 {
-  "sic": { "response": 20, "extension": 10, "appeal": 10, "review": 5 }
+  "sic": { "response": 20, "extension": 10, "appeal": 10, "review": 5 },
+  "ombudsman": { "response": 30, "extension": 30 }
 }

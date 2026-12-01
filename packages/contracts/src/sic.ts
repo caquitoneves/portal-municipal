@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attendanceReceiptSchema, attendanceTokenSchema } from "./attendance.ts";
 
 const paragraph = z.string().trim().min(10).max(5000);
 export const sicRequestSchema = z.strictObject({
@@ -7,7 +8,7 @@ export const sicRequestSchema = z.strictObject({
   description: paragraph,
   channel: z.literal("system"),
 });
-export const sicTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const sicTokenSchema = attendanceTokenSchema;
 const outcome = z.enum(["granted", "denied"]);
 export const sicActionSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("extend"), text: paragraph }),
@@ -23,7 +24,7 @@ const event = z.object({
   at: z.iso.datetime(),
   text: z.string().optional(),
 });
-export const sicReceiptSchema = z.object({ protocol: z.string(), token: sicTokenSchema });
+export const sicReceiptSchema = attendanceReceiptSchema;
 export const sicPublicSchema = z.object({
   protocol: z.string(),
   status,

@@ -20,9 +20,11 @@ const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"))
 const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
 const SicWorkspace = lazy(() => import("../features/sic/workspace.tsx"));
+const OmbudsmanWorkspace = lazy(() => import("../features/ombudsman/workspace.tsx"));
 
 const roles: Record<OrgRole, string> = {
   sic: "SIC",
+  ouvidor: "Ouvidoria",
   admin: "Administração",
   editor: "Edição",
   publicador: "Publicação",
@@ -140,7 +142,8 @@ export function Inicio({
   appearance = false,
   transparency = false,
   sic = false,
-}: { appearance?: boolean; transparency?: boolean; sic?: boolean } = {}) {
+  ombudsman = false,
+}: { appearance?: boolean; transparency?: boolean; sic?: boolean; ombudsman?: boolean } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -221,8 +224,10 @@ export function Inicio({
   if (!session.data) return <Login onLogin={accept} />;
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
-  const inicio = !kind && !appearance && !transparency && !sic;
+  const inicio = !kind && !appearance && !transparency && !sic && !ombudsman;
   const sicOperator = activeOrg?.role === "sic";
+  const ombudsmanOperator = activeOrg?.role === "ouvidor";
+  const attendanceOperator = sicOperator || ombudsmanOperator;
 
   return (
     <div className="painel-v8" style={estilo}>
@@ -275,11 +280,19 @@ export function Inicio({
           <nav className="trilho" aria-label="Seções do painel">
             <ul>
               <li>
-                <Link to="/" aria-current={inicio ? "page" : undefined}>
+                <Link to="/" aria-current={inicio && !attendanceOperator ? "page" : undefined}>
                   <Icone nome="house" />
                   Início
                 </Link>
               </li>
+              {ombudsmanOperator && (
+                <li>
+                  <Link to="/ouvidoria" aria-current={ombudsman || inicio ? "page" : undefined}>
+                    <Icone nome="receipt" />
+                    Ouvidoria
+                  </Link>
+                </li>
+              )}
               {sicOperator && (
                 <li>
                   <Link to="/sic" aria-current={sic || inicio ? "page" : undefined}>
@@ -288,7 +301,7 @@ export function Inicio({
                   </Link>
                 </li>
               )}
-              {!sicOperator &&
+              {!attendanceOperator &&
                 trilho.map((item) => (
                   <li key={item.kind}>
                     <Link
@@ -304,7 +317,7 @@ export function Inicio({
                     </Link>
                   </li>
                 ))}
-              {!sicOperator && (
+              {!attendanceOperator && (
                 <li>
                   <Link to="/transparencia" aria-current={transparency ? "page" : undefined}>
                     <Icone nome="receipt" />
@@ -347,7 +360,13 @@ export function Inicio({
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {sic || sicOperator ? (
+              {ombudsman || ombudsmanOperator ? (
+                ombudsmanOperator ? (
+                  <OmbudsmanWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : (
+                  <p role="alert">Selecione um órgão em que você tenha o papel Ouvidoria.</p>
+                )
+              ) : sic || sicOperator ? (
                 sicOperator ? (
                   <SicWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (

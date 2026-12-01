@@ -174,6 +174,7 @@ export const papeisDemo = [
   { papel: "publicador", email: "publicador-demo@portal.example", nome: "Publicador" },
   { papel: "implantacao", email: "implantacao-demo@portal.example", nome: "Implantação Mencer" },
   { papel: "sic", email: "sic-demo@portal.example", nome: "SIC" },
+  { papel: "ouvidor", email: "ouvidor-demo@portal.example", nome: "Ouvidoria" },
   { papel: "sic", email: "sic-recurso-demo@portal.example", nome: "SIC – recursos" },
 ] as const;
 

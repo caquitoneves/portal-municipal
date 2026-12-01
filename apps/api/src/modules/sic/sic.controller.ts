@@ -21,11 +21,12 @@ import {
   sicTokenSchema,
   type SicEvent,
 } from "@portal/contracts";
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import { z } from "zod";
 import { AdminAccess } from "../../platform/auth/admin-access.ts";
 import { digest } from "../../platform/auth/session.ts";
+import { calendar } from "../../platform/attendance/calendar.ts";
 import { AttendanceNotices } from "../../platform/attendance/notices.ts";
 import {
   dateInBahia,
@@ -35,7 +36,7 @@ import {
   sicTerms,
 } from "../../platform/attendance/terms.ts";
 import { DatabaseService } from "../../platform/db/database.service.ts";
-import { orgHolidays, sicRequests } from "../../platform/db/schema/sic.ts";
+import { sicRequests } from "../../platform/db/schema/sic.ts";
 import { orgModules } from "../../platform/db/schema/orgs.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import { PublicOrganizations } from "../orgs/index.ts";
@@ -56,16 +57,6 @@ async function requireSic(tx: OrgTransaction) {
     .where(and(eq(orgModules.module, "esic"), eq(orgModules.enabled, true)))
     .limit(1);
   if (!enabled) throw new NotFoundException("e-SIC indisponível para este órgão.");
-}
-
-async function calendar(tx: OrgTransaction, today: string) {
-  return (
-    await tx
-      .select({ day: orgHolidays.day })
-      .from(orgHolidays)
-      .where(gte(orgHolidays.day, today))
-      .orderBy(asc(orgHolidays.day))
-  ).map((row) => row.day);
 }
 
 function canAppeal(row: RequestRow, day: string) {

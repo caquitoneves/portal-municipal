@@ -15,7 +15,12 @@ const config: NextConfig = {
   poweredByHeader: false,
   logging: {
     // E-SIC: URL de acompanhamento e argumentos de ações podem conter chaves privadas.
-    incomingRequests: { ignore: [/\/acesso-a-informacao\/e-sic(?:\/|$)/] },
+    incomingRequests: {
+      ignore: [
+        /\/acesso-a-informacao\/e-sic(?:\/|$)/,
+        /\/ouvidoria\/(?:manifestar|acompanhar)(?:\/|$)/,
+      ],
+    },
     serverFunctions: false,
   },
   // Preserva a origem interna quando o serviço escuta explicitamente em 127.0.0.1.
