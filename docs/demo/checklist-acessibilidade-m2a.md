@@ -4,7 +4,7 @@ Ambiente: Windows, Chromium e NVDA 2026.3.1 portátil em português do Brasil. O
 
 ## Verificado na V8 (01/12/2026)
 
-Verificação automatizada no Chromium, pela árvore de acessibilidade: nome, papel e estado de cada controle, que é o que o NVDA anuncia. A escuta com o NVDA está na seção seguinte.
+Verificação automatizada no Chromium, pela árvore de acessibilidade: nome, papel e estado de cada controle, que é o que o NVDA anuncia. A conferência com o Visualizador de fala do NVDA está na seção seguinte.
 
 | Verificação | Referência | Evidência |
 | --- | --- | --- |
@@ -12,32 +12,44 @@ Verificação automatizada no Chromium, pela árvore de acessibilidade: nome, pa
 | Abrir o painel de acessibilidade com Enter | Cartilha PNTP 2026, 13.1 (p. 176). WCAG 2.2, 2.1.1 e 4.1.2 | Diálogo "Acessibilidade" com título de nível 2, botão "Fechar o painel de acessibilidade", grupo "Tamanho do texto" (Diminuir texto, Tamanho padrão do texto, Aumentar texto), "Alto contraste", "Abrir VLibras", região de status, atalhos com link "Ver todos os atalhos" e "Restaurar o padrão". O foco entra no diálogo. |
 | Alto contraste pelo teclado | Cartilha, 13.3 (p. 178). WCAG 2.2, 4.1.2 | O botão é um alternador: `aria-pressed` passa de `false` para `true`. |
 | Esc fecha o diálogo | WCAG 2.2, 2.4.3 | Fecha e devolve o foco ao botão Acessibilidade. |
-| VLibras pelo diálogo, com teclado e rede lenta (380 ms de latência, 880 kbit/s) | WCAG 2.2, 2.1.1 | A janela do VLibras apareceu 2,6 s depois do Enter. O foco volta ao botão Acessibilidade. O Tab seguinte chega aos controles da janela: "Menu de opções", "Expandir" e "Fechar", em português. Captura em `out/m2a-fechamento/capturas/vlibras-rede-lenta.png`. |
+| VLibras pelo diálogo, com teclado e rede lenta (380 ms de latência, 880 kbit/s) | WCAG 2.2, 2.1.1 e 2.4.3 | A janela do VLibras apareceu 2,6 s depois do Enter. Desde `6f3738d`, o foco entra na janela, no botão "Menu de opções" (0,3 s em rede normal, 2,3 s em rede lenta). Os controles da janela são "Menu de opções", "Expandir" e "Fechar", em português. Captura em `out/m2a-fechamento/capturas/vlibras-rede-lenta.png`. |
 | Caminho da página | Cartilha, 13.2 (p. 177) | Na Carta de Serviços, o caminho é "Início › Carta de Serviços › 2ª via do IPTU". |
 | axe na home, notícia, busca e painel, normal e em alto contraste | WCAG 2.2 AA | Zero violações nos cenários verificados em 30/11 e 01/12/2026. |
 
-**Ponto de atenção:** depois de "Abrir VLibras", o foco não vai para a janela do VLibras. Ele volta ao botão Acessibilidade, e a janela fica a um Tab de distância. Como o widget é do Governo Federal e fica num shadow DOM, mover o foco para dentro dele dependeria do código de terceiro. Confirmar na escuta com o NVDA se o anúncio deixa claro que a janela abriu. Se não deixar, avaliar uma mensagem na região de status ("Janela do VLibras aberta. Use Tab para chegar aos controles."), que é código nosso.
+## Conferência com o Visualizador de fala do NVDA
 
-## Escuta com o NVDA (pendente, feita pelo fundador)
+O texto esperado em cada passo foi capturado do próprio NVDA 2026.3.1 portátil, em português, em 01/12/2026. A captura usou o log de fala do NVDA, que registra as mesmas frases do Visualizador de fala, enquanto um navegador automatizado fazia os passos no site e no painel de demonstração. Arquivo bruto em `out/m2a-fechamento/nvda-falas.json`.
 
-Leva cerca de 30 minutos. Abra a home em `http://localhost:3000/` no Chrome, com o NVDA ligado em modo de navegação.
+**Como preparar (cerca de 20 minutos):**
 
-| Passo | O que fazer | O que deve ser anunciado | Observado |
+1. Abra o NVDA e, no menu dele (NVDA+N), vá em **Ferramentas → Visualizador de fala**. Cada frase falada aparece numa linha nova da janela.
+2. Deixe a janela do Visualizador ao lado do Chrome. Depois do passo 1, use **Ctrl+A** e **Delete** dentro do Visualizador para limpar a janela antes de cada passo, se quiser comparar só o trecho novo.
+3. Use o Chrome com o site em `http://demo.localhost:3000/` e o NVDA em modo de navegação (o padrão em páginas da web).
+
+Pequenas diferenças de pontuação ou de quebra de linha não contam. O que importa é a sequência de palavras. Na captura, o nome do navegador aparece como "Google Chrome for Testing"; no seu, deve ser "Google Chrome".
+
+| Passo | O que fazer | Texto que deve aparecer no Visualizador de fala | Observado |
 | --- | --- | --- | --- |
-| 1 | Carregar a home | Título da página com o nome da prefeitura | |
-| 2 | Tab uma vez | "Ir para o conteúdo, link" | |
-| 3 | Tab até o botão flutuante e Enter | "Acessibilidade, diálogo", seguido do primeiro controle | |
-| 4 | Tab até "Alto contraste" e Enter | "Alto contraste, botão alternar, pressionado" (ou equivalente) | |
-| 5 | Enter de novo | "não pressionado" | |
-| 6 | Tab até "Aumentar texto" e Enter duas vezes | Nome do botão; o texto da página cresce | |
-| 7 | Esc | Volta a "Acessibilidade, botão" | |
-| 8 | Abrir o diálogo, Tab até "Abrir VLibras" e Enter | Confirmar se algo indica que a janela abriu | |
-| 9 | Tab | "Menu de opções, botão", já dentro da janela do VLibras | |
-| 10 | Tab até "Fechar" e Enter | A janela fecha; anotar para onde vai o foco | |
-| 11 | No navegador, zoom em 200% | Menu, busca, diálogo e notícia legíveis, sem rolagem horizontal | |
-| 12 | No painel (`http://127.0.0.1:5173/`), entrar com a conta de edição | Título "Início" e a tabela de rascunhos com cabeçalhos lidos por coluna | |
+| 1 | Abrir a home | `Prefeitura Municipal de Demonstração: Google Chrome janela`<br>`Prefeitura Municipal de Demonstração`<br>`Atalhos de teclado navegação marco mesma página link Alt+ 1 Ir para o conteúdo`<br>`mesma página link Alt+ 2 Ir para o menu`<br>`link Alt+ 3 Ir para a busca`<br>`mesma página link Alt+ 4 Ir para o rodapé`<br>`bâner marco Acesso à informação navegação marco lista com 6 itens link Transparência`<br>(segue lendo a barra e chega a) `Encontre os serviços da Prefeitura` | |
+| 2 | Tab uma vez | `Atalhos de teclado navegação marco Ir para o conteúdo mesma página link Alt+ 1` | |
+| 3 | Tab até o botão flutuante de acessibilidade e Enter | Ao chegar: `Acessibilidade botão abre diálogo`<br>Ao abrir: `Acessibilidade diálogo Tamanho do texto` (o NVDA lê o conteúdo do diálogo: `Libras`, `Atalhos de teclado`, `Alt+1 conteúdo, Alt+2 menu, Alt+3 busca, Alt+4 rodapé.`, `Ver todos os atalhos`)<br>`Fechar o painel de acessibilidade botão` | |
+| 4 | Tab até "Alto contraste" e Enter | Ao chegar: `Alto contraste botão de alternância não pressionado`<br>Depois do Enter: `pressionado` | |
+| 5 | Enter de novo | `não pressionado` | |
+| 6 | Tab até "Aumentar texto" e Enter | `Tamanho do texto grupo Aumentar texto botão` (o texto da página cresce; o NVDA não fala o novo tamanho) | |
+| 7 | Esc | `Acessibilidade botão abre diálogo` (pode vir antes uma linha com `Ir para o conteúdo`) | |
+| 8 | Enter para reabrir, Tab até "Abrir VLibras" e Enter | Ao chegar: `Abrir VLibras botão`<br>Depois do Enter, quando a janela do VLibras abre: `Menu de opções botão` (o foco já está dentro da janela do VLibras) | |
+| 9 | Tab | `clicável Expandir botão` | |
+| 10 | Tab até "Fechar" e Enter | Ao chegar: `Fechar botão`<br>Depois do Enter: `seção` (ver limitação abaixo) | |
+| 11 | Ctrl+mais até 200% de zoom | Nada falado. Confira visualmente: menu, busca, diálogo e notícia legíveis, sem rolagem horizontal. | |
+| 12 | No painel (`http://127.0.0.1:5173/`), Tab pelos campos de login | `E-mail edição exigido`<br>`Senha edição protegido exigido`<br>Depois de entrar: `Painel · Portal Municipal documento` | |
 
-Anote em "Observado" o que o NVDA falou de fato. Qualquer diferença do esperado vira um item de correção.
+Anote em "Observado" o que apareceu de fato. Uma frase diferente da esperada vira um item de correção.
+
+## Limitações e pendências registradas
+
+- **Foco ao abrir o VLibras: resolvido (`6f3738d`).** O widget oficial fica num shadow DOM aberto. O painel espera o primeiro controle da janela e leva o foco para ele (passo 8).
+- **Foco ao fechar o VLibras: limitação de terceiro.** Depois do botão "Fechar" da janela do VLibras, o foco cai num elemento do próprio widget que o NVDA anuncia só como `seção`, sem nome. Esse comportamento é do código do Governo Federal.
+- **Título das telas do painel: pendente.** O título da janela é sempre `Painel · Portal Municipal`, em qualquer tela. O critério WCAG 2.2 2.4.2 pede um título por tela ("Início", "Notícias" etc.). A correção é pequena, mas é do painel e fica fora da prioridade até janeiro.
 
 ## Histórico
 
