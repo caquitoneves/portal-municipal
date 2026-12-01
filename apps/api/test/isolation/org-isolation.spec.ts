@@ -19,7 +19,8 @@ import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { eq, sql } from "drizzle-orm";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { inspect } from "node:util";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { criarApp } from "../../src/app.ts";
 import { lerEnv } from "../../src/env.ts";
 import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db/with-org.ts";
@@ -702,6 +703,223 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await web.close();
     }
   }, 30_000);
+
+  describe("riscos do D1 verificados antes da camada pública", () => {
+    const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const nomes = () => readdir(fixtures).then((all) => all.filter((n) => n.endsWith(".txt")));
+    const december = { managementUnit: "9001", period: "202512" };
+    const january = { managementUnit: "9001", period: "202601" };
+    const otherUnit = { managementUnit: "9002", period: "202512" };
+    const origin = "http://127.0.0.1:5173";
+    const pass = "credencial local dos riscos";
+
+    async function adminEm(slug: string, host: string) {
+      const { rows } = await owner!.query<{ id: string }>(
+        "INSERT INTO portal.orgs (slug, name) VALUES ($1, $1) RETURNING id",
+        [slug],
+      );
+      const orgId = rows[0]!.id;
+      await owner!.query("INSERT INTO portal.org_domains (host, org_id) VALUES ($1, $2)", [
+        host,
+        orgId,
+      ]);
+      const email = `admin-${slug}@example.test`;
+      const user = await owner!.query<{ id: string }>(
+        "insert into portal.users (email, password_hash) values ($1,$2) returning id",
+        [email, await hash(pass)],
+      );
+      await owner!.query(
+        "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'admin')",
+        [user.rows[0]!.id, orgId],
+      );
+      return { orgId, email };
+    }
+
+    async function sessao(web: Awaited<ReturnType<typeof criarApp>>, email: string, orgId: string) {
+      const login = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password: pass },
+      });
+      const cookie = String(login.headers["set-cookie"]).split(";")[0]!;
+      await web.inject({
+        method: "POST",
+        url: "/api/admin/session/org",
+        headers: { origin, cookie },
+        payload: { orgId },
+      });
+      return {
+        stage: (files: { name: string; bytes: Buffer }[], scopes: (typeof december)[]) =>
+          web.inject({
+            method: "POST",
+            url: "/api/admin/transparency/loads",
+            headers: { origin, cookie },
+            payload: {
+              files: files.map((f) => ({ name: f.name, base64: f.bytes.toString("base64") })),
+              scopes,
+            },
+          }),
+        publish: (loadId: string, loadHash: string) =>
+          web.inject({
+            method: "POST",
+            url: `/api/admin/transparency/loads/${loadId}/publish`,
+            headers: { origin, cookie },
+            payload: { loadHash },
+          }),
+      };
+    }
+
+    it("CPF completo não aparece no 422 nem em nenhum log quando o empenho é recusado", async () => {
+      const { orgId, email } = await adminEm("demo-d1-cpf", "cpf.localhost");
+      const cpf = "12345678900";
+      const logs: string[] = [];
+      const guardar = (...args: unknown[]) => {
+        logs.push(
+          args.map((a) => (typeof a === "string" ? a : inspect(a, { depth: 10 }))).join(" "),
+        );
+      };
+      const espioes = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+        vi.spyOn(console, m).mockImplementation(guardar),
+      );
+      const web = await criarApp(
+        lerEnv({
+          DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+          ADMIN_ORIGIN: origin,
+        }),
+      );
+      web.useLogger({
+        log: guardar,
+        error: guardar,
+        warn: guardar,
+        debug: guardar,
+        verbose: guardar,
+        fatal: guardar,
+      });
+      await web.init();
+      try {
+        const api = await sessao(web, email, orgId);
+        const casos: Array<[string, (b: Buffer) => void]> = [
+          ["valor negativo", (b) => b.write("-000000001000000", 164 + 90, "ascii")],
+          ["competência inválida", (b) => b.write("202513", 164 + 436, "ascii")],
+          ["credor ausente", (b) => b.write(" ".repeat(50), 164 + 386, "latin1")],
+        ];
+        for (const [caso, estragar] of casos) {
+          const files = await Promise.all(
+            (await nomes()).map(async (name) => {
+              const bytes = await readFile(new URL(name, fixtures));
+              if (name.startsWith("Empenho-")) {
+                bytes.write(cpf.padEnd(14), 164 + 442, "ascii");
+                bytes.write("1", 164 + 456, "ascii");
+                bytes.write(("Material para " + cpf).padEnd(255), 164 + 106, "latin1");
+                estragar(bytes);
+              }
+              return { name, bytes };
+            }),
+          );
+          const response = await api.stage(files, [december, january]);
+          expect(response.statusCode, caso).toBe(422);
+          expect(response.body, caso).not.toContain(cpf);
+          expect(response.body, caso).not.toContain("123.456.789-00");
+        }
+        const tudo = logs.join("\n");
+        expect(tudo).not.toContain(cpf);
+        expect(tudo).not.toContain("123.456.789-00");
+        expect(await app!.withOrg(orgId, (tx) => tx.select().from(transparencyLoads))).toEqual([]);
+      } finally {
+        await web.close();
+        for (const espiao of espioes) espiao.mockRestore();
+      }
+    });
+
+    it("correção que só toca a unidade 9001 preserva a unidade 9002 intacta", async () => {
+      const { orgId, email } = await adminEm("demo-d1-unidades", "unidades.localhost");
+      const web = await criarApp(
+        lerEnv({
+          DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+          ADMIN_ORIGIN: origin,
+        }),
+      );
+      await web.init();
+      try {
+        const api = await sessao(web, email, orgId);
+        const base = await Promise.all(
+          (await nomes()).map(async (name) => ({
+            name,
+            bytes: await readFile(new URL(name, fixtures)),
+          })),
+        );
+        // Unidade 9002: previsão de receita própria em dezembro.
+        const forecast9002 = Buffer.from(base.find((f) => f.name === "PrevRec-2025.txt")!.bytes);
+        forecast9002.write("9002", 48, "ascii");
+        forecast9002.write("9002", 164 + 5, "ascii");
+        const first = [...base, { name: "PrevRec-9002-2025.txt", bytes: forecast9002 }];
+        const staged = transparencyLoadPreviewSchema.parse(
+          (await api.stage(first, [december, january, otherUnit])).json(),
+        );
+        expect((await api.publish(staged.loadId, staged.loadHash)).statusCode).toBe(200);
+
+        const publicar = (scope = "") =>
+          web.inject({ method: "GET", url: "/api/public/transparency/unidades.localhost" + scope });
+        const rows9002 = () =>
+          app!.withOrg(orgId, (tx) =>
+            tx
+              .select()
+              .from(transparencyPublications)
+              .where(eq(transparencyPublications.managementUnit, "9002")),
+          );
+        const before9002 = await rows9002();
+        const public9002 = (await publicar("?unidade=9002")).json();
+        expect(before9002).toHaveLength(1);
+        expect(public9002).toHaveLength(1);
+
+        // Correção só da unidade 9001 em dezembro (previsão alterada).
+        const corrected = base.map((f) => {
+          if (f.name !== "PrevRec-2025.txt") return f;
+          const bytes = Buffer.from(f.bytes);
+          bytes.write("0000000011000000", 164 + 27, "ascii");
+          return { ...f, bytes };
+        });
+        const correction = transparencyLoadPreviewSchema.parse(
+          (await api.stage(corrected, [december])).json(),
+        );
+        expect(correction.scopes.map((s) => [s.managementUnit, s.change])).toEqual([
+          ["9001", "revision"],
+        ]);
+        expect((await api.publish(correction.loadId, correction.loadHash)).statusCode).toBe(200);
+
+        // A unidade 9002 continua exatamente igual: mesma linha, revisão, hash e conteúdo.
+        expect(await rows9002()).toEqual(before9002);
+        expect((await publicar("?unidade=9002")).json()).toEqual(public9002);
+        // A 9001 de dezembro mudou; janeiro da 9001 ficou como estava.
+        const dez = (await publicar("?unidade=9001&competencia=202512")).json();
+        expect(dez[0].revenues[0].forecast).toBe(11_500_000);
+        const versoes9001 = await app!.withOrg(orgId, (tx) =>
+          tx
+            .select()
+            .from(transparencyPublications)
+            .where(eq(transparencyPublications.managementUnit, "9001")),
+        );
+        expect(
+          versoes9001
+            .map((v) => [v.period, v.revision])
+            .sort((x, y) => String(x).localeCompare(String(y))),
+        ).toEqual([
+          ["202512", 1],
+          ["202512", 2],
+          ["202601", 1],
+        ]);
+        // A aplicação nem tem permissão para apagar ou alterar publicações.
+        const { rows } = await rawApp!.query(
+          "select has_table_privilege(current_user, 'portal.transparency_publications', 'UPDATE,DELETE,TRUNCATE') as alteravel",
+        );
+        expect(rows).toEqual([{ alteravel: false }]);
+        expect(await app!.withOrg(orgId, verifyAuditChain)).toBe(true);
+      } finally {
+        await web.close();
+      }
+    });
+  });
 
   it("isola leitura e escrita entre órgãos e bloqueia acesso sem contexto", async () => {
     await app!.withOrg(a, (tx) => tx.insert(orgModules).values({ orgId: a, module: "site" }));

@@ -216,6 +216,9 @@ export function decodeSigaLoad(
     const documentValid =
       person === "2" ? /^\d{14}$/.test(document) : person === "1" && /^\d{11}$/.test(document);
     if (!documentValid) throw new Error("Documento do credor inválido.");
+    // Credor é campo obrigatório da consulta pública (spec D1, seção 3: vínculo
+    // obrigatório ausente é recusado). A mensagem nunca repete dados do registro.
+    if (!field(row, 386, 435)) throw new Error("Credor do empenho ausente.");
     expenses.set(id, {
       unit,
       period: month,

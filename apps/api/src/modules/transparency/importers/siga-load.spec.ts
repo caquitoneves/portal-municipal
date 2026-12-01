@@ -1,6 +1,7 @@
 import { Console } from "node:console";
 import { readdirSync, readFileSync } from "node:fs";
 import { Writable } from "node:stream";
+import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
 import { CreditorCpf, publicCsv, publicJson, publicPublication } from "../model.ts";
 import { decodeSigaLoad } from "./siga-load.ts";
@@ -37,6 +38,62 @@ describe("interpretação D1 do SIGA 105", () => {
       { number: "42", year: "2025", committed: 0, settled: 0, paid: 600_000 },
     ]);
     expect(january?.revenues).toEqual([]);
+  });
+
+  it("não repete o CPF em mensagens de erro, causas nem logs quando o empenho é recusado", () => {
+    const cpf = "12345678900";
+    const variantes = [cpf, "123.456.789-00"];
+    // Empenho de pessoa física com o CPF no documento e também no texto do objeto.
+    const comCpf = (estragar: (empenho: Buffer) => void) =>
+      files().map(([name, original]) => {
+        const bytes = Buffer.from(original);
+        if (name.startsWith("Empenho-")) {
+          bytes.write(cpf.padEnd(14), 164 + 442, "ascii");
+          bytes.write("1", 164 + 456, "ascii");
+          bytes.write(("Material para " + cpf).padEnd(255), 164 + 106, "latin1");
+          estragar(bytes);
+        }
+        return bytes;
+      });
+    const casos: Array<[string, (empenho: Buffer) => void, string]> = [
+      [
+        "valor negativo",
+        (b) => b.write("-000000001000000", 164 + 90, "ascii"),
+        "Empenho duplicado, inválido",
+      ],
+      [
+        "competência inválida",
+        (b) => b.write("202513", 164 + 436, "ascii"),
+        "Competência SIGA inválida",
+      ],
+      [
+        "credor ausente",
+        (b) => b.write(" ".repeat(50), 164 + 386, "latin1"),
+        "Credor do empenho ausente",
+      ],
+      ["data inválida", (b) => b.write("31022025", 164 + 362, "ascii"), "Data SIGA inválida"],
+    ];
+    for (const [caso, estragar, esperado] of casos) {
+      let falha: unknown;
+      try {
+        decodeSigaLoad(comCpf(estragar), scopes);
+      } catch (error) {
+        falha = error;
+      }
+      expect(falha, caso).toBeInstanceOf(Error);
+      // O que um logger imprimiria: mensagem, pilha e a cadeia de causas.
+      const textos = [String(falha), inspect(falha, { depth: 10 }), JSON.stringify(falha)];
+      for (
+        let causa = falha as Error | undefined;
+        causa;
+        causa = causa.cause as Error | undefined
+      ) {
+        textos.push(causa.message, String(causa.stack));
+      }
+      const tudo = textos.join("\n");
+      expect(tudo, caso).toContain(esperado);
+      for (const variante of variantes) expect(tudo, caso).not.toContain(variante);
+    }
   });
 
   it("mascara CPF em CSV, JSON, mensagens e logs e exige opção explícita no uso interno", () => {
