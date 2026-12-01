@@ -106,6 +106,8 @@ A conferência técnica abrangeu os 11 achados da terceira rodada. A aprovação
 
 ## Decisões recentes
 
+- **01/12/2026, estudo de TRs (proposta, aguarda o fundador):** [estudo](strategy/estudo-trs-2026-12.md) com quatro casos (América Dourada, Mata de São João, Itambé e Ouro Branco). Referência de cerca de R$ 2.160 por módulo por mês, atestado exigido também em dispensa, demonstração em todos os TRs conhecidos e publicação em DOU e jornal em 2 dos 3 casos da Bahia. Itambé (07/12) e Ouro Branco (14/12): não disputar. O Plano Norte não foi alterado; as mudanças propostas e as sete decisões pendentes estão nas seções 5 e 6 do estudo.
+
 - **01/12/2026, primeiro cliente:** o Plano Norte detalha a primeira dispensa de escopo pequeno, os marcos demonstráveis de 01/02, 15/03 e 05/04, e a revisão do canal em 22/12 se houver zero respostas após os cinco contatos iniciais e cinco acompanhamentos. O monitor local tem o perfil Primeiro cliente com histórico separado. O D1 exibe os dados de transparência, com nota estimada no D6. Implementação autorizada pelo fundador em 01/12/2026.
 
 - **01/12/2026, revisão de dezembro aprovada:** o D1 prioriza leiaute existente; o D4 gera PDF com Playwright no worker do pg-boss; o D5 exige confirmação do PNCP para indicar envio. DOU, jornal, e-mail e cadastro de fornecedores ficam fora do produto. A Mencer fica fora de lotes com esses itens quando o edital vedar consórcio ou subcontratação. Reavaliar a revenda de e-mail com 5 TRs. Preparar um pedido no INPI para a plataforma Portal Municipal, com módulos na descrição, e registrar por módulo só se o TR exigir. O calendário completo está na [revisão](strategy/revisao-2026-12.md).
