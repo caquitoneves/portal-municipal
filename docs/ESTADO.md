@@ -106,6 +106,8 @@ A conferência técnica abrangeu os 11 achados da terceira rodada. A aprovação
 
 ## Decisões recentes
 
+- **01/12/2026, primeiro cliente:** o Plano Norte detalha a primeira dispensa de escopo pequeno, os marcos demonstráveis de 01/02, 15/03 e 05/04, e a revisão do canal em 22/12 se houver zero respostas após os cinco contatos iniciais e cinco acompanhamentos. O monitor local tem o perfil Primeiro cliente com histórico separado. O D1 exibe os dados de transparência, com nota estimada no D6. Aguarda aprovação para início da implementação.
+
 - **01/12/2026, revisão de dezembro aprovada:** o D1 prioriza leiaute existente; o D4 gera PDF com Playwright no worker do pg-boss; o D5 exige confirmação do PNCP para indicar envio. DOU, jornal, e-mail e cadastro de fornecedores ficam fora do produto. A Mencer fica fora de lotes com esses itens quando o edital vedar consórcio ou subcontratação. Reavaliar a revenda de e-mail com 5 TRs. Preparar um pedido no INPI para a plataforma Portal Municipal, com módulos na descrição, e registrar por módulo só se o TR exigir. O calendário completo está na [revisão](strategy/revisao-2026-12.md).
 
 | Data | Decisão |
