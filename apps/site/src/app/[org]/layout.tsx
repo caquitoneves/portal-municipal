@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { modulosBarra, type Appearance } from "@portal/contracts";
+import { modulosBarra } from "@portal/contracts";
 import { Acessibilidade, scriptPreferencias } from "../../components/acessibilidade.tsx";
 import { Icone } from "../../components/icone.tsx";
+import { Marca } from "../../components/marca.tsx";
 import { portalContext } from "../../portal-context.ts";
 import { publishedEntries } from "../../site-api.ts";
 import { appearanceStyle, filtrosDuotone, visibleAppearance } from "../../appearance.ts";
@@ -26,40 +27,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { default: profile.name, template: "%s | " + profile.name },
     description: "Serviços, notícias e informações institucionais de " + profile.name + ".",
   };
-}
-
-/** Marca oficial (brasão e nome num só arquivo); sem ela, o brasão com o nome em texto. */
-function Marca({
-  appearance,
-  name,
-  fundoEscuro = false,
-}: {
-  appearance: Appearance;
-  name: string;
-  fundoEscuro?: boolean;
-}) {
-  const marca = fundoEscuro ? (appearance.marcaEscura ?? appearance.marca) : appearance.marca;
-  if (marca) {
-    const placa = fundoEscuro && !appearance.marcaEscura;
-    return (
-      <a className={"marca" + (placa ? " marca-placa" : "")} href="/">
-        <img
-          className="marca-imagem"
-          src={"/api/media/" + marca.assetId}
-          alt={name + ", página inicial"}
-          height={58}
-        />
-      </a>
-    );
-  }
-  return (
-    <a className="marca" href="/">
-      {appearance.brasao ? (
-        <img className="brasao" src={"/api/media/" + appearance.brasao.assetId} alt="" />
-      ) : null}
-      <strong>{name}</strong>
-    </a>
-  );
 }
 
 export default async function PortalLayout({ children, params }: Props & { children: ReactNode }) {

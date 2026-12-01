@@ -212,6 +212,9 @@ h3 {
   width: auto;
   height: 3.6rem;
 }
+.marca .marca-contraste {
+  display: none;
+}
 .marca .brasao {
   width: 3rem;
   height: 3.6rem;
@@ -1240,6 +1243,21 @@ h3 {
 }
 :root[data-contraste="alto"] img {
   filter: grayscale(1) contrast(1.2);
+}
+/* Marca no alto contraste: a versão para fundo escuro, sem filtro; sem ela, a marca
+   colorida numa placa branca (em cinza sobre preto, o nome some). */
+:root[data-contraste="alto"] .marca:has(.marca-contraste) .marca-imagem:not(.marca-contraste) {
+  display: none;
+}
+:root[data-contraste="alto"] .marca .marca-contraste {
+  display: block;
+}
+:root[data-contraste="alto"] .marca .marca-imagem {
+  filter: none;
+}
+:root[data-contraste="alto"] .cabecalho .marca:not(:has(.marca-contraste)) .marca-imagem {
+  padding: 0.3rem 0.5rem;
+  background: #fff;
 }
 :root[data-contraste="alto"] .principal::after,
 :root[data-contraste="alto"] .campanhas a::after {
