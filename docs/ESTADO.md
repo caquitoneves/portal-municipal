@@ -4,6 +4,8 @@
 
 ## Onde estamos
 
+- **Contas locais de demonstração:** o seed provisiona Administração, Edição, Publicação, Implantação Mencer, SIC e Ouvidoria, além de uma segunda conta SIC para recursos. Login e seleção do órgão fictício foram verificados nos sete perfis. As credenciais reunidas para este notebook estão em `apps/api/.local/contas-demonstracao.md`, fora do Git.
+
 - **Marco atual:** demonstração D1–D3 fechada. A Ouvidoria institucional em `/ouvidoria` oferece cinco tipos, formulário com nome opcional só em denúncia e acompanhamento por link privado. O papel `ouvidor` lista manifestações, prorroga com justificativa, responde, finaliza e consulta o relatório por tipo, total atendido e média em dias corridos até a resposta. Migrações `0013_news_original_date` e `0014_ombudsman` aplicadas no banco local.
   - **Prazos e avisos do D3:** 30 dias corridos, prorrogáveis uma vez por mais 30. O vencimento avança ao primeiro dia com expediente. Protocolo e chave privada, cálculo/calendário e fila de avisos são compartilhados com o D2. O Mailpit local recebeu confirmação, prazo, prorrogação e resposta.
   - **Verificação:** typecheck, lint, testes do monorepo e 18 integrações com PostgreSQL real. No Chromium, denúncia sem nome recebida e respondida, relatório confirmado e zero violações do axe em dez cenários, incluindo painel e celular. Na home fictícia, notícia nativa mais recente ficou em destaque e notícia migrada mostrou as duas datas. Evidências em `out/d3-validacao/resultados.json` e `out/d3-validacao/acervo.json`.
