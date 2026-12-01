@@ -7,6 +7,7 @@ import {
   manifestationDetailSchema,
   radarDashboardSchema,
   radarReportSchema,
+  type SitePayload,
   manifestationListSchema,
   manifestationPublicSchema,
   manifestationReportSchema,
@@ -646,7 +647,49 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
           payload: { ...payload, period },
         }),
       );
+    const radarEditorialPage: SitePayload = {
+      kind: "page",
+      title: "Referências do Radar",
+      body: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Página ausente",
+                marks: [{ type: "link", attrs: { href: "/paginas/ausente#topo" } }],
+              },
+              {
+                type: "text",
+                text: "Página publicada",
+                marks: [{ type: "link", attrs: { href: "/paginas/%72adar-referencia" } }],
+              },
+              {
+                type: "text",
+                text: "Externo",
+                marks: [
+                  { type: "link", attrs: { href: "https://exemplo.gov.br/paginas/ausente" } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    };
     await publish("202512", "2026-03-01T12:00:00Z");
+    await app!.withOrg(orgA, (tx) =>
+      tx.insert(siteEntries).values({
+        orgId: orgA,
+        kind: "page",
+        slug: "radar-referencia",
+        state: "published",
+        publishedAt: new Date("2026-06-15"),
+        draft: radarEditorialPage,
+        published: radarEditorialPage,
+      }),
+    );
     const origin = "http://127.0.0.1:5173";
     const web = await criarApp(
       lerEnv({
@@ -690,6 +733,9 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       const read = async () => radarDashboardSchema.parse((await get()).json());
       const initial = await read();
       expect(initial.current.score).toBe(25);
+      expect(initial.brokenLinks).toEqual([
+        { source: "/paginas/radar-referencia", target: "/paginas/ausente" },
+      ]);
       expect(initial.current.verifiedWeight).toBe(80);
       expect(initial.benchmarks.find((row) => row.cycle === 2026)?.sample).toBeGreaterThan(200);
       expect(initial.current.items.find((i) => i.id === "receitas")?.status).toBe("failed");
@@ -722,6 +768,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await select(orgB);
       const other = await read();
       expect(other.history).toEqual([]);
+      expect(other.brokenLinks).toEqual([]);
       expect(other.current.items.find((i) => i.id === "relatorio-rreo")?.attachment).toBeNull();
       expect(other.current.alerts.some((a) => a.kind === "document")).toBe(false);
       expect((await get("/reports/2026-06?format=json")).statusCode).toBe(404);

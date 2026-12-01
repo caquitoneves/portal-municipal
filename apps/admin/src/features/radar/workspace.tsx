@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import type { AdminMembership, RadarEvidence, RadarItem, RadarReport } from "@portal/contracts";
+import {
+  canSimulateRadarItem,
+  estimatedRadarScore,
+  radarEffort,
+  type AdminMembership,
+  type RadarEvidence,
+  type RadarItem,
+  type RadarReport,
+} from "@portal/contracts";
 import { adminApi, errorMessage } from "../../lib/api.ts";
+import { RadarRisks } from "./risks.tsx";
 
 const levels = { automatic: "Automático", assisted: "Assistido", documental: "Documental" };
 const states = {
@@ -15,6 +24,18 @@ const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const percent = (score: number | null) =>
   score === null ? "Sem nota" : decimal.format(score) + "%";
 const date = (value: string) => value.split("-").reverse().join("/");
+const references = [
+  ["Prata", 75],
+  ["Ouro", 85],
+  ["Diamante", 95],
+] as const;
+const thresholdsSource =
+  "https://radardatransparencia.atricon.org.br/pdf/Cartilha-PNTP-2026.pdf#page=42";
+const points = (from: number, to: number) => Math.round((to - from) * 10) / 10;
+const time = (minutes: number) =>
+  minutes < 60
+    ? minutes + " min"
+    : Math.floor(minutes / 60) + " h" + (minutes % 60 ? " " + (minutes % 60) + " min" : "");
 const month = (value: string) => value.slice(5) + "/" + value.slice(0, 4);
 const when = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -48,12 +69,106 @@ function Items({
   };
 }) {
   const [level, setLevel] = useState<keyof typeof levels | "all">("all");
+  const [selected, setSelected] = useState(new Set<RadarItem["id"]>());
+  const [quickWins, setQuickWins] = useState(false);
+  const simulated = estimatedRadarScore(report.items, selected);
+  const pending = report.items.filter(canSimulateRadarItem);
+  const impacts = new Map(
+    pending.map((item) => {
+      const alternative = new Set(selected);
+      if (!alternative.delete(item.id)) alternative.add(item.id);
+      const other = estimatedRadarScore(report.items, alternative).score;
+      const [before, after] = selected.has(item.id)
+        ? [other, simulated.score]
+        : [simulated.score, other];
+      return [item.id, before === null || after === null ? null : points(before, after)];
+    }),
+  );
+  const selectedCount = pending.filter((item) => selected.has(item.id)).length;
+  const items = report.items.filter((item) => level === "all" || item.level === level);
+  if (manage && quickWins) {
+    const ranks = new Map(
+      pending.map((item) => {
+        const standalone = estimatedRadarScore(report.items, new Set([item.id])).score;
+        const gain =
+          report.score === null || standalone === null ? 0 : points(report.score, standalone);
+        return [item.id, gain / radarEffort[item.id].minutes];
+      }),
+    );
+    items.sort((a, b) => {
+      const rank = (item: RadarItem) => ranks.get(item.id) ?? 0;
+      return (
+        Number(canSimulateRadarItem(b)) - Number(canSimulateRadarItem(a)) ||
+        rank(b) - rank(a) ||
+        radarEffort[a.id].minutes - radarEffort[b.id].minutes ||
+        b.weight - a.weight
+      );
+    });
+  }
+
   return (
     <section
       aria-label={manage ? "Itens da verificação atual" : "Itens do relatório mensal"}
       className="radar-section"
     >
       <h2>Itens de verificação</h2>
+      {manage && (
+        <section className="radar-simulator" aria-labelledby="radar-simulator-title">
+          <h3 id="radar-simulator-title">Simulador de nota · E se?</h3>
+          <p>Marque as pendências para simular o atendimento. A simulação fica nesta tela.</p>
+          <p className="radar-simulator-score" role="status" aria-atomic="true">
+            Nota atual estimada {percent(report.score)}. Nota simulada {percent(simulated.score)}.
+            {report.score !== null && simulated.score !== null && (
+              <> Ganho de {decimal.format(points(report.score, simulated.score))} p.p.</>
+            )}{" "}
+            Peso verificável na simulação {simulated.verifiedWeight} de {simulated.eligibleWeight}.
+          </p>
+          <p className="aviso demo">
+            A nota atual e a simulada são estimativas técnicas dos itens verificáveis. Elas não
+            garantem selo nem substituem a avaliação dos Tribunais de Contas.
+          </p>
+          {report.cycle === 2026 && (
+            <>
+              <h4>Distância até os limiares de referência</h4>
+              <ul className="radar-reference">
+                {references.map(([name, threshold]) => (
+                  <li key={name}>
+                    <strong>
+                      {name} · {threshold}%
+                    </strong>
+                    <span>
+                      {simulated.score === null
+                        ? "Sem nota para comparar"
+                        : simulated.score >= threshold
+                          ? "No limiar ou acima"
+                          : "Faltam " +
+                            decimal.format(points(simulated.score, threshold)) +
+                            " p.p."}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                Os selos também exigem 100% dos critérios essenciais na avaliação oficial.{" "}
+                <a href={thresholdsSource}>Cartilha PNTP 2026, p. 42</a>
+              </p>
+            </>
+          )}
+          {pending.length > 0 && (
+            <button
+              className="botao secundario"
+              type="button"
+              aria-disabled={selectedCount === 0}
+              onClick={() => {
+                if (selectedCount > 0) setSelected(new Set());
+              }}
+            >
+              Limpar simulação
+            </button>
+          )}
+          {pending.length === 0 && <p>Nenhuma pendência disponível para simular.</p>}
+        </section>
+      )}
       <div className="field radar-field">
         <label htmlFor={manage ? "radar-live-level" : "radar-report-level"}>
           Nível de verificação
@@ -71,96 +186,150 @@ function Items({
           ))}
         </select>
       </div>
-      {report.items
-        .filter((item) => level === "all" || item.level === level)
-        .map((item) => (
-          <details className="radar-item" key={item.id}>
-            <summary>
-              <strong>{item.label}</strong>
-              <span>
-                {levels[item.level]} · {states[item.status]} · peso {item.weight}
-              </span>
-            </summary>
-            <div className="radar-item-content">
-              <p>
-                <strong>Evidência</strong> {item.evidence}
-              </p>
-              <a href={item.source} target="_blank" rel="noreferrer">
-                Fonte do item {item.criterion} · {item.label}
-              </a>
-              {item.status !== "passed" && item.status !== "outside" && (
-                <>
-                  <h3>Como resolver</h3>
-                  <ol>
-                    {item.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                </>
-              )}
-              {item.attachment && (
+      {manage && (
+        <div className="field radar-field">
+          <label htmlFor="radar-sort">Ordenar itens</label>
+          <select
+            id="radar-sort"
+            value={quickWins ? "quick" : "weight"}
+            onChange={(event) => setQuickWins(event.target.value === "quick")}
+          >
+            <option value="weight">Maior peso</option>
+            <option value="quick">Maior impacto / Menor esforço</option>
+          </select>
+        </div>
+      )}
+      {items.map((item) => {
+        const effort = radarEffort[item.id];
+        const impact = impacts.get(item.id);
+        return (
+          <div className="radar-item" key={item.id}>
+            <details>
+              <summary>
+                <strong>{item.label}</strong>
+                <span>
+                  {levels[item.level]} · {states[item.status]} · peso {item.weight}
+                  {manage && (
+                    <>
+                      {" "}
+                      · esforço {effort.level} ({time(effort.minutes)})
+                    </>
+                  )}
+                </span>
+              </summary>
+              <div className="radar-item-content">
                 <p>
-                  {item.attachment.link && (
-                    <a href={item.attachment.link} target="_blank" rel="noreferrer">
-                      Abrir evidência de {item.label}
-                    </a>
-                  )}
-                  {item.attachment.fileName &&
-                    (manage ? (
-                      <a href={"/api/admin/radar/evidence/" + item.id + "/file"}>
-                        Baixar {item.attachment.fileName}
-                      </a>
-                    ) : (
-                      item.attachment.fileName
-                    ))}
+                  <strong>Evidência</strong> {item.evidence}
                 </p>
-              )}
-              {manage && item.level === "documental" && (
-                <>
-                  <form
-                    className="radar-form"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      manage.attach(item.id, new FormData(event.currentTarget));
-                    }}
-                  >
-                    <div className="field">
-                      <label htmlFor={"radar-link-" + item.id}>Link para a evidência</label>
-                      <input
-                        id={"radar-link-" + item.id}
-                        type="url"
-                        name="link"
-                        placeholder="https://"
-                        maxLength={2048}
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor={"radar-pdf-" + item.id}>Ou anexe um PDF de até 512 KiB</label>
-                      <input
-                        id={"radar-pdf-" + item.id}
-                        type="file"
-                        name="pdf"
-                        accept="application/pdf,.pdf"
-                      />
-                    </div>
-                    <button className="botao principal" disabled={manage.busy}>
-                      Anexar evidência
-                    </button>
-                  </form>
-                  {item.attachment && !item.attachment.confirmedAt && (
-                    <button
-                      className="botao principal"
-                      disabled={manage.busy}
-                      onClick={() => manage.confirm(item.id)}
+                <a href={item.source} target="_blank" rel="noreferrer">
+                  Fonte do item {item.criterion} · {item.label}
+                </a>
+                {item.status !== "passed" && item.status !== "outside" && (
+                  <>
+                    <h3>Como resolver</h3>
+                    <ol>
+                      {item.steps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+                {item.attachment && (
+                  <p>
+                    {item.attachment.link && (
+                      <a href={item.attachment.link} target="_blank" rel="noreferrer">
+                        Abrir evidência de {item.label}
+                      </a>
+                    )}
+                    {item.attachment.fileName &&
+                      (manage ? (
+                        <a href={"/api/admin/radar/evidence/" + item.id + "/file"}>
+                          Baixar {item.attachment.fileName}
+                        </a>
+                      ) : (
+                        item.attachment.fileName
+                      ))}
+                  </p>
+                )}
+                {manage && item.level === "documental" && (
+                  <>
+                    <form
+                      className="radar-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        manage.attach(item.id, new FormData(event.currentTarget));
+                      }}
                     >
-                      Confirmar conferência
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </details>
-        ))}
+                      <div className="field">
+                        <label htmlFor={"radar-link-" + item.id}>Link para a evidência</label>
+                        <input
+                          id={"radar-link-" + item.id}
+                          type="url"
+                          name="link"
+                          placeholder="https://"
+                          maxLength={2048}
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={"radar-pdf-" + item.id}>
+                          Ou anexe um PDF de até 512 KiB
+                        </label>
+                        <input
+                          id={"radar-pdf-" + item.id}
+                          type="file"
+                          name="pdf"
+                          accept="application/pdf,.pdf"
+                        />
+                      </div>
+                      <button className="botao principal" disabled={manage.busy}>
+                        Anexar evidência
+                      </button>
+                    </form>
+                    {item.attachment && !item.attachment.confirmedAt && (
+                      <button
+                        className="botao principal"
+                        disabled={manage.busy}
+                        onClick={() => manage.confirm(item.id)}
+                      >
+                        Confirmar conferência
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </details>
+            {manage && canSimulateRadarItem(item) && (
+              <div className="radar-simulate-item">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(item.id)}
+                    aria-describedby={"radar-impact-" + item.id}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelected((previous) => {
+                        const next = new Set(previous);
+                        if (checked) next.add(item.id);
+                        else next.delete(item.id);
+                        return next;
+                      });
+                    }}
+                  />
+                  Simular correção · {item.label}
+                </label>
+                <span id={"radar-impact-" + item.id}>
+                  {impact == null
+                    ? "A correção permite calcular uma nota"
+                    : "+" +
+                      decimal.format(impact) +
+                      " p.p. " +
+                      (selected.has(item.id) ? "no cenário" : "se corrigido")}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -235,6 +404,7 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
       {dashboard.isPending && <p role="status">Verificando o órgão…</p>}
       {current && (
         <>
+          <RadarRisks report={current} brokenLinks={dashboard.data?.brokenLinks ?? []} />
           <dl className="radar-overview">
             <div>
               <dt>Nota estimada</dt>
@@ -265,6 +435,7 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
           </button>
 
           <Items
+            key={org.orgId + ":" + current.cycle}
             report={current}
             manage={{
               busy,

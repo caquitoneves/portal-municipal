@@ -135,24 +135,6 @@ export const rules: Record<RadarItemId, Definition> = {
   },
 };
 
-export function estimatedScore(items: readonly RadarItem[]) {
-  const eligibleWeight = items.reduce(
-    (total, item) => total + (item.status === "outside" ? 0 : item.weight),
-    0,
-  );
-  const verified = items.filter((item) => item.status === "passed" || item.status === "failed");
-  const verifiedWeight = verified.reduce((total, item) => total + item.weight, 0);
-  const passed = verified.reduce(
-    (total, item) => total + (item.status === "passed" ? item.weight : 0),
-    0,
-  );
-  return {
-    eligibleWeight,
-    verifiedWeight,
-    score: verifiedWeight === 0 ? null : Math.round((1000 * passed) / verifiedWeight) / 10,
-  };
-}
-
 type Alert = RadarReport["alerts"][number];
 export function alert(
   kind: Alert["kind"],

@@ -1,4 +1,10 @@
-import { radarItemId, type RadarItem, type RadarItemId, type RadarReport } from "@portal/contracts";
+import {
+  estimatedRadarScore,
+  radarItemId,
+  type RadarItem,
+  type RadarItemId,
+  type RadarReport,
+} from "@portal/contracts";
 import { eq } from "drizzle-orm";
 import { dateInBahia, remainingDays } from "../../platform/attendance/terms.ts";
 import { orgAppearance } from "../../platform/db/schema/appearance.ts";
@@ -10,7 +16,8 @@ import { siteEntries } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import { consultar, exportarCsv, exportarJson } from "../transparency/consulta.ts";
 import { readPublishedScopes } from "../transparency/publication.ts";
-import { alert, cycle, estimatedScore, lrfDeadlines, rules } from "./rules.ts";
+import { brokenEditorialLinks } from "./broken-links.ts";
+import { alert, cycle, lrfDeadlines, rules } from "./rules.ts";
 
 type Observation = Pick<RadarItem, "status" | "evidence"> & {
   attachment?: RadarItem["attachment"];
@@ -43,7 +50,11 @@ function summarize(
 export async function evaluate(
   tx: OrgTransaction,
   now: Date,
-): Promise<{ report: RadarReport; contact?: string }> {
+): Promise<{
+  report: RadarReport;
+  contact?: string;
+  brokenLinks: ReturnType<typeof brokenEditorialLinks>;
+}> {
   const today = dateInBahia(now);
   const month = today.slice(0, 7);
   const [modules, scopes, appearances, site, sic, ombudsman, evidence, documents] =
@@ -51,7 +62,13 @@ export async function evaluate(
       tx.select().from(orgModules),
       readPublishedScopes(tx),
       tx.select({ published: orgAppearance.published }).from(orgAppearance).limit(1),
-      tx.select({ kind: siteEntries.kind, published: siteEntries.published }).from(siteEntries),
+      tx
+        .select({
+          kind: siteEntries.kind,
+          slug: siteEntries.slug,
+          published: siteEntries.published,
+        })
+        .from(siteEntries),
       tx.select({ deadline: sicRequests.deadline, history: sicRequests.history }).from(sicRequests),
       tx
         .select({ deadline: manifestations.deadline, answer: manifestations.answeredAt })
@@ -208,7 +225,15 @@ export async function evaluate(
     ...documents.map((d) => alert("document", d.id, d.title, d.due, today)),
   ].sort((a, b) => a.due.localeCompare(b.due));
   return {
-    report: { cycle, month, checkedAt: now.toISOString(), items, alerts, ...estimatedScore(items) },
+    report: {
+      cycle,
+      month,
+      checkedAt: now.toISOString(),
+      items,
+      alerts,
+      ...estimatedRadarScore(items),
+    },
     contact: profile?.email || undefined,
+    brokenLinks: brokenEditorialLinks(site),
   };
 }

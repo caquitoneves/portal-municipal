@@ -100,7 +100,7 @@ export class AdminRadarController {
   @Header("Cache-Control", "no-store")
   dashboard(@Req() req: FastifyRequest) {
     return this.admin.run(req, roles, async (tx) => {
-      const { report: current } = await evaluate(tx, new Date(Date.now()));
+      const { report: current, brokenLinks } = await evaluate(tx, new Date(Date.now()));
       const history = (
         await tx
           .select({ report: radarReports.report })
@@ -113,7 +113,7 @@ export class AdminRadarController {
         score,
         verifiedWeight,
       }));
-      return { current, history, benchmarks: reference() };
+      return { current, brokenLinks, history, benchmarks: reference() };
     });
   }
 

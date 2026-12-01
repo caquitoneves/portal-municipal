@@ -794,3 +794,58 @@ button:disabled {
 .radar-field {
   max-width: 20rem;
 }
+.radar-risks,
+.radar-simulator {
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  padding: 1rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.radar-risks ul {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+}
+.radar-simulator-score {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.radar-reference {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.radar-reference li {
+  display: grid;
+  gap: 0.15rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.45rem;
+  padding: 0.6rem;
+}
+.radar-simulate-item {
+  padding-inline-start: 1.2rem;
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+.radar-simulate-item label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+.radar-simulate-item input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  accent-color: var(--admin-green);
+}
+.radar-simulate-item span {
+  color: var(--admin-muted);
+}

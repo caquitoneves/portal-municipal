@@ -14,6 +14,24 @@ export const radarItemId = z.enum([
   "relatorio-rreo",
   "relatorio-rgf",
 ]);
+// Estimativas operacionais para a demonstração, em minutos por verificação.
+export const radarEffort = {
+  receitas: { level: "Médio", minutes: 60 },
+  despesas: { level: "Alto", minutes: 120 },
+  "receitas-exportacao": { level: "Baixo", minutes: 15 },
+  "despesas-exportacao": { level: "Baixo", minutes: 15 },
+  "sic-prazos": { level: "Alto", minutes: 180 },
+  "ouvidoria-prazos": { level: "Alto", minutes: 180 },
+  "sic-contatos": { level: "Baixo", minutes: 15 },
+  "ouvidoria-contatos": { level: "Baixo", minutes: 15 },
+  estrutura: { level: "Médio", minutes: 60 },
+  "relatorio-rreo": { level: "Médio", minutes: 45 },
+  "relatorio-rgf": { level: "Médio", minutes: 45 },
+} satisfies Record<
+  z.infer<typeof radarItemId>,
+  { level: "Baixo" | "Médio" | "Alto"; minutes: number }
+>;
+
 const status = z.enum(["passed", "failed", "review", "missing", "outside"]);
 const link = z.url({ protocol: /^https?$/ }).max(2048);
 const attachment = z.object({
@@ -54,6 +72,7 @@ export const radarReportSchema = z.object({
 });
 export const radarDashboardSchema = z.object({
   current: radarReportSchema,
+  brokenLinks: z.array(z.object({ source: z.string(), target: z.string() })),
   history: z.array(
     radarReportSchema.pick({
       cycle: true,
@@ -89,3 +108,30 @@ export type RadarItemId = z.infer<typeof radarItemId>;
 export type RadarItem = z.infer<typeof radarItemSchema>;
 export type RadarReport = z.infer<typeof radarReportSchema>;
 export type RadarEvidence = z.infer<typeof radarEvidenceSchema>;
+
+type ScorableItem = Pick<RadarItem, "id" | "status" | "weight">;
+
+export function canSimulateRadarItem({ status }: Pick<ScorableItem, "status">) {
+  return status !== "passed" && status !== "outside";
+}
+
+export function estimatedRadarScore(
+  items: readonly ScorableItem[],
+  hypothetical?: ReadonlySet<RadarItemId>,
+) {
+  let eligibleWeight = 0;
+  let verifiedWeight = 0;
+  let passedWeight = 0;
+  for (const item of items) {
+    if (item.status === "outside") continue;
+    eligibleWeight += item.weight;
+    const passed = item.status === "passed" || hypothetical?.has(item.id);
+    if (passed || item.status === "failed") verifiedWeight += item.weight;
+    if (passed) passedWeight += item.weight;
+  }
+  return {
+    eligibleWeight,
+    verifiedWeight,
+    score: verifiedWeight === 0 ? null : Math.round((1000 * passedWeight) / verifiedWeight) / 10,
+  };
+}
