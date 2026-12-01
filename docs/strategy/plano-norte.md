@@ -391,6 +391,14 @@ A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já di
 
 ## 13. Entrada no mercado
 
+O primeiro alvo é uma dispensa de escopo pequeno, de preferência numa prefeitura do funil com controlador interno de carreira. Priorizar site, transparência ou SIC, isolados ou numa combinação que a Mencer consiga implantar. Uma oportunidade compatível com o M2a pode avançar desde já. O primeiro atestado deve documentar os serviços de fato executados.
+
+| Semana de referência | Demonstração | Uso comercial |
+| --- | --- | --- |
+| 01/02/2027 | Site com D1 Transparência, D2 e-SIC/SIC e D3 Ouvidoria | Reunião para uma primeira contratação de escopo pequeno |
+| 15/03/2027 | Pacote integrado com Diário e fluxo de preparação ou envio confirmado ao PNCP, mais o Radar D6 | Reunião sobre um pacote de escopo compatível. Conferir separadamente a habilitação, as entregas e a forma de aceite do edital |
+| 05/04/2027 | Gravação da demonstração completa, também com Protocolo | Apresentação do conjunto de módulos |
+
 - **Dezembro de 2026:** cinco diagnósticos enviados em 01/12. Documentação e spec do D1, construção após aprovação, e-CNPJ, CNAEs, contador e um pedido de registro de software.
 - **Janeiro de 2027:** D1 e D2; certidões, SICAF, plataformas e revisão jurídica. Começar lotes semanais de 10 cidades.
 - **Fevereiro:** D3, D6 e D4. Conferir os lotes e registrar os envios efetivos enquanto avançam respostas e propostas.
@@ -409,6 +417,8 @@ A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já di
 | Abril ou maio de 2027 | Primeiro contrato |
 | Junho de 2027 | 3 prefeituras |
 | Dezembro de 2027 | 10 contratos (firme), 20 (estendida) |
+
+**Teste de canal em 22/12/2026:** após os 5 diagnósticos de 01/12 e 5 retornos de acompanhamento, se houver zero respostas, usar os mesmos 5 diagnósticos para testar um canal alternativo (LinkedIn institucional ou indicação por associação). Reservar até 10 tentativas no bloco de vendas e registrar destinatário, canal e resposta. Com pelo menos uma resposta, ampliar o canal. Com zero, revisar destinatário, mensagem e oferta antes de ampliar novos disparos. Os acompanhamentos não entram na contagem de diagnósticos enviados. A coleta de diagnósticos segue o calendário e o ponto de checagem permanece em 30/04.
 
 **Ponto de checagem e de não retorno em 30/04/2027:** 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado ou 2 propostas formais em andamento. Abaixo disso, vale a regra da seção 10.5. É também a data da próxima revisão deste plano.
 
