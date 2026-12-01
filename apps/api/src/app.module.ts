@@ -12,6 +12,7 @@ import { PublicOrganizations } from "./modules/orgs/index.ts";
 import { OrgsController } from "./modules/orgs/orgs.controller.ts";
 import { DatabaseService } from "./platform/db/database.service.ts";
 import { RevalidationQueue } from "./platform/queue/revalidation.ts";
+import { PublicTransparencyController } from "./modules/transparency/transparency.controller.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
@@ -21,6 +22,7 @@ import { HealthController } from "./health/health.controller.ts";
     OrgsController,
     AdminSiteController,
     PublicSiteController,
+    PublicTransparencyController,
     AdminAppearanceController,
     PublicAppearanceController,
   ],

@@ -241,6 +241,8 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 **Modo link:** se o órgão continuar com o portal do fornecedor, o módulo apenas organiza links por critério, e o Painel PNTP confere cada um.
 
+**Publicação no D1:** as cargas passam por validação antes de gravar. Revisões de transparência são somente de inclusão e têm RLS forçado. Unidades e competências fora da declaração preservam suas versões. A trilha registra a revisão e o hash da origem com a projeção publicada. O CPF integral fica no modelo transitório e exige opção interna explícita. A projeção persistida e as saídas públicas CSV e JSON usam o CPF mascarado.
+
 **Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, exportação em CSV e JSON, data da última atualização e identificação visível de demonstração. XLSX e API aberta ficam para produção.
 
 **Saída em produção:**
@@ -466,7 +468,7 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 
 **Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
 
-**Regra de construção:** M1 → monitor interno → M2a → D1 → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e até 24 horas de construção por semana. O M2b e os módulos em produção começam com uma prefeitura interessada.
+**Regra de construção:** M1 → monitor interno → M2a → D1 → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e preservando 15 horas semanais para vendas. O M2b e os módulos em produção começam com uma prefeitura interessada.
 
 
 **Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.

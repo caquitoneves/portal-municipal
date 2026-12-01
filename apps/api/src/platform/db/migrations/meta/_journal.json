@@ -64,6 +64,13 @@
       "when": 1795996800008,
       "tag": "0008_quem_enviou",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795996800009,
+      "tag": "0009_transparency_publications",
+      "breakpoints": true
     }
   ]
 }

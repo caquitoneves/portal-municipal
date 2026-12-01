@@ -43,4 +43,4 @@ O vínculo de liquidação e pagamento usa gestora, unidade, órgão, exercício
 | Liquidação líquida em 12/2025 | R$ 8.000,00 − R$ 1.000,00 | R$ 7.000,00 |
 | Pagamento em 01/2026 do empenho 42/2025 | Pagamento de restos a pagar | R$ 6.000,00 |
 
-A conferência acumulada desse empenho, em 31/01/2026, resulta em R$ 10.000,00 ≥ R$ 7.000,00 ≥ R$ 6.000,00. A consulta de fluxos por competência deve atribuir o pagamento a 01/2026 e manter o exercício do empenho em 2025. A série fictícia, os catálogos complementares, a conciliação transacional e as regras da projeção pública entram nos próximos recortes do D1.
+A conferência acumulada desse empenho, em 31/01/2026, resulta em R$ 10.000,00 ≥ R$ 7.000,00 ≥ R$ 6.000,00. A consulta de fluxos por competência deve atribuir o pagamento a 01/2026 e manter o exercício do empenho em 2025. A publicação valida os registros e os totais antes de atualizar as competências declaradas. As revisões anteriores permanecem na trilha. O armazenamento público recebe somente a projeção com o CPF mascarado. A série fictícia completa e os catálogos complementares entram com as telas do D1.

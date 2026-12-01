@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { SitePayload } from "@portal/contracts";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { auditEvents, type AuditSnapshot } from "../../platform/db/schema/audit.ts";
 import { siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
+import { transparencyPublications } from "../../platform/db/schema/transparency.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 
 type AuditEvent = typeof auditEvents.$inferSelect;
@@ -11,7 +11,7 @@ type EventData = Omit<AuditEvent, "hash">;
 type AuditChange = Pick<EventData, "objectId" | "action" | "before" | "after"> &
   Partial<Pick<EventData, "publishedVersion" | "publishedHash">>;
 
-export function hashPublishedContent(payload: SitePayload): string {
+export function hashPublishedContent(payload: unknown): string {
   const serialized = JSON.stringify(payload, (_key, value: unknown) => {
     // O PostgreSQL pode devolver as chaves JSONB em outra ordem. A ordem dos blocos é preservada.
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
@@ -100,7 +100,28 @@ export async function verifyAuditChain(tx: OrgTransaction): Promise<boolean> {
       return false;
     previous = event.hash;
   }
-  return verifyPublications(tx, events);
+  return (
+    (await verifyPublications(tx, events)) && (await verifyTransparencyPublications(tx, events))
+  );
+}
+
+async function verifyTransparencyPublications(
+  tx: OrgTransaction,
+  events: AuditEvent[],
+): Promise<boolean> {
+  const fingerprints = new Map(
+    events
+      .filter((event) => event.action === "transparency.publish")
+      .map((event) => [`${event.objectId}:${event.publishedVersion}`, event.publishedHash]),
+  );
+  const versions = await tx.select().from(transparencyPublications);
+  for (const version of versions) {
+    const key = `${version.objectId}:${version.revision}`;
+    if (fingerprints.get(key) !== hashPublishedContent([version.sourceHash, version.payload]))
+      return false;
+    fingerprints.delete(key);
+  }
+  return fingerprints.size === 0;
 }
 
 async function verifyPublications(tx: OrgTransaction, events: AuditEvent[]): Promise<boolean> {

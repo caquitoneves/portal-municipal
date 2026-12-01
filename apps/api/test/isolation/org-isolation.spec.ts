@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -21,6 +21,8 @@ import { lerEnv } from "../../src/env.ts";
 import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db/with-org.ts";
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
 import { verifyAuditChain } from "../../src/modules/audit/index.ts";
+import { publishSiga } from "../../src/modules/transparency/publication.ts";
+import { transparencyPublications } from "../../src/platform/db/schema/transparency.ts";
 import { auditEvents } from "../../src/platform/db/schema/audit.ts";
 import { siteAssets, siteEntries, siteVersions } from "../../src/platform/db/schema/site.ts";
 import { orgModules } from "../../src/platform/db/schema/orgs.ts";
@@ -37,6 +39,7 @@ const schemaTables = {
     "site_assets",
     "site_entries",
     "site_versions",
+    "transparency_publications",
   ],
 } as const;
 type Access = Awaited<ReturnType<typeof createDatabaseAccess>>;
@@ -147,6 +150,104 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     }
   }, 60_000);
 
+  it("preserva publicação do D1 após erro e versiona somente unidades e competências corrigidas", async () => {
+    const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const names = (await readdir(fixtures)).filter((name) => name.endsWith(".txt"));
+    const fixture = async () => Promise.all(names.map((name) => readFile(new URL(name, fixtures))));
+    const email = "carga-d1@example.test";
+    const { rows } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.users (email, password_hash) VALUES ($1, $2) RETURNING id",
+      [email, await hash(password)],
+    );
+    const userId = rows[0]!.id;
+    const { rows: orgs } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('demo-d1-duas-unidades', 'D1 fictício') RETURNING id",
+    );
+    const d1Org = orgs[0]!.id;
+    await owner!.query(
+      "INSERT INTO portal.org_domains (host, org_id) VALUES ('d1.localhost', $1)",
+      [d1Org],
+    );
+    const context = { orgId: d1Org, userId, role: "admin", ip: "127.0.0.1" } as const;
+    const december = { managementUnit: "9001", period: "202512" };
+    const january = { managementUnit: "9001", period: "202601" };
+    const other = { managementUnit: "9002", period: "202512" };
+    const first = await fixture();
+    const otherForecast = Buffer.from(first[names.indexOf("PrevRec-2025.txt")]!);
+    otherForecast.write("9002", 48, "ascii");
+    otherForecast.write("9002", 164 + 5, "ascii");
+    first.push(otherForecast);
+    const publish = (files: readonly Buffer[], scopes: readonly (typeof december)[]) =>
+      app!.withOrg(d1Org, (tx) => publishSiga(tx, context, files, scopes));
+
+    const web = await criarApp(
+      lerEnv({ NODE_ENV: "test", DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app") }),
+    );
+    await web.init();
+    try {
+      const response = async (host = "d1.localhost", query = "") =>
+        await web
+          .getHttpAdapter()
+          .getInstance()
+          .inject({ method: "GET", url: "/api/public/transparency/" + host + query });
+      await publish(first, [december, january, other]);
+      const initial = await response();
+      expect(initial.statusCode).toBe(200);
+      const initialData = initial.json();
+      expect(initialData).toHaveLength(3);
+      expect((await response("b.localhost")).json()).toEqual([]);
+
+      const invalid = await fixture();
+      invalid[names.indexOf("PagEmp2-2026-01.txt")]!.write("0000000000900000", 164 + 31, "ascii");
+      await expect(publish(invalid, [december, january])).rejects.toThrow("não conciliam");
+      expect((await response()).json()).toEqual(initialData);
+      const incompatible = (await fixture()).filter(
+        (_, index) => !names[index]!.startsWith("PagEmp2"),
+      );
+      incompatible[names.indexOf("LiqEmp-2025-12.txt")]!.write(
+        "0000000000600000",
+        164 + 27,
+        "ascii",
+      );
+      await expect(publish(incompatible, [december])).rejects.toThrow("competências preservadas");
+      expect((await response()).json()).toEqual(initialData);
+
+      const corrected = await fixture();
+      corrected[names.indexOf("PrevRec-2025.txt")]!.write("0000000011000000", 164 + 27, "ascii");
+      const commitment = corrected[names.indexOf("Empenho-2025-12.txt")]!;
+      commitment.write("12345678900   ", 164 + 442, "ascii");
+      commitment.write("1", 164 + 456, "ascii");
+      await publish(corrected, [december]);
+      await publish(corrected, [december]);
+      await publish(first, [december, january, other]);
+      const actual = (await response()).json();
+      expect(actual[0].revenues[0].forecast).toBe(11_500_000);
+      expect(actual.slice(1)).toEqual(initialData.slice(1));
+      expect(actual[0].expenses[0].creditorDocument).toBe("***.456.789-**");
+      const csv = await response("d1.localhost", "?formato=csv&unidade=9001&competencia=202512");
+      expect(csv.body).toContain("***.456.789-**");
+      expect(csv.body).not.toContain("12345678900");
+
+      const versions = await app!.withOrg(d1Org, (tx) =>
+        tx.select().from(transparencyPublications),
+      );
+      expect(versions).toHaveLength(4);
+      const history = versions.filter(
+        (row) => row.managementUnit === "9001" && row.period === "202512",
+      );
+      expect(history.map((row) => row.revision).sort()).toEqual([1, 2]);
+      expect(history.find((row) => row.revision === 1)?.payload).toEqual(initialData[0]);
+      expect(new Set(history.map((row) => row.objectId)).size).toBe(1);
+      const events = await app!.withOrg(d1Org, (tx) =>
+        tx.select().from(auditEvents).where(eq(auditEvents.action, "transparency.publish")),
+      );
+      expect(events).toHaveLength(4);
+      expect(await app!.withOrg(d1Org, verifyAuditChain)).toBe(true);
+    } finally {
+      await web.close();
+    }
+  });
+
   it("isola leitura e escrita entre órgãos e bloqueia acesso sem contexto", async () => {
     await app!.withOrg(a, (tx) => tx.insert(orgModules).values({ orgId: a, module: "site" }));
     await app!.withOrg(b, (tx) => tx.insert(orgModules).values({ orgId: b, module: "site" }));
@@ -200,6 +301,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "site_assets" }),
       expect.objectContaining({ name: "site_entries" }),
       expect.objectContaining({ name: "site_versions" }),
+      expect.objectContaining({ name: "transparency_publications" }),
       expect.objectContaining({ name: "users" }),
     ]);
     expect(unprotectedTables(await inspectTables(admin!))).toEqual([]);
