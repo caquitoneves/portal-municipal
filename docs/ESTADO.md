@@ -41,7 +41,7 @@
 - **Teto registrado (decisão do fundador):**
   - acessibilidade 100 e SEO 100: manter. A trava no CI ainda não existe; o repositório não tem pipeline de CI.
   - boas práticas 96: teto com o VLibras (`image-aspect-ratio` no pop-up do widget). Não perseguir 100.
-  - performance 96–100: home 100 com o design atual; notícia e Carta 96 até o WebP. O JavaScript (134 KiB) é dívida registrada, com Astro no M2b.
+  - performance 96–100: home 100 com o design atual; notícia e Carta 96 até o WebP. JS de 134 KiB: reavaliar com dados de uso de um cliente real.
 - **Para o M2b:** WebP no envio, no tamanho de exibição e com largura e altura gravadas, antes do primeiro cliente real; `cache-control: no-store` em `/api/media`, bug real para quem visita, sem efeito no Lighthouse; foto "calçamento" (75,7 KiB para 370×208) pela mesma pipeline; Archivo estática em 660.
 - **Aceito:** as fotos "saúde" e "calçamento" baixam mesmo com `lazy`, pelo limiar do Chrome.
 - **Prioridade definida pelo fundador (01/12/2026), substitui "adiar o M1 e concentrar no site":** site e painel estão prontos para demonstração; o gargalo agora é vender. Até o fim de janeiro de 2027, só entra código que sirva ao funil do Plano Norte (diagnóstico → e-mail → resposta → proposta). Ordem:
