@@ -162,14 +162,14 @@ function categoriaDoItem(item: string): string {
  * numa seção separada, para o relatório não misturar "achamos um problema"
  * com "não conseguimos confirmar" (CLAUDE.md regra 4).
  */
-export function montarAchados(evidencias: Evidencia[]): string | null {
+function selecionarAchados(evidencias: Evidencia[]) {
   const vistos = new Set<string>();
   // O mesmo link quebrado sai uma vez só: um achado cujos destinos já estão
   // todos num achado escolhido antes não ocupa outra vaga. Erro real do
   // segundo lote (Baianópolis, 30/11/2026): o link "Receitas" saiu no achado
   // do menu e de novo como achado próprio; "Escuta Pública" gerou LDO e LOA.
   const destinosVistos = new Set<string>();
-  const confirmados = consolidarPorItem(itensDasSecoes(evidencias))
+  return consolidarPorItem(itensDasSecoes(evidencias))
     .filter((i) => i.resultado === "nao_atende" || i.resultado === "parcial")
     .sort((a, b) => GRAVIDADE[a.resultado] - GRAVIDADE[b.resultado])
     .filter((i) => {
@@ -182,17 +182,14 @@ export function montarAchados(evidencias: Evidencia[]): string | null {
       return true;
     })
     .slice(0, MAX_ACHADOS);
+}
 
-  if (confirmados.length === 0) {
-    return null;
-  }
+function formatarAchado(i: ReturnType<typeof selecionarAchados>[number]) {
+  return `- **${nomeDoItem(i.item)}** (${situacaoPorExtenso(i.resultado)}): ${provas(i.evidencias, "evidência: ")}.`;
+}
 
-  return confirmados
-    .map(
-      (i) =>
-        `- **${nomeDoItem(i.item)}** (${situacaoPorExtenso(i.resultado)}): ${provas(i.evidencias, "evidência: ")}.`,
-    )
-    .join("\n");
+export function montarAchados(evidencias: Evidencia[]): string | null {
+  return selecionarAchados(evidencias).map(formatarAchado).join("\n") || null;
 }
 
 /**
@@ -298,7 +295,7 @@ export function montarRelatorio(
 ): string {
   const comparacao = montarComparacao(comparaveis);
   const avisoColeta = montarAvisoColeta(motivoFalhaColeta);
-  const achados = evidencias ? montarAchados(evidencias) : null;
+  const achados = evidencias ? selecionarAchados(evidencias) : [];
   const naoVerificados = evidencias ? montarNaoVerificados(evidencias) : null;
   const conferidoOk = evidencias ? montarConferidoOk(evidencias) : null;
 
@@ -329,8 +326,16 @@ export function montarRelatorio(
     blocos.push("## O que foi conferido e está ok", "", conferidoOk, "");
   }
 
-  if (achados !== null) {
-    blocos.push("## Até 3 achados principais", "", achados, "");
+  if (achados.length) {
+    blocos.push("## Até 3 achados principais", "");
+    const grupos = [
+      { resultado: "nao_atende", titulo: "### Não atende com evidência" },
+      { resultado: "parcial", titulo: "### Parcial com evidência" },
+    ];
+    for (const { resultado, titulo } of grupos) {
+      const linhas = achados.filter((item) => item.resultado === resultado).map(formatarAchado);
+      if (linhas.length) blocos.push(titulo, "", linhas.join("\n"), "");
+    }
   }
 
   if (naoVerificados !== null) {

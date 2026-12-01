@@ -34,6 +34,8 @@ Boninal: índice 80,12% (Elevado).
 
 ## Até 3 achados principais
 
+### Parcial com evidência
+
 - **Links do menu de transparência** (parcial): 1 destino(s) com atalho(s) quebrado(s) (HTTP 404): "Patrimônio Municipal" (origem https://www.soutosoares.ba.gov.br/, destino http://transparencia.sudoesteinformatica.com.br/portalPmSoutoSoares/) — evidência: https://www.soutosoares.ba.gov.br/, coletado em 29/11/2026, 17:03.
 
 ## Itens não verificados automaticamente

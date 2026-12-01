@@ -30,6 +30,8 @@ Andaraí: índice 84,77% (Elevado).
 
 ## Até 3 achados principais
 
+### Parcial com evidência
+
 - **11.9 — LDO: página da seção** (parcial): link quebrado em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site ("Prefeitura de Ibitiara-BA - Portal da Transparência - Lei de Diretrizes Orçamentárias (LDO)", destino https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo: leva a uma página de erro 404 (rota https://www.ibitiara.ba.gov.br/erro/404)) — evidência: https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-de-diretrizes-orcamentarias-ldo, coletado em 29/11/2026, 17:02.
 - **11.10 — LOA: página da seção** (parcial): link quebrado em https://www.ibitiara.ba.gov.br/portal-da-transparencia/mapa-do-site ("Prefeitura de Ibitiara-BA - Portal da Transparência - Lei Orçamentária Anual (LOA)", destino https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa: leva a uma página de erro 404 (rota https://www.ibitiara.ba.gov.br/erro/404)) — evidência: https://www.ibitiara.ba.gov.br/acesso-a-informacao/lei-orcamentaria-anual-loa, coletado em 29/11/2026, 17:02.
 
