@@ -4,7 +4,7 @@
 
 ## Onde estamos
 
-- **Marco atual:** D1 Transparência em implementação, autorizado em 01/12/2026. A [spec](specs/D1-transparencia-demo.md) tem amostra SIGA 105, leitura e conciliação dos cinco totais, projeção com CPF mascarado, revisão transacional da publicação e trilha de auditoria. Seguem as telas e o fluxo do painel. Ordem: D1 → D2 → D3 → D6 → D4 → D5 → D7, com 15 horas semanais de vendas protegidas. M2b e produção por módulo aguardam uma prefeitura interessada.
+- **Marco atual:** D1 Transparência em implementação, autorizado em 01/12/2026. A [spec](specs/D1-transparencia-demo.md) tem amostra SIGA 105, leitura e conciliação dos cinco totais, projeção com CPF mascarado, revisão transacional da publicação e trilha de auditoria. Seguem a API administrativa de carga (prévia e publicação) e as telas do painel. Ordem: D1 → importador de acervo → D2 → D3 → D6 → D4 → D5 → D7, com 15 horas semanais de vendas protegidas. M2b e produção por módulo aguardam uma prefeitura interessada.
 - **Marco anterior, M2a (base e site de demonstração).** **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). **Passo 2.2 concluído em 30/11/2026** (papéis separados, migração Drizzle, RLS, função de resolução por host e testes com PostgreSQL real). O volume local do Postgres foi preservado. **Passo 2.3 concluído** (resolução do órgão por host, login Argon2id, sessão revogável no banco, seleção por membership e limites por IP e conta).
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
@@ -106,6 +106,7 @@ A conferência técnica abrangeu os 11 achados da terceira rodada. A aprovação
 
 ## Decisões recentes
 
+- **01/12/2026, Plano Norte 3.1 (decisões do fundador):** as sete pendências da seção 21 foram decididas e a seção virou registro histórico. Publicação legal fora do produto (reavaliar com 10 TRs completos); solução de falha crítica em 48 horas úteis e 99,5% ao mês em contrato; presencial só na Bahia até o primeiro atestado; atendimento 100% por escrito, sem disputar TR com telefone como canal único; tabela por item aprovada; importador de acervo logo depois do D1; ACT orçada antes de propor o Diário em produção.
 - **01/12/2026, Plano Norte 3.0 (pedido do fundador):** reorganizado com o [estudo do PNCP](research/mercado-pncp-2026-12.md) (265 contratos de prefeituras de 2025–2026) e o estudo dos quatro TRs.
   - Nordeste com mediana de R$ 2.500 por mês, contra R$ 537 no Sul e no Sudeste; Bahia com R$ 3.793.
   - MG e SP saem da prospecção ativa em 2027.

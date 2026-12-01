@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @dudepay
 
-**Versão 3.0 · reorganizada em 01/12/2026 com a evidência de mercado do PNCP e de quatro TRs reais · próxima revisão no ponto de checagem de 30/04/2027 · horizonte 2027–2028.** Fatos vêm com fonte; estimativas e hipóteses vêm marcadas como tal.
+**Versão 3.1 · decisões da seção 21 tomadas em 01/12/2026, sobre a 3.0 reorganizada no mesmo dia com a evidência do PNCP e de quatro TRs · próxima revisão no ponto de checagem de 30/04/2027 · horizonte 2027–2028.** Fatos vêm com fonte; estimativas e hipóteses vêm marcadas como tal.
 
 > **O que mudou na 3.0, e por quê.** Dois estudos de 01/12/2026: o [mercado no PNCP](../research/mercado-pncp-2026-12.md) (265 contratos de prefeituras de 2025–2026) e os [quatro TRs](estudo-trs-2026-12.md) (América Dourada, Mata de São João, Itambé e Ouro Branco).
 > - O Nordeste paga cerca de 5 vezes mais que o Sul e o Sudeste. A transparência vale cerca de 3 vezes mais que o site.
@@ -10,7 +10,7 @@ Nov 28, 2026 · @dudepay
 > - O atestado é exigido até em dispensa.
 > - O maior fornecedor da Bahia (IMAP, plataforma SAI) já vende monitoramento ao controle interno.
 >
-> Mudaram as seções 1.2, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 15, 18 e 19, e entrou a seção 21 (decisões pendentes). As decisões congeladas que mudaram têm a justificativa escrita nesses dois estudos (regra 1.4).
+> Mudaram as seções 1.2, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 15, 18 e 19, e entrou a seção 21. **Na 3.1** (mesmo dia), o fundador tomou as sete decisões pendentes: a seção 21 virou o registro delas, e as seções 7, 8.2, 9.1, 9.2, 9.4, 12, 18 e 19 foram atualizadas. As decisões congeladas que mudaram têm a justificativa escrita nesses dois estudos (regra 1.4).
 
 ## 1. O norte
 
@@ -162,7 +162,7 @@ Os números são do ciclo 2026 e de uma amostra do PNCP; precisam ser atualizado
   - é o fornecedor das cidades do funil em que o M1 identifica o SAI (Piatã, Jitaúna, Adustina, Almadina, Aramari, Brejões, Nordestina).
 
   **O diagnóstico do M1 já é o argumento de troca:** os achados conferidos do RREO e da LDO/LOA nesses portais mostram o que o monitoramento do incumbente não pegou.
-- **Publicação legal na Bahia:** EGBA (Diário do Estado, por inexigibilidade) e empresas como IBDM e o próprio IMAP vendem pacotes em que DOU e jornal são de 76% a 95% do valor (seção 21).
+- **Publicação legal na Bahia:** EGBA (Diário do Estado, por inexigibilidade) e empresas como IBDM e o próprio IMAP vendem pacotes em que DOU e jornal são de 76% a 95% do valor. A publicação legal fica fora do produto (seção 21, decisão 1).
 - **Fornecedores regionais de site:** NucleoGov (GO, MG e TO), Assesi (MA e CE), CETASP (PE e PB), Rorato & Molero e Instar (Sul e Sudeste), entre outros. No Sul e no Sudeste, o site custa de R$ 100 a R$ 600 por mês.
 - **Portal Modelo do Interlegis**, gratuito e usado por mais de 1.200 câmaras: por isso câmaras ficam fora do foco, salvo para serviços complementares.
 - **Diários de associações de municípios e dos estados:** AMM em MG, PROCERGS no RS, EGBA na BA. Por isso o Diário é opcional.
@@ -227,15 +227,15 @@ O monitor do PNCP e das demais fontes públicas serve só para a nossa prospecç
 
 **Licença mensal por módulo, mais implantação como item próprio, paga na conclusão.** É assim que os TRs compram (seção 4.3). **Mudança da 3.0:** a versão 2.x dizia "sem taxa de implantação" e um pacote único de R$ 2.500. Os TRs reais separam a implantação, e o pacote único não cabe na tabela de itens de um TR.
 
-**Tabela de referência para a Bahia e o Nordeste** (hipótese a testar; mediana regional de R$ 2.500 por mês, Bahia R$ 3.793):
+**Tabela de preços por item para a Bahia e o Nordeste, aprovada em 01/12/2026** para as primeiras propostas (mediana regional de R$ 2.500 por mês, Bahia R$ 3.793). Revisão em 30/04/2027:
 
 | Item | Referência | Base da evidência |
 | --- | --- | --- |
-| Implantação, migração e treinamento | R$ 2.500 a R$ 3.500, uma vez, na conclusão | Ouro Branco, R$ 2.496,67; custo interno de cerca de 40 horas (R$ 1.760) |
+| Implantação, migração e treinamento | R$ 2.500 a R$ 3.500, uma vez, na conclusão. Inclui o treinamento e a prova de conceito presenciais na Bahia (9.4) e a migração de acervo pelo importador (12) | Ouro Branco, R$ 2.496,67; custo interno de cerca de 40 horas (R$ 1.760), mais o deslocamento |
 | **Transparência com o Radar** (para o controle interno) | **R$ 2.500 por mês** | "Só transparência": mediana nacional de R$ 3.100; IMAP: R$ 2.500 a R$ 5.440 por mês na BA |
 | Site com acesso à informação | R$ 1.000 por mês | "Só site": mediana de R$ 962; Itambé R$ 2.156,75 e Ouro Branco R$ 2.163,33 incluem mais itens |
 | e-SIC e ouvidoria | R$ 600 por mês | "Site e e-SIC": R$ 1.400 |
-| Diário Oficial | R$ 800 a R$ 1.500 por mês, a confirmar com o D4 e a ACT | "Só Diário": mediana de R$ 472 (muitas associações e estados); Itambé: R$ 2.166,67 com certificação e carimbo do tempo |
+| Diário Oficial | R$ 800 a R$ 1.500 por mês. **Só entra em proposta de produção depois de orçada uma ACT** (carimbo do tempo) e com o serviço de assinatura ICP-Brasil pronto. O D4 de demonstração não promete assinatura nem carimbo | "Só Diário": mediana de R$ 472 (muitas associações e estados); Itambé: R$ 2.166,67 com certificação e carimbo do tempo |
 | **Completo** (transparência com o Radar, site, e-SIC e ouvidoria) | **R$ 3.500 por mês, mais implantação de R$ 3.000; primeiro ano de R$ 45 mil** | Mediana da Bahia em cerca de R$ 45 mil por ano. Cabe no limite da dispensa de 2026 (R$ 65.492,11) |
 | Completo com Diário | cerca de R$ 4.500 por mês; primeiro ano de cerca de R$ 57 mil | Perto do limite da dispensa; depende do somatório anual da prefeitura |
 | Câmara Municipal | Fora do foco até o primeiro contrato | 211 contratos de câmaras na amostra; Portal Modelo gratuito |
@@ -243,7 +243,8 @@ O monitor do PNCP e das demais fontes públicas serve só para a nossa prospecç
 
 - **Fora do Nordeste:** sem prospecção ativa em 2027 (4.1). Numa oportunidade do monitor, conferir o preço da região antes. A mediana do Sul e do Sudeste é R$ 537 por mês.
 - **Desconto:** o módulo de transparência com o Radar é o último a baixar de preço; o site é o primeiro.
-- **Os preços são referências a testar** nas primeiras propostas e a revisar em 30/04/2027.
+- **Os preços são oficiais para as primeiras propostas** e serão revisados em 30/04/2027, com as propostas reais e um novo estudo do PNCP.
+- **Publicação legal (DOU, jornal, Diário do Estado) fica fora do produto** e da tabela (decisão de 01/12/2026, seção 21).
 
 ### 7.1 Canais de venda
 
@@ -292,7 +293,9 @@ Mostra a situação do portal, a nota estimada pelo nosso monitoramento (deixand
 - **Atestado é o gargalo.** Ouro Branco pede SaaS com hospedagem, implantação com migração e capacitação, e **pelo menos 6 meses de suporte**. O primeiro contrato precisa ter esse escopo e pelo menos 12 meses de vigência; o atestado parcial é pedido aos 6 meses de execução satisfatória. Com um contrato em abril, o primeiro pregão disputável fica para outubro de 2027.
 - **Pregões preparados desde o início:** cadastro nas plataformas (Licitanet, BLL, Licitações-e2 e as que aparecerem no monitor), habilitação, modelos de proposta e documentos técnicos prontos em janeiro.
 - **Habilitação:** e-CNPJ A1 e CNAEs até 11/12; balanço com o contador e pedido de registro de uma versão da plataforma Portal Municipal no INPI até 18/12; certidões até 08/01; SICAF até 15/01; plataformas e revisão jurídica até 29/01. Listar os módulos na descrição do escopo do pedido. Registro por módulo só quando um TR o exigir expressamente.
-- **Escopo de lotes:** publicação no DOU e em jornal, hospedagem de e-mail institucional e cadastro de fornecedores continuam fora do produto. A Mencer não participa de lote que inclua esses itens quando o edital vedar consórcio ou subcontratação. **Na Bahia, isso tira a Mencer de 12 dos 21 editais lidos, inclusive de todos os grandes.** A decisão está em aberto, com a evidência, na seção 21. A revenda de e-mail continua para reavaliar.
+- **Escopo de lotes (decidido em 01/12/2026):** publicação no DOU, em jornal e no Diário do Estado, hospedagem de e-mail institucional e cadastro de fornecedores ficam fora do produto. A Mencer não participa de lote que inclua esses itens quando o edital vedar consórcio ou subcontratação. Na Bahia, isso tira a Mencer de 12 dos 21 editais lidos, inclusive de todos os grandes. É uma escolha consciente: a entrada é a transparência com o Radar para o controle interno, que não depende desses lotes. **Reavaliar com 10 TRs completos** em `docs/research/trs/`; a revenda de e-mail entra na mesma reavaliação.
+- **Disputa com prova de conceito ou treinamento presenciais:** só na Bahia até o primeiro atestado (9.4).
+- **Disputa que exige telefone:** não disputar TR que exija o telefone como **canal único** de abertura de chamado (9.1).
 - **Carona é complemento, não motor:** a [Lei 14.770/2023](https://planalto.gov.br/ccivil_03/_Ato2023-2026/2023/Lei/L14770.htm) permite municípios aderirem a atas municipais, mas cada adesão fica limitada a 50% do quantitativo registrado e exige demonstrar vantagem ([TCU](https://licitacoesecontratos.tcu.gov.br/5-9-4-sistema-de-registro-de-precos-2/)); o TCE-SP ainda impõe ordem de preferência territorial ([APM](https://apaulista.org.br/wp-content/uploads/2026/07/Nota-Tecnica-APM-32-2026.pdf)).
 - **Consórcios intermunicipais** escalam melhor: um processo atende vários municípios. Entram depois das primeiras referências.
 
@@ -316,7 +319,9 @@ Em dispensa por valor, confirmar com o advogado como o limite se aplica a contra
 
 ### 9.1 Canais
 
-Todos escritos: central de ajuda, e-mail e WhatsApp em texto no começo; portal de chamados a partir do M6. Sem telefone. Tudo fica registrado, o que também protege a prefeitura e nós numa auditoria.
+**100% por escrito (confirmado em 01/12/2026):** central de ajuda, e-mail e WhatsApp em texto no começo; portal de chamados a partir do M6. Sem telefone. Tudo fica registrado, o que também protege a prefeitura e nós numa auditoria.
+
+Quando um TR aceita telefone como **uma** das portas de abertura de chamado, ao lado de e-mail ou portal (caso de Ouro Branco), a Mencer atende pelos canais escritos e diz isso na proposta. Quando o telefone é o **único** canal, a Mencer não disputa.
 
 ### 9.2 SLA
 
@@ -329,16 +334,13 @@ Todos escritos: central de ajuda, e-mail e WhatsApp em texto no começo; portal 
 | Normal | Dúvida de uso, ajuste de conteúdo, erro com alternativa | 1 dia útil |
 | Baixa | Sugestão, melhoria | 3 dias úteis |
 
-Primeira resposta não é resolução: o prazo de resolução é informado no chamado, caso a caso, e não é garantido. Os prazos são parâmetros a validar no piloto antes de irem para contrato.
+**Compromissos de contrato (aprovados em 01/12/2026):**
 
-**O que os TRs pedem** (Ouro Branco):
-- resposta em até 4 horas para corretivas e 2 horas para suporte;
-- **solução em até 48 horas**;
-- **disponibilidade de 99,5% ao mês**;
-- treinamento e prova de conceito **presenciais**;
-- o telefone como uma das portas de entrada do chamado.
+- **Solução de falha crítica em até 48 horas úteis.** Falha crítica é site, transparência ou Diário fora do ar para todos os visitantes. Para as outras prioridades, o prazo de resolução é informado no chamado, caso a caso.
+- **Disponibilidade mínima de 99,5% ao mês**, sem contar as janelas de manutenção programada avisadas com antecedência.
+- **Sustentados pelo monitoramento automático** da arquitetura (seção 11 e ARCHITECTURE §10): alerta de queda, página pública de status e relatório mensal de disponibilidade, que o TR de Ouro Branco também pede para o pagamento.
 
-Enquanto a seção 21 não for decidida, valem as regras acima. Proposta com prazo de solução ou disponibilidade contratual só depois dessa decisão.
+O horário de atendimento e as primeiras respostas da tabela continuam. Se um TR pedir prazos mais curtos, como as 2 a 4 horas de Ouro Branco, a proposta compara com esta tabela antes de disputar.
 
 ### 9.3 Matriz de responsabilidades
 
@@ -352,7 +354,13 @@ Enquanto a seção 21 não for decidida, valem as regras acima. Proposta com pra
 
 ### 9.4 Implantação padrão
 
-Processo escrito, com reunião opcional e cada decisão registrada por escrito. A meta de 30 dias conta a partir do recebimento dos dados, acessos e materiais da prefeitura. Quando o contrato começa antes de todos os módulos estarem prontos, a implantação segue em fases, com cronograma e aceite por entrega definidos no contrato.
+Processo escrito, com reunião opcional e cada decisão registrada por escrito.
+
+**Presencial só na Bahia até o primeiro atestado (decidido em 01/12/2026):** treinamento e prova de conceito presenciais são aceitos só em prefeituras da Bahia até o primeiro atestado de capacidade técnica, com 6 meses de suporte. O custo do deslocamento entra no item de implantação (seção 7). Fora da Bahia, só treinamento e demonstração remotos, e não disputamos TR que exija presença.
+
+A migração de acervo (notícias, páginas e anexos com as datas originais) usa o importador previsto na seção 12.
+
+A meta de 30 dias conta a partir do recebimento dos dados, acessos e materiais da prefeitura. Quando o contrato começa antes de todos os módulos estarem prontos, a implantação segue em fases, com cronograma e aceite por entrega definidos no contrato.
 
 1. Termo de início com responsáveis, cronograma e lista do que a prefeitura precisa enviar
 2. Diagnóstico PNTP inicial
@@ -469,10 +477,13 @@ Detalhes em ARCHITECTURE.md e PROJECT\_STRUCTURE.md.
 | 6 | D5 Envio ao PNCP | 5 |
 | 7 | D7 Protocolo on-line | 5 |
 
-**O que a evidência acrescenta à construção** (sem mudar a ordem aprovada):
+**Entre o D1 e o D2 entra o importador de acervo** (decisão de 01/12/2026), com prazo fixado na spec dele. A ordem dos módulos D1 a D7 não muda.
+
+**O que a evidência acrescenta à construção:**
 - **D1 e D6 são o coração da oferta:** transparência e Radar.
 - **Kit de prova de conceito:** os quadros de requisitos dos TRs reais (37 obrigatórios em Ouro Branco) viram uma lista de conferência nas specs D2 a D7.
-- **Importador de acervo:** notícias, páginas e anexos com as datas originais, a partir de SQL ou do site antigo. Os TRs pedem migração, e Ouro Branco entrega os dados sem dicionário. É candidato logo depois do D1, com spec própria (seção 21).
+- **Importador de acervo (aprovado em 01/12/2026, logo depois do D1):** notícias, páginas e anexos com as datas originais, a partir de SQL ou da raspagem do site antigo. A spec é escrita e aprovada antes do código. Os TRs pedem migração (Ouro Branco entrega os dados sem dicionário), e o importador torna possível a migração cobrada na implantação. A raspagem segue a regra de rede do M1: uma requisição por vez, 1 s de intervalo e user-agent identificado. Entra entre o D1 e o D2 e empurra o calendário da seção 13 pelo prazo que a spec fixar.
+- **D4 de demonstração:** PDF comum, sem assinatura ICP-Brasil nem carimbo do tempo, e a tela diz isso. A produção do Diário exige o serviço Java e uma ACT orçada (seção 7).
 
 A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já disponível. A demonstração usa dados fictícios e funciona de ponta a ponta. O M2b e a produção de cada módulo começam com uma prefeitura interessada. A ativação do Diário real depende da lei municipal. As **15 horas semanais de venda protegidas** cobrem e-mails, lotes, respostas e propostas e são inegociáveis. O restante da semana fica livre para construção. Se uma semana ceder parte das 15 horas de vendas para construção, a semana seguinte começa pelas vendas.
 
@@ -544,8 +555,8 @@ O primeiro alvo é uma dispensa na Bahia, numa prefeitura do funil com controlad
 | Risco jurídico na contratação | Revisão por advogado de licitações; nenhum TR direcionado |
 | Atestado só depois de 6 meses de execução | Primeiro contrato com o escopo do atestado (8.2); pregões a partir de outubro de 2027 |
 | Incumbente (IMAP/SAI) já vende monitoramento ao controle interno | Provar o Radar com achados conferidos e evidência, não com promessa; vender onde o M1 achou falhas que o incumbente não pegou |
-| Prova de conceito presencial com quadro moldado pelo produto de outro fornecedor | Kit de prova de conceito nas specs; disputar só com o quadro atendido inteiro; presencial só nos limites da seção 21 |
-| Lotes da Bahia com publicação legal | Decisão da seção 21; até lá, fica de fora |
+| Prova de conceito presencial com quadro moldado pelo produto de outro fornecedor | Kit de prova de conceito nas specs; disputar só com o quadro atendido inteiro; presencial só na Bahia até o primeiro atestado (9.4) |
+| Lotes da Bahia com publicação legal | Fora do produto; a entrada é a transparência com o Radar; reavaliar com 10 TRs completos (8.2) |
 | Preço muito baixo fora do Nordeste | Sem prospecção ativa em MG e SP em 2027 (4.1) |
 | Diário com certificação e carimbo do tempo exigidos | Orçar a ACT antes de propor o Diário; o D4 de demonstração não promete assinatura |
 | Migração sem dicionário de dados | Importador de acervo e implantação cobrada como item (seções 7 e 12) |
@@ -577,16 +588,18 @@ Hipóteses, não metas.
 ## 18. Decisões consolidadas
 
 - **Produto:** pacote site, Diário Oficial, transparência e Radar PNTP; Radar em três níveis de verificação; nota sempre "estimada"; câmaras fora do foco em 2027.
-- **Ordem de execução:** diagnóstico, monitor interno e base M2a, seguidos de D1 → D2 → D3 → D6 → D4 → D5 → D7 para demonstração. Produção por módulo com uma prefeitura interessada.
+- **Ordem de execução:** diagnóstico, monitor interno e base M2a, seguidos de D1 → importador de acervo → D2 → D3 → D6 → D4 → D5 → D7 para demonstração. Produção por módulo com uma prefeitura interessada. O D4 de demonstração não promete assinatura ICP-Brasil nem carimbo do tempo; o Diário em produção só depois de orçada uma ACT.
 - **Comercial (3.0):**
   - Bahia primeiro, depois o resto do Nordeste; MG e SP fora da prospecção ativa em 2027.
-  - Oferta por item, com implantação cobrada à parte na conclusão. A transparência com o Radar para o controle interno é a oferta de entrada; o site entra como complemento.
+  - Tabela de preços por item aprovada (seção 7): implantação de R$ 2.500 a R$ 3.500 na conclusão, mais licença mensal por módulo, com a transparência com o Radar a R$ 2.500 por mês como oferta de entrada para o controle interno. O site entra como complemento. Revisão em 30/04/2027.
+  - Publicação legal (DOU, jornal, Diário do Estado) fora do produto; reavaliar com 10 TRs completos.
+  - Presencial (treinamento e prova de conceito) só na Bahia até o primeiro atestado, com o custo no item de implantação.
   - Dois trilhos (demanda gerada e demanda aberta), com proposta na pesquisa de preços.
   - Primeiro contrato desenhado para gerar o atestado.
   - Diagnóstico gratuito como entrada; preferência por controlador interno de carreira; venda antes do pacote completo só com implantação em fases; nenhum TR direcionado.
 - **Contrato:** sem renovação automática; vigência mais longa e transição assistida (seção 8.4).
 - **Inteligência comercial:** o monitor do PNCP é interno, mínimo e vem depois do diagnóstico; nunca vendemos prospecção de contratos a outras empresas.
-- **Operação:** atendimento só escrito, em dias úteis das 8h às 18h; SLA validado no piloto; a prefeitura aprova e assina toda publicação; implantação padrão em 30 dias após o recebimento dos dados.
+- **Operação:** atendimento 100% por escrito, em dias úteis das 8h às 18h, e nenhuma disputa de TR com telefone como canal único. Em contrato: solução de falha crítica em até 48 horas úteis e disponibilidade mínima de 99,5% ao mês, fora as janelas programadas, sustentadas pelo monitoramento automático. A prefeitura aprova e assina toda publicação. Implantação padrão em 30 dias após o recebimento dos dados.
 - **Métrica comercial:** quatro números separados (diagnósticos, respostas, propostas formais, contratos); ponto de não retorno em 30/04/2027.
 - **Tecnologia:** stack da seção 11; serviço Java só com o Diário; um adaptador por fonte; dados de cada órgão isolados; trilha de auditoria encadeada e imutável.
 - **Dados:** coleta nacional só para o diagnóstico simples; profundidade nos estados prioritários e no funil.
@@ -607,7 +620,12 @@ Hipóteses, não metas.
 - [x] Diagnóstico manual de 5 prefeituras da Bahia
 - [x] M1: ferramenta de diagnóstico de venda
 - [x] Monitor interno do PNCP, versão mínima
-- [ ] Aprovar a spec do D1 e seguir o calendário da seção 13
+- [x] Aprovar a spec do D1
+- [ ] Concluir o D1 (telas e fluxo do painel, consulta pública, exportação e critérios de aceite da spec)
+- [ ] Spec do importador de acervo, para aprovação antes do fim do D1
+- [ ] Construir o importador de acervo logo depois do D1
+- [ ] Monitoramento de disponibilidade e relatório mensal antes do primeiro contrato (compromisso de 99,5% da seção 9.2)
+- [ ] Orçar uma ACT (carimbo do tempo) antes de propor o Diário em produção
 
 **Comercial**
 
@@ -617,7 +635,8 @@ Hipóteses, não metas.
 - [ ] Pedir o TR a Mata de São João
 - [ ] Modelos de proposta, apresentação e documentos de habilitação, **com a tabela por item da seção 7**
 - [ ] Marcar no funil as cidades com portal SAI e achado conferido do M1 (alvo da seção 13)
-- [ ] Decidir os itens da seção 21
+- [x] Decidir os itens da seção 21 (01/12/2026)
+- [ ] Modelo de proposta com o SLA da seção 9.2 e a cláusula de canais escritos da seção 9.1
 - [ ] Acompanhar o resultado de Ouro Branco (14/12) e Itambé (07/12): ata de lances, vencedor e preço
 - [ ] Refazer o estudo do PNCP na revisão de 30/04/2027
 
@@ -637,16 +656,16 @@ Hipóteses, não metas.
 
 **Documentos internos:** Definição do Produto · [Design do Portal](https://claude.ai/artifact/Y1JAEUev3c5AAJEp17Fhu8) · [Simulador de patrimônio](https://claude.ai/artifact/7nKfh672YMbG58k7w9jYwk) · ARCHITECTURE.md · PROJECT\_STRUCTURE.md
 
-## 21. Decisões pendentes do fundador
+## 21. Registro das decisões de 01/12/2026
 
-Cada item traz a evidência e uma recomendação. Até a decisão, vale a regra atual, entre parênteses.
+Decisões tomadas pelo fundador em 01/12/2026, que encerram as pendências abertas na versão 3.0. A justificativa escrita (regra 1.4) está na evidência de cada linha e nos estudos citados: [mercado no PNCP](../research/mercado-pncp-2026-12.md) e [quatro TRs](estudo-trs-2026-12.md). Cada decisão já está aplicada na seção indicada.
 
-| # | Decisão | Evidência | Recomendação |
-| --- | --- | --- | --- |
-| 1 | **Publicação legal (DOU, jornal, Diário do Estado):** manter fora, executar diretamente ou decidir depois (fora) | 12 de 21 editais lidos na Bahia a incluem, e os grandes têm de 76% a 95% do valor nela. Itambé: 52%. Subcontratação vedada em AD e Itambé | Decidir com 10 TRs completos. Enquanto isso, a entrada é a transparência com o Radar, que não depende de publicação legal. Se a frequência se confirmar, estudar execução direta: cadastro na Imprensa Nacional e compra de espaço em jornal, com preço e prazo legal próprios |
-| 2 | **Prazo de solução e disponibilidade em contrato** (sem prazo de resolução garantido) | Ouro Branco: solução em 48 horas e 99,5% ao mês | Aceitar "solução em até 48 horas úteis para falha crítica" e "99,5% ao mês, fora manutenção programada", com monitoramento automático. É compatível com a arquitetura (seção 11) e destrava TRs como o de Ouro Branco |
-| 3 | **Treinamento e prova de conceito presenciais** (tudo por escrito, reunião opcional) | Ouro Branco: presencial obrigatório, prova de conceito em até 3 dias úteis | Aceitar só na Bahia até o primeiro atestado. Treinamento presencial cobrado dentro do item de implantação |
-| 4 | **Telefone** (sem telefone) | Ouro Branco aceita e-mail, portal ou telefone para abrir chamado | Manter tudo por escrito; não disputar TR que exija o telefone como canal único |
-| 5 | **Tabela de preços por item** (seção 7, a testar) | Seção 4.3 e o estudo do PNCP | Usar nas primeiras propostas e revisar em 30/04/2027 |
-| 6 | **Importador de acervo depois do D1** (fora da ordem D1 a D7) | Migração com datas originais em Ouro Branco e Itambé | Spec própria depois do D1; responde "sim" à regra das funcionalidades (1.4, conquistar clientes) |
-| 7 | **Diário em produção com certificação e carimbo do tempo** (carimbo só quando contratarmos uma ACT) | Itambé exige certificação e carimbo do tempo | Orçar uma ACT antes de propor o Diário em produção |
+| # | Tema | Regra anterior | Evidência | Decisão | Onde está |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Publicação legal (DOU, jornal, Diário do Estado) | Fora do produto | 12 de 21 editais lidos na Bahia a incluem, e os grandes têm de 76% a 95% do valor nela. Itambé: 52%. Subcontratação vedada em América Dourada e Itambé | **Continua fora do produto.** A entrada é a transparência com o Radar para o controle interno, que não depende de lote de publicação legal. Reavaliar com 10 TRs completos | 7 e 8.2 |
+| 2 | Prazo de solução e disponibilidade | Sem prazo de resolução garantido | Ouro Branco: solução em 48 horas e 99,5% ao mês | **Em contrato:** solução de falha crítica em até 48 horas úteis e disponibilidade mínima de 99,5% ao mês, fora as janelas programadas, sustentadas pelo monitoramento automático | 9.2 e 18 |
+| 3 | Treinamento e prova de conceito presenciais | Tudo por escrito, reunião opcional | Ouro Branco: presencial obrigatório, prova de conceito em até 3 dias úteis | **Aceitos só na Bahia até o primeiro atestado** (6 meses de suporte), com o custo no item de implantação | 7, 8.2, 9.4 e 18 |
+| 4 | Telefone | Sem telefone | Ouro Branco aceita e-mail, portal ou telefone | **Operação 100% por escrito.** Não disputar TR que exija o telefone como canal único de abertura de chamado | 8.2, 9.1 e 18 |
+| 5 | Preços | Pacote único de R$ 2.500, sem taxa de implantação (2.x); tabela a testar (3.0) | Seção 4.3 e estudo do PNCP | **Tabela por item aprovada:** implantação de R$ 2.500 a R$ 3.500 na conclusão, mais licença mensal por módulo, com a transparência com o Radar a R$ 2.500 por mês. Revisão em 30/04/2027 | 7 e 18 |
+| 6 | Importador de acervo | Fora da ordem D1 a D7 | Migração com datas originais em Ouro Branco e Itambé | **Spec e construção logo depois do D1** (regra 1.4: conquistar clientes), para a migração cobrada na implantação | 9.4, 12, 18 e 19 |
+| 7 | Diário com certificação e carimbo do tempo | Carimbo só quando contratarmos uma ACT | Itambé exige certificação e carimbo do tempo | **Orçar uma ACT antes de propor o Diário em produção.** O D4 de demonstração não promete assinatura ICP-Brasil nem carimbo do tempo | 7, 12, 18 e 19 |
