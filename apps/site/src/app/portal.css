@@ -243,30 +243,48 @@ h3 {
 }
 
 /* Busca */
+/* Uma barra só: lupa, campo e botão embutido, sem caixa em volta. */
 .campo {
   display: flex;
-  overflow: hidden;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.1rem;
   background: #fff;
   border-radius: var(--raio);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+  --ic-traco: var(--tom2);
+  --ic-fundo: transparent;
+}
+.campo:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.campo > .ic {
+  width: 1.45rem;
+  height: 1.45rem;
 }
 .campo input {
   flex: 1;
   min-width: 0;
-  padding: 1rem 1.15rem;
+  padding: 0.75rem 0.4rem;
   font: inherit;
   font-size: 1.15rem;
   color: var(--tinta);
-  background: #fff;
+  background: transparent;
   border: 0;
+  outline: none;
+  box-shadow: none;
 }
 .campo input::placeholder {
   color: #5b625f;
 }
 .campo button {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0 1.75rem;
+  align-self: stretch;
+  padding: 0 1.6rem;
+  border-radius: calc(var(--raio) - 1px);
   font: inherit;
   font-size: 1.05rem;
   font-weight: 800;
@@ -328,26 +346,24 @@ h3 {
   padding-block: 4.25rem 9.5rem;
 }
 .busca-painel {
-  max-width: 54rem;
+  max-width: 46rem;
   margin: 0 auto;
-  padding: 1.75rem 2rem 1.6rem;
   text-align: center;
-  background: color-mix(in oklab, var(--tom1) 88%, transparent);
-  border-radius: var(--raio);
 }
 .busca-painel h1 {
-  margin: 0 0 1.1rem;
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.75rem, 3.8vw, 2.6rem);
   color: #fff;
 }
 .exemplos {
-  margin: 0.9rem 0 0;
+  margin: 1.1rem 0 0;
   font-size: 0.95rem;
 }
 .exemplos a {
   margin-left: 0.4rem;
   color: #fff;
   font-weight: 700;
+  text-underline-offset: 0.2em;
 }
 
 /* Vitrine: mosaico (sem vãos) + notícia principal sobre a capa */
@@ -761,7 +777,8 @@ h3 {
 .faixa-titulo .busca-interna {
   max-width: 40rem;
   margin-top: 1.25rem;
-  border: 2px solid var(--tom1);
+  border: 1px solid var(--tom3);
+  box-shadow: none;
 }
 .leitura {
   max-width: 48rem;
@@ -1112,17 +1129,19 @@ h3 {
     padding: 1.5rem 0 7.5rem;
   }
   .busca-painel {
-    padding: 1.25rem 1rem;
+    padding-inline: 1rem;
   }
   .busca-painel h1 {
-    font-size: 1.55rem;
+    font-size: 1.6rem;
   }
   .campo {
-    flex-direction: column;
+    padding-left: 0.85rem;
+  }
+  .campo input {
+    font-size: 1.05rem;
   }
   .campo button {
-    justify-content: center;
-    padding: 0.9rem;
+    padding: 0 1rem;
   }
   .vitrine {
     margin-top: -5.5rem;
@@ -1216,6 +1235,7 @@ h3 {
 }
 :root[data-contraste="alto"] .campo {
   border: 2px solid #fff;
+  box-shadow: none;
 }
 /* O texto de exemplo da busca fica claro sobre o fundo preto (≥ 4,5:1). */
 :root[data-contraste="alto"] .campo input::placeholder {
@@ -1225,7 +1245,6 @@ h3 {
 :root[data-contraste="alto"] .campo button {
   color: #000;
   background: #ff0;
-  border-left: 2px solid #fff;
 }
 /* Os blocos têm borda branca nos quatro lados, sem corte embaixo. */
 :root[data-contraste="alto"] .mosaico a,

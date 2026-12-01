@@ -7,6 +7,7 @@ export function PortalSearch({ className = "campo" }: { className?: string }) {
       <label className="sr-only" htmlFor="busca">
         Buscar serviços, páginas e notícias
       </label>
+      <Icone nome="magnifying-glass" />
       <input
         id="busca"
         name="q"
@@ -15,10 +16,7 @@ export function PortalSearch({ className = "campo" }: { className?: string }) {
         maxLength={100}
         required
       />
-      <button type="submit">
-        <Icone nome="magnifying-glass" />
-        <span>Buscar</span>
-      </button>
+      <button type="submit">Buscar</button>
     </form>
   );
 }
