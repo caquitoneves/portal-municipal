@@ -1,5 +1,7 @@
 import {
   publicAppearanceSchema,
+  publicTransparencyResponseSchema,
+  type TransparencySection,
   publicHostSchema,
   publicOrgSchema,
   publicSiteEntriesSchema,
@@ -76,4 +78,58 @@ export function mediaUrl(host: string, id: string) {
     "/api/public/site/" + encodeURIComponent(host) + "/media/" + encodeURIComponent(id),
     apiBase,
   );
+}
+
+/** Filtros da consulta pública como chegam na URL do site (só os conhecidos). */
+export const filtrosTransparencia = [
+  "exercicio",
+  "mes_inicio",
+  "mes_fim",
+  "orgao",
+  "categoria",
+  "grupo",
+  "elemento",
+  "fonte",
+  "numero",
+  "credor",
+] as const;
+
+function transparencyUrl(host: string, secao: TransparencySection, busca: URLSearchParams) {
+  const url = new URL(
+    "/api/public/transparency/" + encodeURIComponent(host) + "/consulta/" + secao,
+    apiBase,
+  );
+  for (const chave of [...filtrosTransparencia, "pagina", "formato"]) {
+    const valor = busca.get(chave);
+    if (valor) url.searchParams.set(chave, valor);
+  }
+  return url;
+}
+
+/** Página da consulta; erro de filtro (400) volta como mensagem para a pessoa. */
+export async function transparencyQuery(
+  host: string,
+  secao: TransparencySection,
+  busca: URLSearchParams,
+) {
+  const response = await fetch(transparencyUrl(host, secao, busca), { cache: "no-store" });
+  if (response.status === 400) {
+    const corpo: unknown = await response.json().catch(() => null);
+    const mensagem =
+      corpo && typeof corpo === "object" && "message" in corpo && typeof corpo.message === "string"
+        ? corpo.message
+        : "Filtro inválido.";
+    return { erro: mensagem } as const;
+  }
+  if (!response.ok) throw new Error("Falha ao consultar a transparência.");
+  return { resposta: publicTransparencyResponseSchema.parse(await response.json()) } as const;
+}
+
+/** Download do recorte completo (CSV ou JSON), repassado da API. */
+export function transparencyExport(
+  host: string,
+  secao: TransparencySection,
+  busca: URLSearchParams,
+) {
+  return fetch(transparencyUrl(host, secao, busca), { cache: "no-store" });
 }

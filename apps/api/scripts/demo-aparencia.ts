@@ -94,7 +94,8 @@ export function aparenciaDemonstracao(marca: string, marcaEscura: string): Appea
       email: "atendimento@demonstracao.example",
     },
     links: {
-      transparencia: exemplo("transparencia"),
+      // D1: a transparência da demonstração é do próprio portal.
+      transparencia: "/transparencia",
       "acesso-informacao": exemplo("acesso"),
       "diario-oficial": exemplo("diario"),
       legislacao: exemplo("leis"),

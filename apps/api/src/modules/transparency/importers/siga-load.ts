@@ -176,6 +176,49 @@ export function decodeSigaLoad(
     original.entry.changes.push({ period: month, amount: -amount, forecast: false });
   });
 
+  // Catálogos da remessa: descrições por gestora, exercício e código. Ausentes,
+  // a consulta mostra só o código; divergentes, a carga é recusada.
+  const catalog = new Map<string, string>();
+  const catalogKey = (kind: string, unit: string, year: string, code: string) =>
+    JSON.stringify([kind, unit, year, code]);
+  function describe(kind: string, unit: string, year: string, code: string, text: string) {
+    const key = catalogKey(kind, unit, year, code);
+    const name = maskPublicText(text);
+    if (!code || !name) throw new Error("Catálogo sem código ou descrição.");
+    if (catalog.has(key) && catalog.get(key) !== name)
+      throw new Error("Catálogo com descrições divergentes.");
+    catalog.set(key, name);
+  }
+  const named = (kind: string, unit: string, year: string, code: string) =>
+    catalog.get(catalogKey(kind, unit, year, code)) ?? null;
+  read("Orgao", (row, unit) => {
+    requireUnit(unit, field(row, 5, 8));
+    describe("orgao", unit, field(row, 1, 4), field(row, 9, 12), field(row, 13, 62));
+  });
+  read("UnidOrca", (row, unit) => {
+    requireUnit(unit, field(row, 5, 8));
+    const year = field(row, 1, 4);
+    describe(
+      "unidade",
+      unit,
+      year,
+      field(row, 69, 72) + ":" + field(row, 9, 12),
+      field(row, 13, 62),
+    );
+  });
+  read("EspDesp", (row, unit) => {
+    requireUnit(unit, field(row, 1, 4));
+    describe("elemento", unit, field(row, 121, 124), field(row, 5, 12), field(row, 21, 120));
+  });
+  read("Fonte", (row, unit) => {
+    requireUnit(unit, field(row, 1, 4));
+    describe("fonte", unit, field(row, 93, 96), field(row, 9, 12), field(row, 13, 92));
+  });
+  read("EspRec", (row, unit) => {
+    requireUnit(unit, field(row, 1, 4));
+    describe("receita", unit, field(row, 185, 188), field(row, 5, 22), field(row, 23, 172));
+  });
+
   const procedures = new Map<string, string>();
   read("Licitaca", (row, unit) => {
     requireUnit(unit, field(row, 1, 4));
@@ -228,6 +271,17 @@ export function decodeSigaLoad(
         date: date(row, 362),
         element: field(row, 82, 89),
         fundingSource: field(row, 64, 67),
+        function: field(row, 478, 479) || null,
+        subfunction: field(row, 480, 483) || null,
+        agencyName: named("orgao", unit, identity.year, identity.agency),
+        budgetUnitName: named(
+          "unidade",
+          unit,
+          identity.year,
+          identity.agency + ":" + identity.budgetUnit,
+        ),
+        elementName: named("elemento", unit, identity.year, field(row, 82, 89)),
+        fundingSourceName: named("fonte", unit, identity.year, field(row, 64, 67)),
         object: maskPublicText(field(row, 106, 360)),
         creditorName: maskPublicText(field(row, 386, 435)),
         procedure,
@@ -306,6 +360,7 @@ export function decodeSigaLoad(
       if (!annual && !flows.length) continue;
       const total = byItem.get(revenue.item) ?? {
         item: revenue.item,
+        itemName: named("receita", unit, revenue.year, revenue.item),
         originalForecast: 0,
         forecast: 0,
         collected: 0,

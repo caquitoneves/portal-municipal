@@ -26,6 +26,7 @@ describe("interpretação D1 do SIGA 105", () => {
     expect(december?.revenues).toEqual([
       {
         item: "111250010000000000",
+        itemName: "Receita de demonstração",
         originalForecast: 10_000_000,
         forecast: 10_500_000,
         collected: 8_400_000,
@@ -34,6 +35,15 @@ describe("interpretação D1 do SIGA 105", () => {
     expect(december?.expenses).toMatchObject([
       { number: "42", year: "2025", committed: 1_000_000, settled: 700_000, paid: 0 },
     ]);
+    // Classificação funcional e descrições dos catálogos da remessa (Orgao, UnidOrca, EspDesp, Fonte).
+    expect(december?.expenses[0]).toMatchObject({
+      function: "04",
+      subfunction: "122",
+      agencyName: "Prefeitura Municipal de Demonstração",
+      budgetUnitName: "Secretaria de Administração",
+      elementName: "Material de consumo",
+      fundingSourceName: "Recursos não vinculados de impostos",
+    });
     expect(january?.expenses).toMatchObject([
       { number: "42", year: "2025", committed: 0, settled: 0, paid: 600_000 },
     ]);

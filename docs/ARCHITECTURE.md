@@ -260,7 +260,14 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
   - **Carga superada:** uma carga em staging não sobrescreve uma publicação posterior das mesmas competências. Na listagem ela aparece como `rejected` (calculado na leitura, nada é gravado), e a prévia e a publicação respondem 422.
   - Reenviar os mesmos arquivos renova a conferência: mudam só `created_at` e `created_by` (migração `0011`), há um novo `transparency.load.stage` na trilha, e a prévia volta a comparar com o que está no site.
 
-**Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, exportação em CSV e JSON, data da última atualização e identificação visível de demonstração. XLSX e API aberta ficam para produção.
+**Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, com filtro por exercício e período, paginação de 20 registros, data de publicação, competências, origem e identificação visível de demonstração.
+
+- `GET /api/public/transparency/:host/consulta/:secao` resolve o órgão pelo host e lê somente as últimas revisões publicadas sob RLS. Sem `formato`, devolve uma página. Com `formato=csv|json`, devolve todo o recorte filtrado, na mesma ordem. O CSV protege contra fórmulas e os dois formatos identificam os dados fictícios.
+- A busca de empenhos aceita nome ou documento na forma pública. A consulta por CPF integral responde 400. O site explica a recusa e mostra o recorte sem o filtro de credor.
+- Índice, páginas e downloads do site dependem do módulo `transparencia` ativo. O download usa `/transparencia/:secao/dados` e exige o formato. Órgão ativo sem publicação recebe recorte vazio.
+- O SIGA 105 lê os catálogos Orgao, UnidOrca, EspDesp, Fonte e EspRec. Função, categoria e grupo usam a classificação nacional citada no código. **Lacuna:** a subfunção é exibida por código enquanto o catálogo de descrições não estiver conferido. Cargas anteriores podem ter classificações ausentes, indicadas no portal.
+
+XLSX e API aberta ficam para produção.
 
 **Saída em produção:**
 

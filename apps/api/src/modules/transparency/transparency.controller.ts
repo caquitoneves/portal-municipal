@@ -16,6 +16,8 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import {
+  publicTransparencyQuerySchema,
+  transparencySectionSchema,
   transparencyLoadListQuerySchema,
   transparencyLoadRequestSchema,
   transparencyPublishRequestSchema,
@@ -26,11 +28,13 @@ import { z } from "zod";
 import { AdminAccess } from "../../platform/auth/admin-access.ts";
 import { DatabaseService } from "../../platform/db/database.service.ts";
 import { PublicOrganizations } from "../orgs/index.ts";
+import { ConsultaInvalida, consultar, exportarCsv, exportarJson } from "./consulta.ts";
 import { publicCsv, publicJson } from "./model.ts";
 import {
   listLoads,
   publishLoad,
   readLoad,
+  readPublishedScopes,
   readPublishedTransparency,
   stageSiga,
   TransparencyLoadConflict,
@@ -160,6 +164,49 @@ export class PublicTransparencyController {
         })
       : new StreamableFile(Buffer.from(publicJson(scopes)), {
           type: "application/json; charset=utf-8",
+        });
+  }
+
+  /**
+   * Consulta pública por seção (spec D1, seção 4). Sem `formato`, devolve a
+   * página pedida para o site; com `formato=csv|json`, o recorte completo para
+   * download, com os mesmos filtros, campos e ordenação. Órgão sem nenhuma
+   * competência publicada recebe o recorte vazio; o site decide pelo módulo ativo.
+   */
+  @Get(":host/consulta/:secao")
+  @Header("Cache-Control", "no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async consulta(
+    @Param("host") host: string,
+    @Param("secao") secao: string,
+    @Query() query: unknown,
+  ) {
+    const hostname = z.hostname().safeParse(host.toLowerCase().replace(/\.$/, ""));
+    const section = transparencySectionSchema.safeParse(secao);
+    const input = publicTransparencyQuerySchema.safeParse(query);
+    if (!hostname.success || !section.success || !input.success)
+      throw new BadRequestException("Parâmetros inválidos.");
+    const org = await this.organizations.resolve(hostname.data);
+    if (!org) throw new NotFoundException("Órgão não encontrado.");
+    const scopes = await (await this.database.access()).withOrg(org.orgId, readPublishedScopes);
+    const formato = input.data.formato;
+    let resposta;
+    try {
+      resposta = consultar(section.data, scopes, input.data, { tudo: formato !== undefined });
+    } catch (error) {
+      if (error instanceof ConsultaInvalida) throw new BadRequestException(error.message);
+      throw error;
+    }
+    if (!formato) return resposta;
+    const nome = `${section.data}-${resposta.meta.exercicio ?? "sem-exercicio"}.${formato}`;
+    return formato === "csv"
+      ? new StreamableFile(Buffer.from(exportarCsv(resposta)), {
+          type: "text/csv; charset=utf-8",
+          disposition: `attachment; filename="${nome}"`,
+        })
+      : new StreamableFile(Buffer.from(exportarJson(resposta)), {
+          type: "application/json; charset=utf-8",
+          disposition: `attachment; filename="${nome}"`,
         });
   }
 }

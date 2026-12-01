@@ -1310,3 +1310,266 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Transparência (D1): consultas públicas de receitas, despesas e empenhos. */
+.consulta {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.selo-demo {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid #8a5a00;
+  border-radius: var(--raio);
+  background: #fff4d6;
+  color: #3d2a00;
+}
+.recorte {
+  display: grid;
+  gap: 0.75rem;
+}
+.recorte-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.recorte-dados dt {
+  font-size: 0.875rem;
+  color: var(--cinza);
+}
+.recorte-dados dd {
+  margin: 0;
+  font-weight: 600;
+}
+.secoes-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.secoes-nav a {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--tom1);
+  text-decoration: none;
+  font-weight: 600;
+}
+.secoes-nav a[aria-current="page"] {
+  background: var(--tom1);
+  border-color: var(--tom1);
+  color: #fff;
+}
+.secao-descricao {
+  margin: 0;
+  color: var(--cinza);
+}
+.filtros-consulta fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+.filtros-consulta legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+}
+.filtros-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: 0.85rem 1rem;
+}
+.filtro {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.filtro-largo {
+  grid-column: span 2;
+}
+.filtro label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.filtro select,
+.filtro input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #6b7c86;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--tinta);
+  background: #fff;
+  max-width: 100%;
+}
+.ajuda-campo {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cinza);
+}
+.filtros-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.botao-consulta {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tom1);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabela-consulta table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.tabela-consulta caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+  font-weight: 700;
+}
+.tabela-consulta th,
+.tabela-consulta td {
+  padding: 0.55rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--borda);
+}
+.tabela-consulta thead th {
+  font-size: 0.85rem;
+  color: var(--cinza);
+  border-bottom: 2px solid var(--cinza);
+}
+.tabela-consulta .valor {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.codigo {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.sem-dado {
+  color: var(--cinza);
+  font-style: italic;
+}
+.sem-resultado,
+.aviso-filtro {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--raio);
+  background: var(--neutro);
+  border: 1px solid var(--borda);
+}
+.aviso-filtro {
+  border-color: #b42318;
+}
+.paginacao {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.exportar {
+  margin: 0;
+}
+.secoes-transparencia {
+  padding-left: 1.2rem;
+}
+.secoes-transparencia a {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.secoes-transparencia p {
+  margin: 0.25rem 0 1rem;
+}
+.criterio {
+  color: var(--cinza);
+}
+/* Nas telas largas a tabela de despesas tem muitas colunas: rola dentro do bloco. */
+@media (min-width: 48.01rem) {
+  .tabela-consulta {
+    overflow-x: auto;
+  }
+}
+/* No celular, cada linha vira um bloco com o nome de cada coluna ao lado do valor. */
+@media (max-width: 48rem) {
+  .filtro-largo {
+    grid-column: auto;
+  }
+  .tabela-consulta table,
+  .tabela-consulta tbody,
+  .tabela-consulta tr,
+  .tabela-consulta caption {
+    display: block;
+  }
+  .tabela-consulta thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabela-consulta tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--borda);
+  }
+  .tabela-consulta tbody th,
+  .tabela-consulta td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: 0;
+  }
+  .tabela-consulta tbody th {
+    display: block;
+    font-size: 1.05rem;
+  }
+  .tabela-consulta td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    flex: 0 0 45%;
+    color: var(--cinza);
+    font-size: 0.875rem;
+  }
+  .tabela-consulta td {
+    text-align: right;
+  }
+}
+:root[data-contraste="alto"] .selo-demo {
+  background: #000;
+  color: #ff0;
+  border-color: #ff0;
+}
+:root[data-contraste="alto"] .filtro select,
+:root[data-contraste="alto"] .filtro input {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+:root[data-contraste="alto"] .botao-consulta,
+:root[data-contraste="alto"] .secoes-nav a[aria-current="page"] {
+  background: #ff0;
+  color: #000;
+}

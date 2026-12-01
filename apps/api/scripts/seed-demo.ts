@@ -1,3 +1,4 @@
+import { orgModules } from "../src/platform/db/schema/orgs.ts";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadEnvFile } from "node:process";
@@ -180,6 +181,14 @@ try {
         pastaMidia(process.env.API_STORAGE_DIR),
       );
       if (gravada) console.log("demo: aparência da V8 publicada (marca fictícia, azul e coral).");
+      // D1: módulo de transparência ativo na demonstração (rotas /transparencia/...).
+      await access.withOrg(tenant.orgId, (tx) =>
+        tx
+          .insert(orgModules)
+          .values({ orgId: tenant.orgId, module: "transparencia" })
+          .onConflictDoNothing(),
+      );
+      console.log("demo: módulo de transparência ativo.");
     }
   }
   console.log("Credencial local do painel: apps/api/.local/m2a-demo.txt");

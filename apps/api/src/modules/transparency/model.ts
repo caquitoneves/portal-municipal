@@ -32,6 +32,8 @@ export interface Scope {
 
 export interface Revenue {
   item: string;
+  /** Descrição do catálogo EspRec da remessa; ausente em cargas anteriores aos catálogos. */
+  itemName?: string | null;
   originalForecast: number;
   forecast: number;
   collected: number;
@@ -44,6 +46,14 @@ export interface Expense {
   agency: string;
   element: string;
   fundingSource: string;
+  /** Classificação funcional do empenho (SIGA: função 478–479, subfunção 480–483). */
+  function?: string | null;
+  subfunction?: string | null;
+  /** Descrições dos catálogos da remessa (Orgao, UnidOrca, EspDesp, Fonte). */
+  agencyName?: string | null;
+  budgetUnitName?: string | null;
+  elementName?: string | null;
+  fundingSourceName?: string | null;
   date: string;
   object: string;
   procedure: string | null;

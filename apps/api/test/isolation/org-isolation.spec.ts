@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  publicTransparencyResponseSchema,
   transparencyLoadListSchema,
   transparencyLoadPreviewSchema,
   transparencyLoadRejectionSchema,
@@ -26,6 +27,8 @@ import { lerEnv } from "../../src/env.ts";
 import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db/with-org.ts";
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
 import { verifyAuditChain } from "../../src/modules/audit/index.ts";
+import { decodeSigaLoad } from "../../src/modules/transparency/importers/siga-load.ts";
+import { publicPublication } from "../../src/modules/transparency/model.ts";
 import { publishSiga } from "../../src/modules/transparency/publication.ts";
 import {
   transparencyLoads,
@@ -252,6 +255,95 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       );
       expect(events).toHaveLength(4);
       expect(await app!.withOrg(d1Org, verifyAuditChain)).toBe(true);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it("consulta pública do D1 filtra, exporta todas as páginas e isola o órgão pelo host", async () => {
+    const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const files = await Promise.all(
+      (await readdir(fixtures))
+        .filter((name) => name.endsWith(".txt"))
+        .map(async (name) => {
+          const bytes = await readFile(new URL(name, fixtures));
+          if (name.startsWith("Empenho-")) {
+            bytes.write("12345678900   ", 164 + 442, "ascii");
+            bytes.write("1", 164 + 456, "ascii");
+          }
+          return bytes;
+        }),
+    );
+    const scope = { managementUnit: "9001", period: "202512" };
+    const payload = publicPublication(
+      decodeSigaLoad(files, [scope, { ...scope, period: "202601" }])[0]!,
+    );
+    const expenses = Array.from({ length: 25 }, (_, index) => ({
+      ...payload.expenses[0]!,
+      number: String(index + 1),
+      date: `2025-12-${String(index + 1).padStart(2, "0")}`,
+    }));
+    const { rows } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('d1-consulta', 'Consulta fictícia') RETURNING id",
+    );
+    const orgId = rows[0]!.id;
+    await owner!.query(
+      "INSERT INTO portal.org_domains (host, org_id) VALUES ('consulta-d1.localhost', $1)",
+      [orgId],
+    );
+    await app!.withOrg(orgId, (tx) =>
+      tx.insert(transparencyPublications).values({
+        ...scope,
+        orgId,
+        objectId: "019ac8ba-ad1c-7ce6-adfd-0729cce6827c",
+        revision: 1,
+        sourceHash: "a".repeat(64),
+        payload: { ...payload, expenses },
+      }),
+    );
+
+    const web = await criarApp(
+      lerEnv({ NODE_ENV: "test", DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app") }),
+    );
+    await web.init();
+    try {
+      const query = "exercicio=2025&orgao=0010&credor=" + encodeURIComponent("***.456.789-**");
+      const read = (params: string, host = "consulta-d1.localhost") =>
+        web.inject({
+          method: "GET",
+          url: `/api/public/transparency/${host}/consulta/empenhos?${params}`,
+        });
+
+      const first = await read(query);
+      const second = await read(query + "&pagina=2");
+      expect(first.statusCode).toBe(200);
+      expect(second.statusCode).toBe(200);
+      const page1 = publicTransparencyResponseSchema.parse(first.json());
+      const page2 = publicTransparencyResponseSchema.parse(second.json());
+      expect(page1.linhas).toHaveLength(20);
+      expect(page2.linhas).toHaveLength(5);
+      expect(page1.meta).toMatchObject({ total: 25, competencias: ["202512"] });
+
+      const json = await read(query + "&formato=json&pagina=2");
+      expect(json.statusCode).toBe(200);
+      expect(json.headers["content-disposition"]).toContain("empenhos-2025.json");
+      expect(json.json().linhas).toEqual([...page1.linhas, ...page2.linhas]);
+      const csv = await read(query + "&formato=csv");
+      expect(csv.statusCode).toBe(200);
+      expect(csv.headers["content-disposition"]).toContain("empenhos-2025.csv");
+      expect(csv.body.match(/\*\*\*\.456\.789-\*\*/g)).toHaveLength(25);
+      expect(csv.body).not.toContain("12345678900");
+      expect(json.body).not.toContain("12345678900");
+
+      const fullDocument = await read("credor=123.456.789-00&formato=json");
+      expect(fullDocument.statusCode).toBe(400);
+      expect(fullDocument.body).not.toContain("123.456.789-00");
+      const emptyFilter = await read("exercicio=2025&orgao=0099");
+      expect(emptyFilter.statusCode).toBe(200);
+      expect(emptyFilter.json().linhas).toEqual([]);
+      const other = await read(query + "&formato=json", "b.localhost");
+      expect(other.statusCode).toBe(200);
+      expect(other.json().linhas).toEqual([]);
     } finally {
       await web.close();
     }

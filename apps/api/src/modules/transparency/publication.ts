@@ -556,3 +556,18 @@ export async function readPublishedTransparency(tx: OrgTransaction, filters: Par
     );
   return rows.map((row) => row.payload);
 }
+
+/** Última revisão de cada competência, com a data em que foi publicada. */
+export async function readPublishedScopes(tx: OrgTransaction) {
+  return tx
+    .selectDistinctOn([publications.managementUnit, publications.period], {
+      payload: publications.payload,
+      publishedAt: publications.publishedAt,
+    })
+    .from(publications)
+    .orderBy(
+      asc(publications.managementUnit),
+      asc(publications.period),
+      desc(publications.revision),
+    );
+}

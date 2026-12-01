@@ -156,3 +156,123 @@ export type TransparencyLoadPreview = z.infer<typeof transparencyLoadPreviewSche
 export type TransparencyLoadRejection = z.infer<typeof transparencyLoadRejectionSchema>;
 export type TransparencyPublishRequest = z.infer<typeof transparencyPublishRequestSchema>;
 export type TransparencyPublishResult = z.infer<typeof transparencyPublishResultSchema>;
+
+/* ---------------------------------------------------------------------------
+ * Consulta pública do D1 (spec D1, seção 4; Cartilha PNTP 2026 3.1, 4.1, 4.2, 4.3)
+ * ------------------------------------------------------------------------- */
+
+export const transparencySectionSchema = z.enum(["receitas", "despesas", "empenhos"]);
+
+/** Campos vazios de formulário (GET) contam como filtro ausente. */
+const opcional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((valor) => (valor === "" ? undefined : valor), schema.optional());
+
+export const publicTransparencyQuerySchema = z.strictObject({
+  exercicio: opcional(z.string().regex(/^\d{4}$/)),
+  mes_inicio: opcional(z.coerce.number().int().min(1).max(12)),
+  mes_fim: opcional(z.coerce.number().int().min(1).max(12)),
+  orgao: opcional(z.string().regex(/^\d{1,4}$/)),
+  categoria: opcional(z.string().regex(/^\d$/)),
+  grupo: opcional(z.string().regex(/^\d$/)),
+  elemento: opcional(z.string().regex(/^\d{8}$/)),
+  fonte: opcional(z.string().regex(/^\d{1,4}$/)),
+  numero: opcional(z.string().regex(/^\d{1,10}$/)),
+  /** Nome ou identificador como aparece no site (CPF mascarado ou CNPJ). */
+  credor: opcional(z.string().trim().min(2).max(80)),
+  pagina: opcional(z.coerce.number().int().min(1).max(10_000)),
+  formato: opcional(z.enum(["json", "csv"])),
+});
+
+const codigoSchema = z.strictObject({ codigo: z.string(), descricao: z.string().nullable() });
+
+export const publicRevenueRowSchema = z.strictObject({
+  unidadeGestora: z.string(),
+  natureza: codigoSchema,
+  previsaoInicial: z.number().int(),
+  previsaoAtualizada: z.number().int(),
+  arrecadado: z.number().int(),
+});
+
+export const publicExpenseRowSchema = z.strictObject({
+  unidadeGestora: z.string(),
+  orgao: codigoSchema,
+  unidadeOrcamentaria: codigoSchema,
+  funcao: codigoSchema.nullable(),
+  subfuncao: codigoSchema.nullable(),
+  categoria: codigoSchema,
+  grupo: codigoSchema,
+  elemento: codigoSchema,
+  fonte: codigoSchema,
+  /** Exercício de origem do empenho (pagamento de restos a pagar fica no ano em que ocorreu). */
+  exercicioEmpenho: z.string(),
+  empenhado: z.number().int(),
+  liquidado: z.number().int(),
+  pago: z.number().int(),
+});
+
+export const publicCommitmentRowSchema = z.strictObject({
+  unidadeGestora: z.string(),
+  numero: z.string(),
+  exercicio: z.string(),
+  data: z.iso.date(),
+  credor: z.string(),
+  /** CPF sempre mascarado; CNPJ completo. */
+  documento: z.string().nullable(),
+  objeto: z.string(),
+  procedimento: z.string().nullable(),
+  orgao: codigoSchema,
+  elemento: codigoSchema,
+  fonte: codigoSchema,
+  empenhado: z.number().int(),
+  liquidado: z.number().int(),
+  pago: z.number().int(),
+});
+
+export const publicTransparencyMetaSchema = z.strictObject({
+  secao: transparencySectionSchema,
+  exercicio: z.string().nullable(),
+  exercicios: z.array(z.string()),
+  mesInicio: z.number().int(),
+  mesFim: z.number().int(),
+  /** Competências com dados no recorte (aaaamm); as demais não têm carga publicada. */
+  competencias: z.array(z.string()),
+  /** Data e hora da publicação mais recente entre as competências do recorte. */
+  publicadoEm: z.iso.datetime({ offset: true }).nullable(),
+  origem: z.string(),
+  ficticio: z.boolean(),
+  total: z.number().int().nonnegative(),
+  pagina: z.number().int().positive(),
+  paginas: z.number().int().nonnegative(),
+  porPagina: z.number().int().positive(),
+  opcoes: z.strictObject({
+    orgaos: z.array(codigoSchema),
+    elementos: z.array(codigoSchema),
+    fontes: z.array(codigoSchema),
+  }),
+});
+
+export const publicTransparencyResponseSchema = z.discriminatedUnion("secao", [
+  z.strictObject({
+    secao: z.literal("receitas"),
+    meta: publicTransparencyMetaSchema,
+    linhas: z.array(publicRevenueRowSchema),
+  }),
+  z.strictObject({
+    secao: z.literal("despesas"),
+    meta: publicTransparencyMetaSchema,
+    linhas: z.array(publicExpenseRowSchema),
+  }),
+  z.strictObject({
+    secao: z.literal("empenhos"),
+    meta: publicTransparencyMetaSchema,
+    linhas: z.array(publicCommitmentRowSchema),
+  }),
+]);
+
+export type TransparencySection = z.infer<typeof transparencySectionSchema>;
+export type PublicTransparencyQuery = z.infer<typeof publicTransparencyQuerySchema>;
+export type PublicRevenueRow = z.infer<typeof publicRevenueRowSchema>;
+export type PublicExpenseRow = z.infer<typeof publicExpenseRowSchema>;
+export type PublicCommitmentRow = z.infer<typeof publicCommitmentRowSchema>;
+export type PublicTransparencyMeta = z.infer<typeof publicTransparencyMetaSchema>;
+export type PublicTransparencyResponse = z.infer<typeof publicTransparencyResponseSchema>;
