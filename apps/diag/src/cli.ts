@@ -21,7 +21,14 @@ import type { Evidencia } from "./portal/evidencia.ts";
 import { montarRelatorio } from "./relatorio/relatorio.ts";
 import { gerarPdfRelatorio, montarHtmlRelatorio } from "./relatorio/pdf.ts";
 import { contarSituacoes, gerarIndice, type ResumoDiagnostico } from "./relatorio/indice.ts";
-import { executarLote, montarResumoLote, parseArquivoLote } from "./lote.ts";
+import {
+  executarLote,
+  montarCsvLote,
+  montarResumoLote,
+  parseArquivoLote,
+  type ContagensCidade,
+} from "./lote.ts";
+import { manterAcordado } from "./util/manter-acordado.ts";
 import { capturarAchados } from "./relatorio/capturas.ts";
 import { criarColetor } from "./rede/coletar.ts";
 
@@ -184,6 +191,9 @@ export interface ResultadoExecucao {
   relatorioMarkdown: string;
   /** `null` quando a coleta no portal terminou; senão, o motivo da falha. */
   motivoFalhaColeta: string | null;
+  contagens: ContagensCidade;
+  segundos: number;
+  essenciaisPendentes: number | null;
 }
 
 /**
@@ -216,7 +226,8 @@ export async function executarDiagnostico(
     motivoFalhaColeta = erro instanceof Error ? erro.message : String(erro);
     console.error(`Não foi possível coletar evidências no portal: ${motivoFalhaColeta}`);
   }
-  log(`Coleta: ${Math.round((Date.now() - inicio) / 1000)} s.`);
+  const segundos = Math.round((Date.now() - inicio) / 1000);
+  log(`Coleta: ${segundos} s.`);
 
   evidencias = await capturarTelasDosAchados(evidencias, diagnostico.outDir, log);
 
@@ -263,6 +274,9 @@ export async function executarDiagnostico(
     outDir: diagnostico.outDir,
     relatorioMarkdown: relatorioFinal,
     motivoFalhaColeta,
+    contagens: resumo.contagens,
+    segundos,
+    essenciaisPendentes: diagnostico.resultado.essenciaisPendentes,
   };
 }
 
@@ -276,11 +290,22 @@ async function main(): Promise<void> {
       const caminho = resolve(process.env.INIT_CWD ?? process.cwd(), args.lote);
       const alvos = parseArquivoLote(readFileSync(caminho, "utf8"));
       console.log(`Lote: ${alvos.length} prefeitura(s) de ${caminho}`);
-      const situacoes = await executarLote(alvos, (alvo) =>
-        executarDiagnostico({ ...alvo, semCache: args.semCache }),
-      );
+      const liberar = manterAcordado();
+      let situacoes;
+      try {
+        situacoes = await executarLote(alvos, (alvo) =>
+          executarDiagnostico({ ...alvo, semCache: args.semCache }),
+        );
+      } finally {
+        liberar();
+      }
+      const carimbo = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      const arquivoResumo = join(REPO_ROOT, "out", `resumo-lote-${carimbo}.csv`);
+      mkdirSync(dirname(arquivoResumo), { recursive: true });
+      writeFileSync(arquivoResumo, "﻿" + montarCsvLote(situacoes), "utf8");
       console.log("");
       console.log(montarResumoLote(situacoes));
+      console.log(`Resumo do lote: ${arquivoResumo}`);
       if (situacoes.some((s) => s.situacao !== "concluido")) {
         process.exitCode = 1;
       }
