@@ -7,7 +7,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 ## O que é este projeto
 
 - **Empresa:** Mencer Tecnologia Ltda. (marca: Mencer).
-- **Produto:** Portal Municipal — site oficial, transparência, e-SIC, ouvidoria, Diário Oficial e o **Radar PNTP** para prefeituras pequenas (até ~50 mil habitantes), vendido por contratação pública.
+- **Produto:** Portal Municipal — site oficial, transparência, e-SIC, ouvidoria, Diário Oficial protocolo on-line e o **Radar PNTP** para prefeituras pequenas (até ~50 mil habitantes), vendido por contratação pública.
 - **Estratégia:** `docs/strategy/plano-norte.md` (Plano Norte) é a fonte de verdade de negócio e manda nas prioridades. **Só leitura:** nunca edite esse arquivo; se algo do código contradizer o plano, pergunte ao fundador.
 - **Fundador:** desenvolvedor solo. Toda comunicação é escrita; nada de recursos baseados em voz ou ligação.
 
@@ -17,19 +17,22 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 | --- | --- |
 | `docs/strategy/plano-norte.md` | Plano Norte: estratégia, metas e prioridades. **Fonte de verdade de negócio, só leitura.** |
 | `docs/ESTADO.md` | Passo atual, decisões recentes e próximo passo. Atualize ao fim de cada passo. |
-| `docs/ARCHITECTURE.md` | Arquitetura completa, stack, módulos, marcos M1–M6, riscos técnicos. **Fonte de verdade técnica.** |
+| `docs/ARCHITECTURE.md` | Arquitetura completa, stack, módulos, marcos M1, M2 e D1 a D7, riscos técnicos. **Fonte de verdade técnica.** |
 | `docs/PROJECT_STRUCTURE.md` | Árvore de pastas e regras de dependência. |
-| `docs/specs/M1-diagnostico.md` | Especificação do marco atual. |
+| `docs/specs/D1-transparencia-demo.md` | Spec do próximo módulo, em revisão pelo fundador. |
+| `docs/specs/M1-diagnostico.md` | Especificação do diagnóstico de venda. |
 | `docs/research/` | Pesquisa de campo (Cartilha PNTP 2026, achados nos portais reais). |
 | `rules/pntp/resultados/2026.csv` | Resultado oficial do PNTP 2026 de todos os órgãos do país (dados abertos do Radar da Transparência). |
 | `rules/lrf/rreo-anexos.yaml` | Anexos obrigatórios do RREO por bimestre (a validar). |
 
-## Marco atual: M2a — base e site de demonstração
+## Marco atual: demonstração completa, começando pelo D1
 
-- Siga `docs/specs/M2-base-e-site.md` (v0.3). Decisão do fundador de 30/11/2026: o M2a começa pelo passo 2.1, em paralelo ao lote corrigido do M1. O passo 2.2 em diante exige o Docker Desktop instalado e o repositório fora do OneDrive.
-- **M1 congelado:** só correção de erro. O M2a não toca em `apps/diag` nem em nada de que um lote em andamento dependa (inclusive o `node_modules` da raiz). Quando um lote do M1 aponta erro, a correção passa na frente: pare o M2a, corrija e volte.
-- **Monitor do PNCP:** a versão mínima (`docs/specs/monitor-pncp.md`) está implementada, sem o envio por e-mail, e aguarda a revisão do fundador. Não mexa nele sem pedido.
-- Pare ao fim de cada passo do M2a para o fundador ver.
+- A base e o site do M2a estão prontos para demonstração. Ordem aprovada em 01/12/2026: D1 Transparência → D2 e-SIC/SIC → D3 Ouvidoria → D6 Radar PNTP → D4 Diário Oficial → D5 Envio ao PNCP → D7 Protocolo.
+- Construção limitada a 24 horas semanais. Preserve o bloco de vendas. Os lotes continuam até 60 diagnósticos enviados, com 5 já enviados em 01/12/2026.
+- Aproveite a base do M2a, com dados fictícios e modo de demonstração visível. M2b e produção de cada módulo começam com uma prefeitura interessada.
+- O M1 só recebe correção de erro e tem prioridade quando um lote aponta resultado errado. O monitor do PNCP é interno e de consulta manual.
+- Nesta etapa, entregue somente a spec do D1 e espere a aprovação do fundador antes de implementar. Cada módulo seguinte também começa após aprovação da sua spec.
+
 
 ## Prioridade do M1 (Plano Norte)
 
