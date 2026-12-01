@@ -22,7 +22,14 @@ export function Marca({
     const contraste = !fundoEscuro ? appearance.marcaEscura : undefined;
     return (
       <a className={"marca" + (placa ? " marca-placa" : "")} href="/">
-        <img className="marca-imagem" src={"/api/media/" + marca.assetId} alt={alt} height={58} />
+        {/* No cabeçalho a marca é o maior elemento da primeira tela (LCP): baixa primeiro. */}
+        <img
+          className="marca-imagem"
+          src={"/api/media/" + marca.assetId}
+          alt={alt}
+          height={58}
+          {...(fundoEscuro ? {} : { fetchPriority: "high" as const, loading: "eager" as const })}
+        />
         {contraste && (
           <img
             className="marca-imagem marca-contraste"

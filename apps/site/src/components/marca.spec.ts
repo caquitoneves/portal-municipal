@@ -21,6 +21,19 @@ describe("marca no alto contraste (Cartilha PNTP 2026, critério 13.3, p. 178)",
     expect(html.match(/alt="Prefeitura, página inicial"/g)).toHaveLength(2);
   });
 
+  it("a marca do cabeçalho baixa com prioridade alta (LCP); a do rodapé, não", () => {
+    const cabecalho = renderToStaticMarkup(
+      createElement(Marca, { appearance: com({ marca }), name: "Prefeitura" }),
+    );
+    expect(cabecalho).toMatch(
+      /<img class="marca-imagem"[^>]*fetchPriority="high"[^>]*loading="eager"/,
+    );
+    const rodape = renderToStaticMarkup(
+      createElement(Marca, { appearance: com({ marca }), name: "Prefeitura", fundoEscuro: true }),
+    );
+    expect(rodape).not.toContain("fetchPriority");
+  });
+
   it("sem a versão escura, não repete a imagem", () => {
     const html = renderToStaticMarkup(
       createElement(Marca, { appearance: com({ marca }), name: "Prefeitura" }),
