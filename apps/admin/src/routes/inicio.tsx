@@ -19,6 +19,7 @@ const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
 const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
+const RadarWorkspace = lazy(() => import("../features/radar/workspace.tsx"));
 const SicWorkspace = lazy(() => import("../features/sic/workspace.tsx"));
 const OmbudsmanWorkspace = lazy(() => import("../features/ombudsman/workspace.tsx"));
 
@@ -143,7 +144,14 @@ export function Inicio({
   transparency = false,
   sic = false,
   ombudsman = false,
-}: { appearance?: boolean; transparency?: boolean; sic?: boolean; ombudsman?: boolean } = {}) {
+  radar = false,
+}: {
+  appearance?: boolean;
+  transparency?: boolean;
+  sic?: boolean;
+  ombudsman?: boolean;
+  radar?: boolean;
+} = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -224,7 +232,8 @@ export function Inicio({
   if (!session.data) return <Login onLogin={accept} />;
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
-  const inicio = !kind && !appearance && !transparency && !sic && !ombudsman;
+  const inicio = !kind && !appearance && !transparency && !sic && !ombudsman && !radar;
+  const radarOperator = activeOrg?.role === "admin";
   const sicOperator = activeOrg?.role === "sic";
   const ombudsmanOperator = activeOrg?.role === "ouvidor";
   const attendanceOperator = sicOperator || ombudsmanOperator;
@@ -325,6 +334,14 @@ export function Inicio({
                   </Link>
                 </li>
               )}
+              {radarOperator && (
+                <li>
+                  <Link to="/radar" aria-current={radar ? "page" : undefined}>
+                    <Icone nome="receipt" />
+                    Radar PNTP
+                  </Link>
+                </li>
+              )}
               {gestor && (
                 <li>
                   <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
@@ -360,7 +377,13 @@ export function Inicio({
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {ombudsman || ombudsmanOperator ? (
+              {radar ? (
+                radarOperator ? (
+                  <RadarWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : (
+                  <p role="alert">Selecione um órgão em que você tenha o papel Administração.</p>
+                )
+              ) : ombudsman || ombudsmanOperator ? (
                 ombudsmanOperator ? (
                   <OmbudsmanWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (

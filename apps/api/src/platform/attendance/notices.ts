@@ -62,6 +62,10 @@ export class AttendanceNotices implements OnApplicationBootstrap, OnApplicationS
     }
   }
 
+  get active() {
+    return this.boss !== undefined;
+  }
+
   async enqueue(tx: OrgTransaction, message: Notice) {
     if (!this.boss) return;
     if (

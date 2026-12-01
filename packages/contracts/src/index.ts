@@ -7,3 +7,4 @@ export * from "./transparency.ts";
 export * from "./sic.ts";
 export * from "./attendance.ts";
 export * from "./ombudsman.ts";
+export * from "./radar.ts";

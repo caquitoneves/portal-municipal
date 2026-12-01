@@ -22,11 +22,13 @@ import {
 } from "./modules/ombudsman/ombudsman.controller.ts";
 import { AdminSicController, PublicSicController } from "./modules/sic/sic.controller.ts";
 import { AttendanceNotices } from "./platform/attendance/notices.ts";
+import { AdminRadarController } from "./modules/radar/radar.controller.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
   controllers: [
     HealthController,
+    AdminRadarController,
     PublicSicController,
     AdminSicController,
     PublicOmbudsmanController,

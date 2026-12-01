@@ -5,6 +5,8 @@ import {
   publicTransparencyResponseSchema,
   attendanceReceiptSchema,
   manifestationDetailSchema,
+  radarDashboardSchema,
+  radarReportSchema,
   manifestationListSchema,
   manifestationPublicSchema,
   manifestationReportSchema,
@@ -59,6 +61,10 @@ const schemaTables = {
     "org_appearance",
     "org_holidays",
     "org_modules",
+    "radar_alerts",
+    "radar_evidence",
+    "radar_expiries",
+    "radar_reports",
     "site_assets",
     "site_entries",
     "site_versions",
@@ -588,6 +594,138 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
           { kind: "suggestion", received: 1, answered: 0 },
         ]),
       });
+    } finally {
+      clock.mockRestore();
+      await web.close();
+    }
+  });
+
+  it("D6: calcula o recorte, confirma evidência, reflete o D1 e protege o relatório por órgão", async () => {
+    const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('radar-a', 'Radar A'), ('radar-b', 'Radar B') RETURNING id, slug",
+    );
+    const orgA = organizations.find((row) => row.slug === "radar-a")!.id;
+    const orgB = organizations.find((row) => row.slug === "radar-b")!.id;
+    for (const { id } of organizations) {
+      await app!.withOrg(id, (tx) =>
+        tx.insert(orgModules).values({ orgId: id, module: "transparencia" }),
+      );
+    }
+    const email = "radar-controle@example.test";
+    const { rows } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.users (email, password_hash) VALUES ($1, $2) RETURNING id",
+      [email, await hash(password)],
+    );
+    for (const orgId of [orgA, orgB]) {
+      await owner!.query("INSERT INTO portal.memberships VALUES ($1,$2,'admin')", [
+        rows[0]!.id,
+        orgId,
+      ]);
+    }
+    const folder = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const files = await Promise.all(
+      (await readdir(folder))
+        .filter((name) => name.endsWith(".txt"))
+        .map((name) => readFile(new URL(name, folder))),
+    );
+    const fixtures = decodeSigaLoad(files, [
+      { managementUnit: "9001", period: "202512" },
+      { managementUnit: "9001", period: "202601" },
+    ]);
+    const payload = publicPublication(fixtures[0]!);
+    const publish = (period: string, at: string) =>
+      app!.withOrg(orgA, (tx) =>
+        tx.insert(transparencyPublications).values({
+          orgId: orgA,
+          managementUnit: "9001",
+          period,
+          revision: 1,
+          objectId: "019ac8ba-ad1c-7ce6-adfd-0729cce6827c",
+          sourceHash: "a".repeat(64),
+          publishedAt: new Date(at),
+          payload: { ...payload, period },
+        }),
+      );
+    await publish("202512", "2026-03-01T12:00:00Z");
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-06-16T15:00:00Z"));
+    try {
+      const login = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password },
+      });
+      expect(login.statusCode).toBe(200);
+      const cookie = String(login.headers["set-cookie"]).split(";")[0]!;
+      const headers = { origin, cookie };
+      const select = async (orgId: string) =>
+        expect(
+          (
+            await web.inject({
+              method: "POST",
+              url: "/api/admin/session/org",
+              headers,
+              payload: { orgId },
+            })
+          ).statusCode,
+        ).toBe(200);
+      await select(orgA);
+      const root = "/api/admin/radar";
+      const get = (suffix = "") => web.inject({ method: "GET", url: root + suffix, headers });
+      const post = (suffix: string, payload?: Record<string, unknown>) =>
+        web.inject({
+          method: "POST",
+          url: root + suffix,
+          headers,
+          ...(payload === undefined ? {} : { payload }),
+        });
+      const read = async () => radarDashboardSchema.parse((await get()).json());
+      const initial = await read();
+      expect(initial.current.score).toBe(25);
+      expect(initial.current.verifiedWeight).toBe(80);
+      expect(initial.benchmarks.find((row) => row.cycle === 2026)?.sample).toBeGreaterThan(200);
+      expect(initial.current.items.find((i) => i.id === "receitas")?.status).toBe("failed");
+      expect((await post("/evidence/relatorio-rreo/confirm")).statusCode).toBe(404);
+      expect(
+        (
+          await post("/evidence/relatorio-rreo", {
+            type: "link",
+            link: "https://exemplo.gov.br/rreo",
+          })
+        ).statusCode,
+      ).toBe(201);
+      expect((await read()).current.items.find((i) => i.id === "relatorio-rreo")?.status).toBe(
+        "review",
+      );
+      expect((await read()).current.score).toBe(25);
+      expect((await post("/evidence/relatorio-rreo/confirm")).statusCode).toBe(201);
+      expect((await read()).current.score).toBe(42.9);
+      await publish("202605", "2026-06-15T12:00:00Z");
+      expect((await read()).current.score).toBe(100);
+      expect(
+        (await post("/expiries", { title: "Documento de teste", due: "2026-06-18" })).statusCode,
+      ).toBe(201);
+      const saved = radarReportSchema.parse((await post("/verify")).json());
+      expect(saved.alerts).toContainEqual(
+        expect.objectContaining({ kind: "document", critical: true, daysLeft: 2 }),
+      );
+      expect((await read()).history).toHaveLength(1);
+      expect((await get("/reports/2026-06?format=csv")).body).toContain("Atualidade da receita");
+      await select(orgB);
+      const other = await read();
+      expect(other.history).toEqual([]);
+      expect(other.current.items.find((i) => i.id === "relatorio-rreo")?.attachment).toBeNull();
+      expect(other.current.alerts.some((a) => a.kind === "document")).toBe(false);
+      expect((await get("/reports/2026-06?format=json")).statusCode).toBe(404);
+      expect((await post("/evidence/relatorio-rreo/confirm")).statusCode).toBe(404);
     } finally {
       clock.mockRestore();
       await web.close();
@@ -1496,6 +1634,10 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         scopedPolicy: true,
       },
       expect.objectContaining({ name: "orgs" }),
+      expect.objectContaining({ name: "radar_alerts", forced: true }),
+      expect.objectContaining({ name: "radar_evidence", forced: true }),
+      expect.objectContaining({ name: "radar_expiries", forced: true }),
+      expect.objectContaining({ name: "radar_reports", forced: true }),
       expect.objectContaining({ name: "sessions" }),
       expect.objectContaining({ name: "sic_requests", forced: true, scopedPolicy: true }),
       expect.objectContaining({ name: "site_assets" }),

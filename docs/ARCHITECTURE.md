@@ -328,6 +328,13 @@ XLSX e API aberta ficam para produção.
   - grava evidências (captura e URL) por item.
 - **Relatório em PDF** para o prefeito ou o presidente da câmara.
 
+**Recorte da demonstração D6.** O administrador acessa `/radar` após selecionar o órgão. A API usa contratos Zod e o mesmo guarda administrativo da publicação. A migração `0015_radar` aplica RLS com FORCE às tabelas de evidências, relatórios, vencimentos e avisos.
+
+- **Motor do ciclo 2026:** 11 verificações locais. Receitas e despesas usam a última competência publicada, a janela de 30 dias da Cartilha e os exportadores CSV e JSON do D1. Os prazos de resposta do e-SIC e da Ouvidoria usam os registros do D2 e do D3, com totais sem identificação de cidadãos. O Radar também consulta os contatos institucionais publicados e encaminha a página de estrutura organizacional para conferência assistida. [Cartilha PNTP 2026](https://cdn.atricon.org.br/2026/08/Cartilha-PNTP-2026.pdf)
+- **Nota interna e cobertura:** o percentual divide o peso atendido pelo peso dos itens com resultado verificado. A tela também mostra o peso verificado sobre o peso aplicável. Os pesos do recorte são internos. A referência oficial por ciclo usa a média das prefeituras avaliadas da Bahia no arquivo de resultados do PNTP, com tamanho da amostra e indicação da diferença de cobertura. [Dados abertos do PNTP](https://pntp.atricon.org.br/dados-abertos/)
+- **Evidência e relatório:** o responsável indica um link ou anexa um PDF de até 512 KiB, depois confirma a conferência. Substituir o anexo pede uma nova confirmação. A verificação salva a rodada mais recente de cada mês, com ciclo, nota, cobertura, conclusões, referências e prazos. O painel permite abrir a rodada e exportar CSV ou JSON.
+- **Prazos e avisos:** o calendário de demonstração usa RREO bimestral e RGF quadrimestral, com 30 dias corridos após o fim do período. Os documentos com data de validade são cadastrados pelo responsável. Ao salvar uma rodada, faltando até três dias, a fila compartilhada envia um aviso ao e-mail institucional via Mailpit. O aviso é deduplicado por órgão e vencimento. A demonstração opera sob demanda. Regimes particulares e rodadas agendadas pertencem à implantação. [LRF, arts. 52, 55 e 63](https://planalto.gov.br/ccivil_03/leis/lcp/lcp101.htm)
+
 ### 6.8 `audit`
 
 Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` nem `DELETE` nela. Registra quem, quando, o quê, antes e depois (resumido) e IP. A trilha aparece no painel por objeto.
@@ -516,7 +523,7 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 | **D1** Transparência (10 dias) | Arquivo contábil fictício em formato existente, receitas, despesas, empenhos e CSV/JSON | A carga aparece no site com filtros e totais conciliados; erro rejeitado sem alterar a publicação; axe sem violações |
 | **D2** e-SIC e SIC (7 dias) | Pedido sem documento obrigatório, protocolo, prazo, resposta e recurso | Cidadão acompanha a resposta; feriado e prorrogação conferidos; relatório anual disponível |
 | **D3** Ouvidoria (3 dias) | Manifestações, prazos, respostas e relatório de gestão | Uma manifestação percorre o fluxo com papel `ouvidor` |
-| **D6** Radar PNTP (4 dias) | Regras do M1 sobre o portal fictício, nota estimada e pendências com evidência | Cada pendência remete à Cartilha e uma correção aparece na rodada seguinte |
+| **D6** Radar PNTP (4 dias) | Verificações locais de D1–D3, nota interna, evidências, prazos e relatórios mensais | A correção no D1 e a confirmação documental atualizam a nota, com isolamento entre órgãos |
 | **D4** Diário Oficial (8 dias) | Matérias, aprovação, fechamento em PDF comum no worker e verificação pública por SHA-256 | Uma edição rotulada com três matérias é publicada e permanece imutável no banco |
 | **D5** Envio ao PNCP (5 dias) | Pacote validado a partir de matéria do D4 | Confirmação no ambiente de treinamento se houver acesso; caso contrário, “Pronto para envio” |
 | **D7** Protocolo on-line (5 dias) | Abertura, anexos, tramitação, despacho e consulta | Requerimento percorre dois setores e a consulta pública exibe as etapas |

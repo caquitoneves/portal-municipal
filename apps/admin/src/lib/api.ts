@@ -1,5 +1,9 @@
 import {
   adminAppearanceSchema,
+  radarDashboardSchema,
+  radarReportSchema,
+  type RadarEvidence,
+  type RadarItemId,
   sicListSchema,
   manifestationListSchema,
   manifestationDetailSchema,
@@ -75,6 +79,21 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  radar: (orgId: string) => request("radar", radarDashboardSchema, { orgId }),
+  verifyRadar: (orgId: string) =>
+    request("radar/verify", radarReportSchema, { orgId, method: "POST" }),
+  radarReport: (orgId: string, month: string) =>
+    request("radar/reports/" + month, radarReportSchema, { orgId }),
+  radarAttach: (orgId: string, id: RadarItemId, body: RadarEvidence) =>
+    request("radar/evidence/" + id, { parse: () => undefined }, { orgId, method: "POST", body }),
+  radarConfirm: (orgId: string, id: RadarItemId) =>
+    request(
+      "radar/evidence/" + id + "/confirm",
+      { parse: () => undefined },
+      { orgId, method: "POST" },
+    ),
+  radarExpiry: (orgId: string, body: { title: string; due: string }) =>
+    request("radar/expiries", { parse: () => undefined }, { orgId, method: "POST", body }),
   manifestations: (orgId: string) => request("ombudsman", manifestationListSchema, { orgId }),
   manifestation: (orgId: string, id: string) =>
     request("ombudsman/" + id, manifestationDetailSchema, { orgId }),
