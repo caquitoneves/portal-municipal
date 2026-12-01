@@ -135,8 +135,15 @@ function valorInformado(valor: number | null | undefined): number | null {
 
 function ePrefeituraDentroDoCorte(compra: Compra, filtros: Filtros): boolean {
   if (filtros.populacaoMaxima === undefined) return true;
-  const { esferaId, poderId } = compra.orgaoEntidade;
-  if (esferaId !== "M" || poderId !== "E") return false;
+  const { esferaId, poderId, razaoSocial } = compra.orgaoEntidade;
+  if (esferaId !== "M") return false;
+
+  // O PNCP também usa poder "N" para prefeituras, como no edital 262/2026 de Mata de São João.
+  const nomeDaPrefeitura =
+    /^(?:municipio|prefeitura(?: municipal)?) d[aeo] (.+)$/u.exec(normalizar(razaoSocial))?.[1] ===
+    normalizar(compra.unidadeOrgao.municipioNome);
+  if (poderId !== "E" && !(poderId === "N" && nomeDaPrefeitura)) return false;
+
   const habitantes = filtros.populacao?.get(compra.unidadeOrgao.codigoIbge ?? "");
   return habitantes !== undefined && habitantes <= filtros.populacaoMaxima;
 }

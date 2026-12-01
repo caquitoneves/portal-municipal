@@ -204,6 +204,37 @@ describe("prefeituras até 50 mil habitantes", () => {
     expect(itens[0]).toMatchObject({ habitantes: 10_781, valor: null });
   });
 
+  it("reconhece a prefeitura de Mata de São João com poder N, sem aceitar câmara ou fundo", async () => {
+    const compra = {
+      ...base,
+      numeroControlePNCP: "13805528000180-1-000262/2026",
+      objetoCompra: real.mataDeSaoJoao,
+      orgaoEntidade: { razaoSocial: "MUNICIPIO DE MATA DE SAO JOAO", esferaId: "M", poderId: "N" },
+      unidadeOrgao: { ufSigla: "BA", municipioNome: "Mata de São João", codigoIbge: "2921005" },
+      dataPublicacaoPncp: "2026-11-27T10:47:09",
+      dataEncerramentoProposta: "2026-12-01T23:59:00",
+    };
+    const outros = ["CÂMARA MUNICIPAL DE MATA DE SÃO JOÃO", "FUNDO MUNICIPAL DE SAÚDE"].map(
+      (razaoSocial, indice) => ({
+        ...compra,
+        numeroControlePNCP: `13805528000180-1-00026${indice + 3}/2026`,
+        orgaoEntidade: { ...compra.orgaoEntidade, razaoSocial },
+      }),
+    );
+    const itens = await consultarPncp(
+      {
+        ...filtrosPrefeitura,
+        dias: 5,
+        modalidades: [8],
+        populacao: new Map([["2921005", 44_962]]),
+      },
+      new Date("2026-12-01T13:31:00Z"),
+      async () => Response.json({ totalPaginas: 1, data: [compra, ...outros] }),
+    );
+    expect(itens.map((item) => item.numero)).toEqual([compra.numeroControlePNCP]);
+    expect(itens[0]?.habitantes).toBe(44_962);
+  });
+
   it("HTML: bloco 'Prazo em até 3 dias' no topo, valor 0 como não informado, texto escapado", () => {
     const html = montarHtml(
       "2026-11-30",

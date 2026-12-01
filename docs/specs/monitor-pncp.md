@@ -13,7 +13,7 @@ Escopo mínimo de até uma semana, conforme ARCHITECTURE §6.11. Painel local e 
 
 Abra `apps/pncp/Abrir Monitor PNCP.cmd` com dois cliques ou rode `pnpm pncp:painel` na raiz. O endereço é `http://127.0.0.1:4181/`. O servidor escuta somente neste notebook.
 
-A abertura mostra as rodadas salvas por data e UF e aplica o filtro atual de projetos web às oportunidades já coletadas. Use **Consultar PNCP** para atualizar manualmente. A configuração inicial usa Bahia, últimos dois dias, pregão eletrônico, dispensa e prefeituras com até 50 mil habitantes. O corte de população usa a tabela do IBGE disponível para a Bahia. O painel compartilha a saída diária do CLI e mantém o último resultado disponível durante a consulta e em caso de falha. A exibição permite escolher uma rodada, procurar por município, órgão ou objeto e mostrar só novas oportunidades ou aquelas com prazo nos próximos três dias.
+A abertura mostra as rodadas salvas por data e UF e aplica o filtro atual de projetos web às oportunidades já coletadas. Use **Consultar PNCP** para atualizar manualmente. A configuração inicial usa Bahia, últimos dois dias, pregão eletrônico, dispensa e prefeituras com até 50 mil habitantes. O corte de população usa a tabela do IBGE disponível para a Bahia. Para órgãos municipais que o PNCP retorna com código de poder N, o corte só aceita o nome do município ou da prefeitura como razão social, conferido com o município da unidade compradora. O painel compartilha a saída diária do CLI e mantém o último resultado disponível durante a consulta e em caso de falha. A exibição permite escolher uma rodada, procurar por município, órgão ou objeto e mostrar só novas oportunidades ou aquelas com prazo nos próximos três dias.
 
 ## CLI no Windows
 
