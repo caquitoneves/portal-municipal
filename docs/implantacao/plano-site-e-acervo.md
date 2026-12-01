@@ -4,10 +4,10 @@
 
 1. **Fechar a demonstração do M2a.** Fazer a checagem manual com NVDA do painel de acessibilidade e do VLibras. Medir no build de produção uma página institucional, além de conferir os percursos do cidadão e a publicação com as contas de edição e publicação. Atualizar o checklist do M2a com o que foi observado.
 2. **Preparar a demonstração orientada ao PNTP.** Para cada recurso, registrar a referência da Cartilha, a evidência visível e o que depende do conteúdo ou de sistemas da prefeitura.
-3. **Ensaiar a migração local.** Usar conteúdo fictício com a estrutura de um acervo antigo. O primeiro ensaio deve produzir um relatório de conversão, um mapa de URLs e uma amostra revisável.
-4. **Definir a primeira ampliação do site.** Priorizar arquivo de notícias pesquisável por período e categoria, caso o volume do ensaio mostre dificuldade de encontrar publicações antigas. Decidir sobre anexos e imagens no corpo a partir dos formatos que ficam pendentes na conversão.
+3. **[Estacionado até haver cliente]** **Ensaiar a migração local.** Usar conteúdo fictício com a estrutura de um acervo antigo. O primeiro ensaio deve produzir um relatório de conversão, um mapa de URLs e uma amostra revisável.
+4. **[Estacionado até haver cliente]** **Definir a primeira ampliação do site.** Priorizar arquivo de notícias pesquisável por período e categoria, caso o volume do ensaio mostre dificuldade de encontrar publicações antigas. Decidir sobre anexos e imagens no corpo a partir dos formatos que ficam pendentes na conversão.
 
-O M1 fica adiado. O M2b começa quando houver um cliente. Neste intervalo, os estudos usam o site local e os contratos existentes. Uma mudança na arquitetura exige uma decisão registrada.
+**Decisão do fundador (01/12/2026):** só os itens 1 e 2 seguem agora. Os itens 3 e 4 e o estudo de migração abaixo ficam estacionados até haver cliente, porque até o fim de janeiro de 2027 só entra código que sirva ao funil do Plano Norte (diagnóstico → e-mail → resposta → proposta). O M2b começa quando houver um cliente. Uma mudança na arquitetura exige uma decisão registrada.
 
 ## O que mostrar na demonstração do PNTP
 
@@ -20,7 +20,7 @@ O M1 fica adiado. O M2b começa quando houver um cliente. Neste intervalo, os es
 
 Evidência para a demonstração deve trazer URL, tela esperada e o percurso para reproduzir. A matriz descreve o que o produto entrega e o que depende da prefeitura. Os códigos dos demais critérios entram após conferência na Cartilha aplicável.
 
-## Estudo da migração de notícias
+## Estudo da migração de notícias (estacionado até haver cliente)
 
 | Origem | Primeira opção | O que conferir |
 | --- | --- | --- |
