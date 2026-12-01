@@ -82,6 +82,39 @@ describe("monitor interno do PNCP", () => {
     );
   });
 
+  it("consulta o Brasil sem enviar o parâmetro de UF e mantém editais de estados diferentes", async () => {
+    const requisicoes: URL[] = [];
+    const itens = await consultarPncp(
+      { ...filtros, uf: "BR", modalidades: [6] },
+      agora,
+      async (url) => {
+        const consulta = new URL(String(url));
+        requisicoes.push(consulta);
+        const primeira = consulta.searchParams.get("pagina") === "1";
+        return Response.json({
+          totalPaginas: 2,
+          data: primeira
+            ? [exemplo]
+            : [
+                {
+                  ...exemplo,
+                  numeroControlePNCP: "05816630000152-1-000043/2026",
+                  unidadeOrgao: { ...exemplo.unidadeOrgao, ufSigla: "SE" },
+                },
+                {
+                  ...exemplo,
+                  numeroControlePNCP: "05816630000152-1-000044/2026",
+                  objetoCompra: "Aquisição de alimentos",
+                },
+              ],
+        });
+      },
+    );
+    expect(requisicoes.map((url) => url.searchParams.get("pagina"))).toEqual(["1", "2"]);
+    expect(requisicoes.every((url) => !url.searchParams.has("uf"))).toBe(true);
+    expect(itens.map((item) => item.uf)).toEqual(["BA", "SE"]);
+  });
+
   it("não apresenta uma coleta parcial como bem-sucedida quando a segunda página falha", async () => {
     let chamadasPagina2 = 0;
     const consultar = consultarPncp(
@@ -245,6 +278,7 @@ describe("prefeituras até 50 mil habitantes", () => {
           objeto: "Portal <b>da</b> transparência",
           orgao: "MUNICIPIO DE RIO DO PIRES",
           municipio: "Rio do Pires",
+          uf: "BA",
           ibge: "2926806",
           habitantes: 10_781,
           valor: null,

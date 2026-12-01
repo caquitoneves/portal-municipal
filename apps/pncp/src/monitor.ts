@@ -63,6 +63,8 @@ export const EXCLUIR_PADRAO = [
   "jornal de grande circulacao",
 ];
 export const POPULACAO_MAXIMA_PADRAO = 50_000;
+export const BRASIL = "BR";
+export const nomeRegiao = (uf: string) => (uf === BRASIL ? "Brasil todo" : uf);
 
 export const FUSO = "America/Fortaleza";
 const dataLocal = new Intl.DateTimeFormat("sv-SE", { timeZone: FUSO });
@@ -151,7 +153,7 @@ function ePrefeituraDentroDoCorte(compra: Compra, filtros: Filtros): boolean {
 function corresponde(compra: Compra, filtros: Filtros, agora: Date): boolean {
   if (
     compra.situacaoCompraId !== 1 ||
-    compra.unidadeOrgao.ufSigla !== filtros.uf ||
+    (filtros.uf !== BRASIL && compra.unidadeOrgao.ufSigla !== filtros.uf) ||
     prazoVencido(compra.dataEncerramentoProposta, agora) ||
     !ePrefeituraDentroDoCorte(compra, filtros)
   )
@@ -211,13 +213,13 @@ export async function consultarPncp(
     for (let pagina = 1; pagina <= total; pagina++) {
       const url = new URL(API);
       url.search = new URLSearchParams({
-        uf: filtros.uf,
         dataInicial: inicio.toISOString().slice(0, 10).replaceAll("-", ""),
         dataFinal: dia.replaceAll("-", ""),
         codigoModalidadeContratacao: String(modalidade),
         pagina: String(pagina),
         tamanhoPagina: "50",
       }).toString();
+      if (filtros.uf !== BRASIL) url.searchParams.set("uf", filtros.uf);
       const resposta = await requisitarComRepeticao(requisitar, url, pausaEntreTentativas);
       if (resposta.status === 204) break;
       if (!resposta.ok)
@@ -242,6 +244,7 @@ export async function consultarPncp(
       objeto: compra.objetoCompra,
       orgao: compra.orgaoEntidade.razaoSocial,
       municipio: compra.unidadeOrgao.municipioNome,
+      uf: compra.unidadeOrgao.ufSigla,
       ibge: compra.unidadeOrgao.codigoIbge ?? null,
       habitantes: filtros.populacao?.get(compra.unidadeOrgao.codigoIbge ?? "") ?? null,
       valor: valorInformado(compra.valorTotalEstimado),
@@ -275,7 +278,7 @@ export function montarResumo(dia: string, filtros: Filtros, itens: Oportunidade[
 
   return (
     [
-      `Monitor PNCP · ${filtros.uf} · ${dia}`,
+      `Monitor PNCP · ${nomeRegiao(filtros.uf)} · ${dia}`,
       `${itens.length} oportunidade(s) na janela de ${filtros.dias} dia(s).`,
       ...linhas,
     ].join("\n\n") + "\n"
@@ -327,7 +330,7 @@ export function montarHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitor PNCP · ${filtros.uf} · ${dia}</title>
+<title>Monitor PNCP · ${nomeRegiao(filtros.uf)} · ${dia}</title>
 <style>
 body{margin:0;font:16px/1.5 system-ui,"Segoe UI",sans-serif;color:#192c39;background:#f5f6f7}
 main{max-width:56rem;margin:0 auto;padding:1.5rem 1rem 3rem}
@@ -344,7 +347,7 @@ a{color:#045493;font-weight:600}.vazio{color:#4b5e6b}
 </head>
 <body>
 <main>
-<h1>Monitor PNCP · ${filtros.uf} · ${dia.split("-").reverse().join("/")}</h1>
+<h1>Monitor PNCP · ${nomeRegiao(filtros.uf)} · ${dia.split("-").reverse().join("/")}</h1>
 <p class="meta">${itens.length} oportunidade(s) nos últimos ${filtros.dias} dia(s), ${novos} nova(s) desde a rodada anterior. Filtro: ${corte}; objeto com ${filtros.objetos.map(escapar).join(", ")}.</p>
 <section class="urgente" aria-labelledby="t-urgente">
 <h2 id="t-urgente">Prazo em até 3 dias (${urgentes.length})</h2>

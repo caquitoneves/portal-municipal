@@ -28,6 +28,7 @@ const itemSchema = z.object({
   objeto: z.string(),
   orgao: z.string(),
   municipio: z.string(),
+  uf: z.string().optional(),
   habitantes: z.number().nullable().default(null),
   valor: z.number().nullable(),
   publicadoEm: z.string(),

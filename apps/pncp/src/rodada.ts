@@ -2,10 +2,19 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { consultarPncp, diaLocal, montarHtml, montarResumo } from "./monitor.ts";
+import {
+  BRASIL,
+  consultarPncp,
+  diaLocal,
+  montarHtml,
+  montarResumo,
+  nomeRegiao,
+} from "./monitor.ts";
 
-export const UFS =
-  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+export const UFS = [
+  BRASIL,
+  ..."AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "),
+];
 export const filtroSchema = z
   .object({
     uf: z.string().refine((uf) => UFS.includes(uf), "UF inválida"),
@@ -21,6 +30,10 @@ export const filtroSchema = z
     ({ valorMin, valorMax }) =>
       valorMin === undefined || valorMax === undefined || valorMin <= valorMax,
     "Valor mínimo supera o máximo.",
+  )
+  .refine(
+    ({ uf, populacaoMaxima }) => uf !== BRASIL || populacaoMaxima === undefined,
+    "O corte populacional não está disponível para o Brasil todo.",
   );
 
 export async function escrever(caminho: string, dados: string): Promise<void> {
@@ -94,7 +107,7 @@ export async function rodarConsulta(
     novo: anteriores !== null && !anteriores.has(item.numero),
   }));
   const resumo = montarResumo(dia, filtros, itens);
-  const assunto = `Monitor PNCP · ${filtros.uf} · ${dia}`;
+  const assunto = `Monitor PNCP · ${nomeRegiao(filtros.uf)} · ${dia}`;
   const pasta = join(raiz, dia, filtros.uf);
   await mkdir(pasta, { recursive: true });
   await escrever(join(pasta, "resumo.txt"), resumo);

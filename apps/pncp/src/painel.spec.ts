@@ -71,6 +71,34 @@ describe("painel local do PNCP", () => {
     expect((await fetch(base + "/api/painel?uf=../")).status).toBe(400);
   });
 
+  it("consulta e salva o histórico do Brasil separado do da Bahia", async () => {
+    const buscar = vi.fn<typeof rodarConsulta>((entrada, opcoes) =>
+      rodarConsulta(entrada, {
+        ...opcoes,
+        agora: new Date("2026-12-01T14:00:00Z"),
+        consultar: async () => [{ ...editais, uf: "SE", habitantes: null, ibge: null }],
+      }),
+    );
+    const base = await iniciar(buscar);
+    const post = (dados: object) =>
+      fetch(base + "/api/consultar", {
+        method: "POST",
+        headers: { Origin: base, "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+      });
+    expect((await post({ ...filtros, uf: "BR", populacaoMaxima: 50_000 })).status).toBe(400);
+    expect(buscar).not.toHaveBeenCalled();
+    expect((await post({ ...filtros, uf: "BR" })).status).toBe(200);
+    expect(await (await fetch(base + "/api/painel?uf=BR")).json()).toMatchObject({
+      ufs: expect.arrayContaining(["BR", "BA"]),
+      historico: ["2026-12-01"],
+      atual: { filtros: { uf: "BR" }, itens: [{ uf: "SE" }] },
+    });
+    expect(await (await fetch(base + "/api/painel?uf=BA")).json()).toMatchObject({
+      historico: ["2026-11-30"],
+    });
+  });
+
   it("aceita o formulário local, guarda a saída e mantém a rodada após uma falha", async () => {
     let falha = false;
     const buscar = vi.fn<typeof rodarConsulta>(async (entrada, opcoes) => {
@@ -85,6 +113,7 @@ describe("painel local do PNCP", () => {
               numero: "05816630000152-1-43/2026",
               url: "https://pncp.gov.br/app/editais/05816630000152/2026/43",
               habitantes: null,
+              uf: "BA",
               ibge: null,
             },
           ];

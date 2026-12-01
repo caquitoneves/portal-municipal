@@ -3,6 +3,7 @@ const seletor = (id) => document.getElementById(id);
 const form = seletor("consulta");
 const uf = seletor("uf");
 const historico = seletor("historico");
+const nomeRegiao = (sigla) => (sigla === "BR" ? "Brasil todo" : sigla);
 const lista = seletor("lista");
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const inteiro = new Intl.NumberFormat("pt-BR");
@@ -50,13 +51,14 @@ function desenhar() {
   const visiveis = itens.filter(
     (i) =>
       (!grupo || i[grupo]) &&
-      textoBusca([i.municipio, i.orgao, i.objeto, i.numero].join(" ")).includes(query),
+      textoBusca([i.municipio, i.uf, i.orgao, i.objeto, i.numero].join(" ")).includes(query),
   );
   lista.replaceChildren(
     ...visiveis.map((i) => {
       const item = elemento("li");
       const titulo = elemento("div", undefined, "item-topo");
-      titulo.append(elemento("h3", i.municipio));
+      const local = atual?.filtros.uf === "BR" && i.uf ? i.municipio + " · " + i.uf : i.municipio;
+      titulo.append(elemento("h3", local));
       if (i.novo) titulo.append(elemento("span", "Nova", "selo"));
       if (i.urgente) titulo.append(elemento("span", "Prazo próximo", "selo prazo"));
       const dados = elemento("dl", undefined, "item-dados");
@@ -96,7 +98,7 @@ function desenhar() {
   const vazio = seletor("vazio");
   vazio.hidden = visiveis.length > 0;
   vazio.textContent = !atual
-    ? "Ainda não há consultas salvas para esta UF."
+    ? "Ainda não há consultas salvas para esta região."
     : itens.length === 0
       ? "Nenhuma oportunidade passou pelos filtros da rodada."
       : "Nenhuma oportunidade corresponde à busca.";
@@ -112,7 +114,7 @@ function desenhar() {
     ? "Coletado em " +
       dataHora.format(new Date(atual.coletadoEm)) +
       " · " +
-      atual.filtros.uf +
+      nomeRegiao(atual.filtros.uf) +
       " · " +
       atual.filtros.dias +
       " dia(s) · " +
@@ -133,7 +135,7 @@ async function carregar(inicial = false) {
   if (id !== carregando) return;
   if (inicial) {
     const estado = uf.value;
-    uf.replaceChildren(...dados.ufs.map((item) => opcao(item, item)));
+    uf.replaceChildren(...dados.ufs.map((item) => opcao(item, nomeRegiao(item))));
     uf.value = estado;
     form.elements.objetos.value = dados.padrao.objetos.join(", ");
     form.elements.excluir.value = dados.padrao.excluir.join(", ");
@@ -151,9 +153,10 @@ async function carregar(inicial = false) {
 function ajustarCorte() {
   const corte = seletor("corte");
   corte.disabled = uf.value !== "BA";
-  if (corte.disabled) corte.checked = false;
-  seletor("pop-label").hidden = !corte.checked;
-  form.elements.populacaoMaxima.required = corte.checked;
+  const ativo = !corte.disabled && corte.checked;
+  seletor("pop-label").hidden = !ativo;
+  form.elements.populacaoMaxima.disabled = !ativo;
+  form.elements.populacaoMaxima.required = ativo;
 }
 function navegar() {
   void carregar().catch((erro) => status(erro.message, true));
@@ -182,12 +185,15 @@ form.addEventListener("submit", async (evento) => {
       .filter(Boolean),
   };
   for (const campo of ["valorMin", "valorMax", "populacaoMaxima"]) {
-    if (campo === "populacaoMaxima" && !seletor("corte").checked) continue;
     if (dados.get(campo)) filtros[campo] = Number(dados.get(campo));
   }
   consultando = true;
   seletor("consultar").disabled = true;
-  status("Consultando o PNCP. Os resultados anteriores continuam disponíveis.");
+  status(
+    filtros.uf === "BR"
+      ? "Consultando o PNCP em todo o Brasil. A busca nacional pode levar mais tempo."
+      : "Consultando o PNCP. Os resultados anteriores continuam disponíveis.",
+  );
   try {
     await requisitar("/api/consultar", {
       method: "POST",
@@ -198,7 +204,7 @@ form.addEventListener("submit", async (evento) => {
       historico.value = "";
       await carregar();
     }
-    status("Consulta de " + filtros.uf + " concluída.");
+    status("Consulta concluída · " + nomeRegiao(filtros.uf) + ".");
   } catch (erro) {
     status(erro.message, true);
   } finally {

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { parseArgs, promisify } from "node:util";
 import { z } from "zod";
-import { EXCLUIR_PADRAO, OBJETOS_PADRAO, POPULACAO_MAXIMA_PADRAO } from "./monitor.ts";
+import { BRASIL, EXCLUIR_PADRAO, OBJETOS_PADRAO, POPULACAO_MAXIMA_PADRAO } from "./monitor.ts";
 
 import { escrever, filtroSchema, rodarConsulta } from "./rodada.ts";
 
@@ -91,7 +91,10 @@ async function main(): Promise<void> {
       .filter(Boolean),
     valorMin: values["valor-min"],
     valorMax: values["valor-max"],
-    populacaoMaxima: values["todos-os-orgaos"] ? undefined : values["populacao-max"],
+    populacaoMaxima:
+      values["todos-os-orgaos"] || values.uf.toUpperCase() === BRASIL
+        ? undefined
+        : values["populacao-max"],
   });
   const email = values.enviar
     ? emailSchema.parse({
