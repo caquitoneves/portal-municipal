@@ -27,7 +27,9 @@ describe("PNTP 2026, critério 13 (Cartilha pp. 175–180)", () => {
   it("atalho 3 foca o campo local quando ele está disponível", () => {
     expect(painel).toContain(`getElementById("busca")`);
     expect(painel).toContain(`querySelector('[accesskey="3"]')`);
-    expect(painel).toContain(`setAttribute("href","#busca")`);
+    expect(painel).toContain(`atalho.addEventListener("click"`);
+    expect(painel).toContain(`busca.focus()`);
+    expect(painel).not.toContain(`atalho.setAttribute("href"`);
   });
 
   it("13.1 (p. 176): símbolo de acessibilidade num botão sempre visível, com nome acessível", () => {

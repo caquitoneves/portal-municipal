@@ -14,7 +14,7 @@ export const scriptPreferencias = `try{var a=JSON.parse(localStorage.getItem("po
  * desce para o canto inferior direito, junto deste (só a posição; o visual é o
  * do fornecedor).
  */
-const scriptPainel = `(function(){if(document.getElementById("busca")){var atalho=document.querySelector('[accesskey="3"]');if(atalho)atalho.setAttribute("href","#busca")}
+const scriptPainel = `(function(){var busca=document.getElementById("busca"),atalho=document.querySelector('[accesskey="3"]');if(busca&&atalho)atalho.addEventListener("click",function(v){if(v.metaKey||v.ctrlKey||v.shiftKey||v.altKey)return;v.preventDefault();location.hash="busca";busca.focus()});
 var d=document.getElementById("acessibilidade"),b=document.getElementById("abrir-acessibilidade"),h=document.documentElement,e=document.getElementById("painel-estado");
 var p={};try{p=JSON.parse(localStorage.getItem("portal-acessibilidade")||"{}")}catch(x){}
 var escalas=[0.9,1,1.15,1.3];
