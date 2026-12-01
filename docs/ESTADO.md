@@ -106,7 +106,14 @@ A conferência técnica abrangeu os 11 achados da terceira rodada. A aprovação
 
 ## Decisões recentes
 
-- **01/12/2026, estudo de TRs (proposta, aguarda o fundador):** [estudo](strategy/estudo-trs-2026-12.md) com quatro casos (América Dourada, Mata de São João, Itambé e Ouro Branco). Referência de cerca de R$ 2.160 por módulo por mês, atestado exigido também em dispensa, demonstração em todos os TRs conhecidos e publicação em DOU e jornal em 2 dos 3 casos da Bahia. Itambé (07/12) e Ouro Branco (14/12): não disputar. O Plano Norte não foi alterado; as mudanças propostas e as sete decisões pendentes estão nas seções 5 e 6 do estudo.
+- **01/12/2026, Plano Norte 3.0 (pedido do fundador):** reorganizado com o [estudo do PNCP](research/mercado-pncp-2026-12.md) (265 contratos de prefeituras de 2025–2026) e o estudo dos quatro TRs.
+  - Nordeste com mediana de R$ 2.500 por mês, contra R$ 537 no Sul e no Sudeste; Bahia com R$ 3.793.
+  - MG e SP saem da prospecção ativa em 2027.
+  - Oferta por item, com implantação à parte; entrada pela transparência com o Radar para o controle interno.
+  - IMAP/SAI identificado como principal concorrente na Bahia.
+  - Dois trilhos de venda e primeiro contrato desenhado para gerar o atestado.
+  - Sete decisões pendentes na seção 21 do Plano Norte.
+- **01/12/2026, estudo de TRs (incorporado ao Plano Norte 3.0):** [estudo](strategy/estudo-trs-2026-12.md) com quatro casos (América Dourada, Mata de São João, Itambé e Ouro Branco). Referência de cerca de R$ 2.160 por módulo por mês, atestado exigido também em dispensa, demonstração em todos os TRs conhecidos e publicação em DOU e jornal em 2 dos 3 casos da Bahia. Itambé (07/12) e Ouro Branco (14/12): não disputar. O Plano Norte não foi alterado; as mudanças propostas e as sete decisões pendentes estão nas seções 5 e 6 do estudo.
 
 - **01/12/2026, primeiro cliente:** o Plano Norte detalha a primeira dispensa de escopo pequeno, os marcos demonstráveis de 01/02, 15/03 e 05/04, e a revisão do canal em 22/12 se houver zero respostas após os cinco contatos iniciais e cinco acompanhamentos. O monitor local tem o perfil Primeiro cliente com histórico separado. O D1 exibe os dados de transparência, com nota estimada no D6. Implementação autorizada pelo fundador em 01/12/2026.
 

@@ -1,6 +1,6 @@
 # Estudo de TRs de dezembro de 2026: como as prefeituras compram e o que isso pede da Mencer
 
-> **Proposta para o fundador, 01/12/2026. Ainda não aprovada.** O Plano Norte é só leitura: nada daqui entra nele sem aprovação. Depois da aprovação, uma etapa própria aplica as mudanças da seção 5, como foi feito na [revisão de dezembro](revisao-2026-12.md).
+> **01/12/2026. Incorporado ao [Plano Norte 3.0](plano-norte.md)** a pedido do fundador, junto com o [estudo do PNCP](../research/mercado-pncp-2026-12.md). As decisões da seção 6 viraram a seção 21 do Plano Norte e continuam pendentes. Os preços da seção 4 foram substituídos pela tabela por item do Plano Norte (seção 7), calibrada com o PNCP.
 
 ## 1. Base
 
