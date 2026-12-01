@@ -1,6 +1,6 @@
 # PROJECT_STRUCTURE.md — Portal Municipal
 
-> Status: v0.1 · 28/11/2026 · deriva do `ARCHITECTURE.md` v0.1
+> Status: v0.2 · 01/12/2026 · alinhado ao `ARCHITECTURE.md` v0.6. As entradas D1 a D7 indicam estrutura planejada.
 > Diz onde cada coisa fica e quais dependências são permitidas.
 
 ## 1. Árvore
@@ -17,11 +17,12 @@ portal/
 │  │  │  ├─ [...path]/page.tsx       páginas, notícias, busca e acessibilidade
 │  │  │  ├─ /servicos               Carta de Serviços em [...path]/page.tsx
 │  │  │  ├─ /estrutura-organizacional  unidades em [...path]/page.tsx
-│  │  │  ├─ legislacao/             atos (M6)
-│  │  │  ├─ diario-oficial/         edições e verificação (M6)
-│  │  │  ├─ transparencia/          consultas e exportações (M3)
-│  │  │  ├─ acesso-a-informacao/    itens da LAI, e-SIC (M4)
-│  │  │  ├─ ouvidoria/              (M4)
+│  │  │  ├─ legislacao/             atos (produção do Diário)
+│  │  │  ├─ diario-oficial/         edições e verificação (D4)
+│  │  │  ├─ protocolo/             requerimento e acompanhamento (D7)
+│  │  │  ├─ transparencia/          consultas e exportações (D1)
+│  │  │  ├─ acesso-a-informacao/    itens da LAI, e-SIC (D2)
+│  │  │  ├─ ouvidoria/              (D3)
 │  │  │  └─ not-found.tsx           conteúdo público ausente
 │  │  ├─ src/app/api/media/[id]/    lê imagem publicada pelo host atual
 │  │  ├─ src/app/api/revalidate/    recebe da fila a publicação e expira tags do órgão
@@ -48,25 +49,27 @@ portal/
 │     │  │  │  ├─ setup.ts          provisão administrativa e migrações via scripts/db-prepare.ts
 │     │  │  │  ├─ schema/           Drizzle, um arquivo por módulo
 │     │  │  │  └─ migrations/       SQL versionado (tabelas, RLS, papéis, funções)
-│     │  │  ├─ queue/               pg-boss: preparo local, envio transacional e worker de revalidação
+│     │  │  ├─ queue/               pg-boss: envio transacional, revalidação e job de PDF do D4 no worker
 │     │  │  ├─ storage/             interface única: pasta local (dev) e S3 (produção)
 │     │  │  ├─ mail/                adaptador de e-mail
 │     │  │  ├─ documents/           cliente HTTP do services/documentos
 │     │  │  └─ auth/                sessão, MFA, guardas, contexto (usuário, órgão, papel)
 │     │  └─ modules/
 │     │     ├─ orgs/  identity/  audit/  search/  site/  appearance/   M2a
-│     │     ├─ support/  (central de ajuda M2a, chamados M5)
-│     │     ├─ transparency/ (importers/<fornecedor>/)    M3
-│     │     ├─ foi/  ombudsman/                           M4
-│     │     ├─ pntp/                                      M5
-│     │     ├─ acts/  gazette/                            M6 (ou antes, se o cliente precisar)
-│     │     └─ sources/  (adaptadores: pntp, pncp, siconfi)
+│     │     ├─ support/  (central de ajuda M2a; chamados em produção)
+│     │     ├─ transparency/ (importers/)                 D1; adaptadores de fornecedor em produção
+│     │     ├─ foi/  ombudsman/                           D2 e D3
+│     │     ├─ pntp/                                      D6
+│     │     ├─ gazette/                                   D4; job de PDF no worker
+│     │     ├─ protocol/                                  D7
+│     │     ├─ acts/                                      produção do Diário
+│     │     └─ sources/  (adaptadores: pntp, leitura PNCP, envio PNCP (D5), siconfi)
 │     └─ test/
 │        ├─ integration/            Postgres real
 │        └─ isolation/              RLS por tabela
 │
 ├─ services/
-│  └─ documentos/                   Spring Boot (Java 21, Maven), entra com o Diário (M6)
+│  └─ documentos/                   Spring Boot (Java 21, Maven), entra com o Diário em produção
 │     └─ src/main/java/br/portal/documentos/
 │        ├─ render/                 HTML → PDF/A (OpenHTMLtoPDF + PDFBox)
 │        ├─ validate/               veraPDF
@@ -80,14 +83,15 @@ portal/
 ├─ rules/                           dados versionados
 │  ├─ pntp/2026.yaml                critérios do ciclo, validados por Zod
 │  ├─ pntp/resultados/2026.csv      resultado oficial de todos os órgãos (dados abertos do Radar)
-│  ├─ deadlines/                    prazos LAI e Lei 13.460
-│  └─ holidays/                     feriados nacionais (municipais por órgão no banco)
+│  ├─ deadlines/                    prazos LAI (D2) e Lei 13.460 (D3)
+│  └─ holidays/                     feriados para D2 e D3; calendários municipais por órgão no banco
 │
 ├─ infra/
 │  ├─ docker-compose.yml            Postgres, MinIO, Mailpit
 │  └─ terraform/                    (M2b)
 │
 ├─ docs/  ARCHITECTURE.md  PROJECT_STRUCTURE.md  EXECUTION_PLAN.md  adr/  specs/  milestones/
+│  └─ api/transparencia-leiaute.md  referência do formato externo adotado no D1 (planejado)
 ├─ .claude/                         skills e revisores do Claude Code
 └─ .github/workflows/ci.yml
 ```
