@@ -64,4 +64,10 @@ describe("PNTP 2026, critério 13 (Cartilha pp. 175–180)", () => {
     expect(painel).toMatch(/data-vlibras="true".*Abrir VLibras/s);
     expect(painel).toContain("VLibrasWidget");
   });
+
+  it("Libras: depois de abrir, o foco vai para o primeiro controle da janela do VLibras", () => {
+    // O widget fica num shadow DOM aberto; o primeiro controle é o botão "Menu de opções".
+    expect(painel).toContain('noVLibras("#header-menu-button")');
+    expect(painel).toMatch(/t\.click\(\);focarJanela\(\)/);
+  });
 });

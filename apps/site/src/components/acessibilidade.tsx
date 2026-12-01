@@ -30,7 +30,9 @@ function vlibras(){var w=window.VLibrasWidget;return w&&w.initBtn}
 function posicionar(){var t=vlibras(),c=t&&t.closest&&t.closest("#vlibras-access");if(!c)return false;var r=c.getRootNode();if(r.host){r.host.setAttribute("role","region");r.host.setAttribute("aria-label","Tradução em Libras")}var cel=matchMedia("(max-width: 48rem)").matches;c.style.setProperty("top",cel?"auto":"","important");c.style.setProperty("bottom",cel?"calc(16px + env(safe-area-inset-bottom))":"","important");c.style.setProperty("right",cel?"12px":"","important");return true}
 var tentativas=0,espera=setInterval(function(){if(posicionar()||++tentativas>80)clearInterval(espera)},250);
 matchMedia("(max-width: 48rem)").addEventListener("change",posicionar);
-d.querySelector("[data-vlibras]").addEventListener("click",function(){var t=vlibras();if(!t){e.textContent="O VLibras ainda não carregou ou está fora do ar. Tente de novo em alguns segundos.";return}e.textContent="";d.close();t.click()});
+function noVLibras(sel){var hs=document.querySelectorAll("div");for(var i=0;i<hs.length;i++){var r=hs[i].shadowRoot;if(r){var el=r.querySelector(sel);if(el)return el}}return null}
+function focarJanela(){var n=0,f=setInterval(function(){var m=noVLibras("#header-menu-button");if(m&&m.getClientRects().length){clearInterval(f);m.focus()}else if(++n>120)clearInterval(f)},250)}
+d.querySelector("[data-vlibras]").addEventListener("click",function(){var t=vlibras();if(!t){e.textContent="O VLibras ainda não carregou ou está fora do ar. Tente de novo em alguns segundos.";return}e.textContent="";d.close();t.click();focarJanela()});
 aplicar();
 })();`;
 
