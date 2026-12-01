@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @dudepay
 
-**Versão 2.2 · estratégia congelada em 29/11/2026 · próxima revisão no ponto de checagem de 30/04/2027 · horizonte 2027–2028.** Fatos vêm com fonte; estimativas e hipóteses vêm marcadas como tal.
+**Versão 2.3 · revisão de demonstração aprovada em 01/12/2026 · próxima revisão no ponto de checagem de 30/04/2027 · horizonte 2027–2028.** Fatos vêm com fonte; estimativas e hipóteses vêm marcadas como tal.
 
 ## 1. O norte
 
@@ -14,7 +14,7 @@ Entrar por uma necessidade concreta, recorrente e exigida por lei, a transparên
 
 ### 1.2 Missão inicial
 
-Oferecer a prefeituras de pequeno e médio porte o **Portal Municipal**, uma plataforma única com site oficial, legislação, Diário Oficial eletrônico, Portal da Transparência, e-SIC e ouvidoria, e o Radar de Conformidade, por R$ 2.500 por mês no pacote completo.
+Oferecer a prefeituras de pequeno e médio porte o **Portal Municipal**, uma plataforma única com site oficial, legislação, Diário Oficial eletrônico, Portal da Transparência, e-SIC, ouvidoria, protocolo on-line e Radar de Conformidade, por R$ 2.500 por mês no pacote completo.
 
 ### 1.3 Posicionamento
 
@@ -71,7 +71,10 @@ A inteligência de dados é o destino estratégico da empresa, mas nunca pode at
 | Diário Oficial eletrônico | Edições em PDF/A assinadas em ICP-Brasil, verificação pública, erratas. Opcional onde a associação de municípios já tem diário; só é ativado depois da lei municipal que o institui | Publicidade dos atos |
 | Portal da Transparência | Importa dados do Siafic (o primeiro adaptador é o do primeiro cliente) ou organiza links para o portal do fornecedor, sem apresentar isso como integração; filtros, exportação em CSV, JSON e XLSX, API aberta | LC 131, LRF, Decreto 10.540, PNTP |
 | e-SIC e ouvidoria | Protocolo, prazos, recursos, avisos por e-mail, relatórios estatísticos | LAI e Lei 13.460 |
+| Protocolo on-line | Requerimentos, anexos, tramitação entre setores e acompanhamento | Atendimento ao cidadão |
 | Radar de Conformidade | O Painel PNTP rodando o ano inteiro (detalhe em 3.1) | Diferencial central |
+
+A demonstração reúne os módulos em ambiente local com dados fictícios e identificação visível. A produção do M2b e de cada módulo começa com uma prefeitura interessada, com implantação e aceite por entrega.
 
 A plataforma dá os meios; a prefeitura continua responsável pelo conteúdo, pelas respostas e pela aprovação dos atos.
 
@@ -159,10 +162,9 @@ Com a base madura: indicadores de desempenho municipal, comparação fiscal, ale
 
 Versão mínima, com limite de uma semana de trabalho:
 
-- consulta diária à API do PNCP;
-- filtros por objeto (site institucional, transparência, Diário Oficial), estado e valor;
-- armazenamento dos resultados;
-- resumo diário por e-mail.
+- consulta manual à API do PNCP pelo painel local;
+- filtros de criação, desenvolvimento, implantação e reformulação de sites e portais, por UF ou Brasil todo e valor;
+- histórico local e resumo diário em HTML.
 
 Fica para depois, só quando o uso pedir: preços praticados, fornecedores vencedores, contratos perto do vencimento e análise do histórico. O sinal mais valioso, mais adiante, é o contrato de portal que vence em cerca de 90 dias: é sinal, não garantia de nova contratação.
 
@@ -224,6 +226,8 @@ Mostra a situação do portal, a nota estimada pelo nosso monitoramento (deixand
 ### 8.2 Pregões, atas e consórcios
 
 - **Pregões desde o início:** cadastro nas plataformas, habilitação, modelos de proposta e documentos técnicos prontos em janeiro. Pregões costumam exigir atestados de capacidade técnica, que os primeiros contratos vão gerar.
+- **Habilitação:** e-CNPJ A1 e CNAEs até 11/12; balanço com o contador e pedido de registro de uma versão da plataforma Portal Municipal no INPI até 18/12; certidões até 08/01; SICAF até 15/01; plataformas e revisão jurídica até 29/01. Listar os módulos na descrição do escopo do pedido. Registro por módulo só quando um TR o exigir expressamente.
+- **Escopo de lotes:** publicação no DOU e em jornal, hospedagem de e-mail institucional e cadastro de fornecedores ficam fora do produto. A Mencer não participa de lote que inclua esses itens quando o edital vedar consórcio ou subcontratação. A revenda de e-mail será reavaliada após a análise de 5 TRs.
 - **Carona é complemento, não motor:** a [Lei 14.770/2023](https://planalto.gov.br/ccivil_03/_Ato2023-2026/2023/Lei/L14770.htm) permite municípios aderirem a atas municipais, mas cada adesão fica limitada a 50% do quantitativo registrado e exige demonstrar vantagem ([TCU](https://licitacoesecontratos.tcu.gov.br/5-9-4-sistema-de-registro-de-precos-2/)); o TCE-SP ainda impõe ordem de preferência territorial ([APM](https://apaulista.org.br/wp-content/uploads/2026/07/Nota-Tecnica-APM-32-2026.pdf)).
 - **Consórcios intermunicipais** escalam melhor: um processo atende vários municípios. Entram depois das primeiras referências.
 
@@ -373,27 +377,27 @@ Detalhes em ARCHITECTURE.md e PROJECT\_STRUCTURE.md.
 
 ## 12. Construção
 
-| Marco | Entrega |
-| --- | --- |
-| M1 | Diagnóstico de venda: lê o portal público de qualquer prefeitura, roda as verificações automáticas, compara com municípios parecidos e gera o relatório |
-| M2 | Site institucional, painel, multi-órgão, auditoria, busca, central de ajuda, produção com domínio do cliente e backups testados |
-| M3 | Transparência: importação das fontes, consultas com filtros, exportações |
-| M4 | e-SIC e ouvidoria |
-| M5 | Radar completo (três níveis de verificação, nota estimada, alertas de prazos da LRF e de validade), portal de chamados, relatório mensal, checklist de implantação |
-| M6 | Diário Oficial com PDF/A e assinatura ICP-Brasil; entra o serviço de documentos em Java. Antecipado se o primeiro cliente precisar |
+| Ordem | Demonstração local | Prazo máximo em dias de construção |
+| --- | --- | --- |
+| 1 | D1 Transparência | 10 |
+| 2 | D2 e-SIC e SIC | 7 |
+| 3 | D3 Ouvidoria | 3 |
+| 4 | D6 Radar PNTP | 4 |
+| 5 | D4 Diário Oficial | 8 |
+| 6 | D5 Envio ao PNCP | 5 |
+| 7 | D7 Protocolo on-line | 5 |
 
-**Antes do M1:** diagnóstico manual de 5 prefeituras da Bahia e os primeiros e-mails, escritos à mão (seção 7.2). **Depois do M1:** monitor interno do PNCP na versão mínima (seção 6), com limite de uma semana. **Regra:** construção rápida não é progresso sem cliente. A partir do M2, cada marco é construído com pelo menos uma prefeitura interessada à frente, e a ordem de M3 a M6 pode mudar conforme o que os primeiros clientes e TRs pedirem.
+A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já disponível. A demonstração usa dados fictícios e funciona de ponta a ponta. O M2b e a produção de cada módulo começam com uma prefeitura interessada. A ativação do Diário real depende da lei municipal. O limite de construção é de **24 horas semanais** e o bloco de vendas permanece protegido.
 
 ## 13. Entrada no mercado
 
-&#91;embedded content: linha do tempo de entrada no mercado\]
+- **Dezembro de 2026:** cinco diagnósticos enviados em 01/12. Documentação e spec do D1, construção após aprovação, e-CNPJ, CNAEs, contador e um pedido de registro de software.
+- **Janeiro de 2027:** D1 e D2; certidões, SICAF, plataformas e revisão jurídica. Começar lotes semanais de 10 cidades.
+- **Fevereiro:** D3, D6 e D4. Conferir os lotes e registrar os envios efetivos enquanto avançam respostas e propostas.
+- **Março:** fechar D4, D5 e D7; manter lotes, conferência, envios e propostas.
+- **Abril:** gravar a demonstração completa, formalizar propostas e conferir a meta em 30/04. Depois dos cinco primeiros, faltam 55 envios. A 42% de cidades aproveitadas e um envio por cidade, estimamos 14 lotes de 10. Ajustar pelo rendimento observado, somar achados revisados do Radar e continuar após fevereiro até os 60 envios.
+- **A partir do primeiro contrato:** implantação em fases, produção dos módulos contratados e obtenção dos primeiros atestados após execução satisfatória.
 
-- **Dezembro de 2026:** CNAEs, certidões, e-CNPJ, SICAF e plataformas; diagnóstico manual de 5 prefeituras da Bahia e primeiros e-mails; M1 (ferramenta de diagnóstico).
-- **Janeiro de 2027:** diagnósticos em escala, começando pela Bahia; monitor do PNCP mínimo; M2 com os primeiros interessados à frente; modelos de proposta.
-- **Fevereiro e março:** M3 e M4; propostas formais, com implantação em fases para os módulos ainda em construção.
-- **Abril e maio:** primeiro contrato; M5; primeira implantação; Diário quando um cliente precisar.
-- **Junho:** primeiros atestados; entrada em pregões.
-- **Julho a dezembro:** escala em BA, MG, SP e nos demais estados prioritários; consórcios.
 
 ## 14. Metas e indicadores
 
@@ -425,6 +429,13 @@ Detalhes em ARCHITECTURE.md e PROJECT\_STRUCTURE.md.
 | Fundador sobrecarregado no suporte | Central de ajuda, implantação padronizada, contratação nas três condições da seção 9.5 |
 | SLA prometido sem capacidade | Horário definido; prazos validados no piloto antes de irem para contrato |
 | Promessa de nota ou selo | Sempre "nota estimada", com os três níveis de verificação explícitos; o PNTP é avaliado pelos tribunais |
+| Escopo inferido de apenas dois TRs | Rever prioridades com novas evidências e preservar o bloco de vendas e as 24 horas semanais de construção |
+| Demonstração confundida com produção | Indicar o ambiente na tela e contratar implantação por fases |
+| Credenciamento de treinamento no PNCP | Verificar no primeiro dia do D5. Se indisponível, mostrar pacote validado como pronto para envio |
+| Certificado do INPI insuficiente para um TR | Conferir a redação do TR e registrar por módulo apenas mediante exigência expressa |
+| Lote fechado com itens fora do produto | Aplicar a regra da seção 8.2 |
+| Diário sem lei municipal | Condicionar a ativação em produção à lei do órgão |
+| Prefeitura já tem selo Diamante | Avaliar a oportunidade por preço e qualidade do serviço |
 | Risco jurídico na contratação | Revisão por advogado de licitações; nenhum TR direcionado |
 
 ## 16. Expansão
@@ -454,7 +465,7 @@ Hipóteses, não metas.
 ## 18. Decisões consolidadas
 
 - **Produto:** pacote site, Diário Oficial, transparência e Radar PNTP; Radar em três níveis de verificação; nota sempre "estimada"; câmaras fora do foco em 2027.
-- **Ordem de execução:** diagnóstico à mão, ferramenta de diagnóstico, site, transparência e e-SIC, Radar e, por último, Diário, salvo se o primeiro cliente precisar dele antes.
+- **Ordem de execução:** diagnóstico, monitor interno e base M2a, seguidos de D1 → D2 → D3 → D6 → D4 → D5 → D7 para demonstração. Produção por módulo com uma prefeitura interessada.
 - **Comercial:** dispensa primeiro, pregões preparados desde janeiro; diagnóstico gratuito como entrada; plano só site de R$ 1.200 como entrada e gerador de atestado, não como foco; preferência por controlador interno de carreira; venda antes do pacote completo só com implantação em fases; nenhum TR direcionado.
 - **Contrato:** sem renovação automática; vigência mais longa e transição assistida (seção 8.4).
 - **Inteligência comercial:** o monitor do PNCP é interno, mínimo e vem depois do diagnóstico; nunca vendemos prospecção de contratos a outras empresas.
@@ -471,17 +482,20 @@ Hipóteses, não metas.
 - [ ] Incluir os CNAEs 6201-5/01, 6202-3/00, 6203-1/00, 6311-9/00, 6319-4/00 e 6209-1/00
 - [ ] Certidões negativas e e-CNPJ
 - [ ] Cadastro no SICAF e nas plataformas de pregão
-- [ ] Validar tributação com contador e estratégia com advogado de licitações
+- [ ] Confirmar o balanço e a tributação com o contador; revisar a estratégia com advogado de licitações
+- [ ] Pedir um registro do software Portal Municipal no INPI
 
 **Produto**
 
-- [ ] Diagnóstico manual de 5 prefeituras da Bahia, antes de programar
-- [ ] M1: ferramenta de diagnóstico de venda
-- [ ] Monitor interno do PNCP, versão mínima (depois do M1, uma semana no máximo)
+- [x] Diagnóstico manual de 5 prefeituras da Bahia
+- [x] M1: ferramenta de diagnóstico de venda
+- [x] Monitor interno do PNCP, versão mínima
+- [ ] Aprovar a spec do D1 e seguir o calendário da seção 13
 
 **Comercial**
 
-- [ ] Primeiros 5 e-mails a controladores internos, escritos à mão
+- [x] Primeiros 5 diagnósticos enviados em 01/12/2026
+- [ ] Rodar e revisar lotes até completar 60 diagnósticos enviados
 - [ ] Lista das primeiras prefeituras-alvo, marcando as que têm controlador interno de carreira
 - [ ] Pedir o TR a Mata de São João
 - [ ] Modelos de proposta, apresentação e documentos de habilitação
