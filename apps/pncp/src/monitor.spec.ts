@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { consultarPncp, montarResumo, type Filtros } from "./monitor.ts";
+import {
+  consultarPncp,
+  EXCLUIR_PADRAO,
+  montarHtml,
+  montarResumo,
+  objetoInteressa,
+  OBJETOS_PADRAO,
+  prazoEmAte3Dias,
+  type Filtros,
+} from "./monitor.ts";
 
 const filtros: Filtros = {
   uf: "BA",
@@ -74,12 +83,132 @@ describe("monitor interno do PNCP", () => {
   });
 
   it("não apresenta uma coleta parcial como bem-sucedida quando a segunda página falha", async () => {
-    const consultar = consultarPncp(filtros, agora, async (entrada) => {
-      const pagina = new URL(String(entrada)).searchParams.get("pagina");
-      return pagina === "1"
-        ? Response.json({ totalPaginas: 2, data: [exemplo] })
-        : new Response(null, { status: 503 });
-    });
+    let chamadasPagina2 = 0;
+    const consultar = consultarPncp(
+      filtros,
+      agora,
+      async (entrada) => {
+        const pagina = new URL(String(entrada)).searchParams.get("pagina");
+        if (pagina !== "1") chamadasPagina2++;
+        return pagina === "1"
+          ? Response.json({ totalPaginas: 2, data: [exemplo] })
+          : new Response(null, { status: 503 });
+      },
+      0,
+    );
     await expect(consultar).rejects.toThrow("HTTP 503");
+    expect(chamadasPagina2).toBe(2);
+  });
+
+  it("repete uma vez a página que esgotou o tempo (API lenta, 01/12/2026)", async () => {
+    let tentativas = 0;
+    const itens = await consultarPncp(
+      { ...filtros, modalidades: [6] },
+      agora,
+      async () => {
+        if (tentativas++ === 0) throw new DOMException("tempo esgotado", "TimeoutError");
+        return Response.json({ totalPaginas: 1, data: [exemplo] });
+      },
+      0,
+    );
+    expect(tentativas).toBe(2);
+    expect(itens).toHaveLength(1);
+  });
+});
+
+// Objetos reais do PNCP na Bahia, rodada de 30/11/2026.
+const real = {
+  rioDoPires:
+    "[LICITANET] - Contratação de empresa especializada na prestação de serviços de publicação de atos oficiais e demais matérias de interesse da Prefeitura Municipal de Rio do Pires/BA, no Diário Oficial da União (DOU) e em jornal diário de grande circulação, conforme as exigências legais aplicáveis e de acordo com as necessidades da Administração Municipal.",
+  capimGrosso:
+    "[LICITANET] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE SOLUÇÃO INTEGRADA PARA GERENCIAMENTO DO DIÁRIO OFICIAL ELETRÔNICO, DO PORTAL DA TRANSPARÊNCIA E DAS FERRAMENTAS DE ATENDIMENTO AO CIDADÃO, BEM COMO A PRESTAÇÃO DE SERVIÇOS PARA ENVIO, PUBLICAÇÃO, COMPROVAÇÃO E CONTROLE DAS PUBLICAÇÕES DE ATOS OFICIAIS NO DIÁRIO OFICIAL DA UNIÃO E EM JORNAL DIÁRIO DE GRANDE CIRCULAÇÃO, DESTINADAS ÀS DEMANDAS DOS DIVERSOS SETORES ADMINISTRATIVOS DO MUNICÍPIO DE CAPIM GROSSO/BA.",
+  mataDeSaoJoao:
+    "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS NA CRIAÇÃO/DESENVOLVIMENTO IMPLANTAÇÃO E MANUTENÇÃO DO NOVO WEB SITE OFICIAL DO MUNICÍPIO DE MATA DE SÃO JOÃO",
+};
+
+describe("filtro de objeto (termos padrão do fundador, 01/12/2026)", () => {
+  it("só a publicação no DOU e em jornal sai; objeto misto com portal fica", () => {
+    expect(objetoInteressa(real.rioDoPires, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(false);
+    expect(objetoInteressa(real.capimGrosso, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(true);
+    expect(objetoInteressa(real.mataDeSaoJoao, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(true);
+  });
+
+  it("compara palavra inteira: 'site' não casa com 'requisitos'; e-SIC casa", () => {
+    expect(objetoInteressa("Aquisição conforme requisitos do termo", ["site"])).toBe(false);
+    expect(objetoInteressa("Implantação do e-SIC municipal", OBJETOS_PADRAO)).toBe(true);
+  });
+});
+
+describe("prefeituras até 50 mil habitantes", () => {
+  const populacao = new Map([
+    ["2926806", 10_781], // Rio do Pires (IBGE 2025)
+    ["2927408", 2_564_204], // Salvador
+  ]);
+  const base = {
+    ...exemplo,
+    objetoCompra: "Manutenção do portal da transparência",
+    valorTotalEstimado: 0,
+    dataEncerramentoProposta: "2026-12-02T09:00:00",
+  };
+  const filtrosPrefeitura: Filtros = {
+    uf: "BA",
+    dias: 1,
+    modalidades: [6],
+    objetos: OBJETOS_PADRAO,
+    populacaoMaxima: 50_000,
+    populacao,
+  };
+
+  it("aceita prefeitura pequena e recusa capital, estado e câmara", async () => {
+    const compra = (n: number, esferaId: string, poderId: string, codigoIbge: string) => ({
+      ...base,
+      numeroControlePNCP: `13783279000179-1-00000${n}/2026`,
+      orgaoEntidade: { razaoSocial: "Órgão", esferaId, poderId },
+      unidadeOrgao: { ufSigla: "BA", municipioNome: "M", codigoIbge },
+    });
+    const itens = await consultarPncp(filtrosPrefeitura, agora, async () =>
+      Response.json({
+        totalPaginas: 1,
+        data: [
+          compra(1, "M", "E", "2926806"),
+          compra(2, "M", "E", "2927408"),
+          compra(3, "E", "E", "2926806"),
+          compra(4, "M", "L", "2926806"),
+        ],
+      }),
+    );
+    expect(itens.map((i) => i.numero)).toEqual(["13783279000179-1-000001/2026"]);
+    expect(itens[0]).toMatchObject({ habitantes: 10_781, valor: null });
+  });
+
+  it("HTML: bloco 'Prazo em até 3 dias' no topo, valor 0 como não informado, texto escapado", () => {
+    const html = montarHtml(
+      "2026-11-30",
+      filtrosPrefeitura,
+      [
+        {
+          numero: "13783279000179-1-000001/2026",
+          objeto: "Portal <b>da</b> transparência",
+          orgao: "MUNICIPIO DE RIO DO PIRES",
+          municipio: "Rio do Pires",
+          ibge: "2926806",
+          habitantes: 10_781,
+          valor: null,
+          publicadoEm: "2026-11-30T08:00:00",
+          prazo: "2026-12-02T09:00:00",
+          url: "https://pncp.gov.br/app/editais/13783279000179/2026/1",
+          novo: true,
+        },
+      ],
+      agora,
+    );
+    expect(html.indexOf("Prazo em até 3 dias (1)")).toBeLessThan(
+      html.indexOf("Todas as oportunidades"),
+    );
+    expect(html).toContain("não informado (sigiloso ou não divulgado)");
+    expect(html).toContain("02/12/2026 às 09h00");
+    expect(html).toContain("Portal &lt;b&gt;da&lt;/b&gt; transparência");
+    expect(html).toContain('<b class="novo">novo</b>');
+    expect(prazoEmAte3Dias("2026-12-03T23:00:00", agora)).toBe(false);
   });
 });

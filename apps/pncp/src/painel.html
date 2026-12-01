@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monitor PNCP | Mencer Tecnologia</title>
+    <link rel="stylesheet" href="/painel.css" />
+    <script type="module" src="/painel.js"></script>
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    <header class="topo">
+      <div class="limite topo-linha">
+        <div class="marca">
+          <span aria-hidden="true">M</span><strong>Mencer <small>Tecnologia</small></strong>
+        </div>
+        <span class="interno">Operações internas</span>
+      </div>
+    </header>
+    <main class="limite" id="conteudo">
+      <div class="cabecalho">
+        <div>
+          <h1>Monitor PNCP</h1>
+          <p>Oportunidades de contratação para o Portal Municipal.</p>
+        </div>
+        <button class="principal" type="submit" form="consulta" id="consultar" disabled>
+          Consultar PNCP
+        </button>
+      </div>
+      <p id="estado" role="status" class="estado">Carregando resultados salvos…</p>
+      <dl class="metricas" aria-label="Resumo da rodada">
+        <div>
+          <dt>Oportunidades</dt>
+          <dd id="total">—</dd>
+        </div>
+        <div>
+          <dt>Novas desde a rodada anterior</dt>
+          <dd id="novas">—</dd>
+        </div>
+        <div>
+          <dt>Prazo nos próximos 3 dias</dt>
+          <dd id="urgentes">—</dd>
+        </div>
+      </dl>
+      <div class="area">
+        <aside class="painel filtros" aria-labelledby="titulo-filtros">
+          <h2 id="titulo-filtros">Filtros da consulta</h2>
+          <form id="consulta">
+            <div class="linha">
+              <label
+                >UF<select id="uf" name="uf" required>
+                  <option>BA</option>
+                </select></label
+              >
+              <label
+                >Últimos dias<input name="dias" type="number" min="1" max="30" value="2" required
+              /></label>
+            </div>
+            <fieldset>
+              <legend>Modalidades</legend>
+              <label class="check"
+                ><input type="checkbox" name="modalidades" value="6" checked /> Pregão
+                eletrônico</label
+              >
+              <label class="check"
+                ><input type="checkbox" name="modalidades" value="8" checked /> Dispensa</label
+              >
+            </fieldset>
+            <label class="check"
+              ><input id="corte" type="checkbox" checked /> Só prefeituras por população</label
+            >
+            <label id="pop-label"
+              >População máxima<input name="populacaoMaxima" type="number" min="1" value="50000"
+            /></label>
+            <details>
+              <summary>Termos e valores</summary>
+              <label
+                >Termos de interesse
+                <textarea
+                  name="objetos"
+                  rows="3"
+                  maxlength="4000"
+                  aria-describedby="termos-ajuda"
+                ></textarea>
+              </label>
+              <label
+                >Ignorar expressões
+                <textarea
+                  name="excluir"
+                  rows="2"
+                  maxlength="4000"
+                  aria-describedby="termos-ajuda"
+                ></textarea>
+              </label>
+              <p id="termos-ajuda" class="apoio">Separe os termos por vírgula.</p>
+              <div class="linha">
+                <label
+                  >Mínimo (R$)<input name="valorMin" type="number" min="0" step="0.01"
+                /></label>
+                <label
+                  >Máximo (R$)<input name="valorMax" type="number" min="0" step="0.01"
+                /></label>
+              </div>
+            </details>
+          </form>
+        </aside>
+        <section class="painel resultados" aria-labelledby="titulo-resultados">
+          <div class="resultados-topo">
+            <div>
+              <h2 id="titulo-resultados">Oportunidades</h2>
+              <p class="apoio" id="data-coleta">Aguardando carregamento.</p>
+            </div>
+            <label
+              >Histórico<select id="historico">
+                <option value="">Mais recente</option>
+              </select></label
+            >
+          </div>
+          <div class="busca-local">
+            <label
+              >Buscar nos resultados<input
+                type="search"
+                id="busca"
+                placeholder="Município, órgão ou objeto"
+            /></label>
+            <label
+              >Exibir<select id="exibir">
+                <option value="">Todas</option>
+                <option value="novo">Novas</option>
+                <option value="urgente">Prazo próximo</option>
+              </select></label
+            >
+          </div>
+          <ul class="lista" id="lista"></ul>
+          <p id="vazio" class="vazio">Carregando…</p>
+        </section>
+      </div>
+      <footer>
+        Fonte dos editais:
+        <a href="https://pncp.gov.br/">Portal Nacional de Contratações Públicas</a>
+      </footer>
+    </main>
+  </body>
+</html>

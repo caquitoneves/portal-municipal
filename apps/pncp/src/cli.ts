@@ -1,36 +1,15 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { parseArgs, promisify } from "node:util";
 import { z } from "zod";
-import { consultarPncp, diaLocal, montarResumo } from "./monitor.ts";
+import { EXCLUIR_PADRAO, OBJETOS_PADRAO, POPULACAO_MAXIMA_PADRAO } from "./monitor.ts";
+
+import { escrever, filtroSchema, rodarConsulta } from "./rodada.ts";
 
 const executar = promisify(execFile);
-const UFS =
-  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
-const filtroSchema = z
-  .object({
-    uf: z.string().refine((uf) => UFS.includes(uf), "UF inválida"),
-    dias: z.coerce.number().int().min(1).max(30),
-    modalidades: z.array(z.coerce.number().int().positive()).min(1),
-    objetos: z.array(z.string().min(1)).min(1),
-    valorMin: z.coerce.number().finite().nonnegative().optional(),
-    valorMax: z.coerce.number().finite().nonnegative().optional(),
-  })
-  .refine(
-    ({ valorMin, valorMax }) =>
-      valorMin === undefined || valorMax === undefined || valorMin <= valorMax,
-    "Valor mínimo supera o máximo.",
-  );
-
 const emailSchema = z.object({ de: z.email(), para: z.email() });
-
-async function escrever(caminho: string, dados: string): Promise<void> {
-  const temporario = `${caminho}.${randomUUID()}.tmp`;
-  await writeFile(temporario, dados, "utf8");
-  await rename(temporario, caminho);
-}
 
 async function enviar(
   pasta: string,
@@ -89,11 +68,10 @@ async function main(): Promise<void> {
       uf: { type: "string", default: "BA" },
       dias: { type: "string", default: "2" },
       modalidades: { type: "string", default: "6,8" },
-      objeto: {
-        type: "string",
-        default:
-          "portal da transparência,site institucional,diário oficial,portal institucional,portal municipal,site oficial",
-      },
+      objeto: { type: "string", default: OBJETOS_PADRAO.join(",") },
+      excluir: { type: "string", default: EXCLUIR_PADRAO.join(",") },
+      "populacao-max": { type: "string", default: String(POPULACAO_MAXIMA_PADRAO) },
+      "todos-os-orgaos": { type: "boolean" },
       "valor-min": { type: "string" },
       "valor-max": { type: "string" },
       enviar: { type: "boolean" },
@@ -107,8 +85,13 @@ async function main(): Promise<void> {
       .split(",")
       .map((valor) => valor.trim())
       .filter(Boolean),
+    excluir: values.excluir
+      .split(",")
+      .map((valor) => valor.trim())
+      .filter(Boolean),
     valorMin: values["valor-min"],
     valorMax: values["valor-max"],
+    populacaoMaxima: values["todos-os-orgaos"] ? undefined : values["populacao-max"],
   });
   const email = values.enviar
     ? emailSchema.parse({
@@ -116,23 +99,9 @@ async function main(): Promise<void> {
         para: process.env.PNCP_EMAIL_PARA,
       })
     : undefined;
-  const agora = new Date();
-  const dia = diaLocal(agora);
-  const itens = await consultarPncp(filtros, agora);
-  const resumo = montarResumo(dia, filtros, itens);
-  const assunto = `Monitor PNCP · ${filtros.uf} · ${dia}`;
-  const pasta = join(import.meta.dirname, "..", ".local", dia, filtros.uf);
-  await mkdir(pasta, { recursive: true });
-  await escrever(
-    join(pasta, "resultados.json"),
-    JSON.stringify({ coletadoEm: agora.toISOString(), filtros, itens }, null, 2) + "\n",
-  );
-  await escrever(join(pasta, "resumo.txt"), resumo);
-  await escrever(
-    join(pasta, "resumo.eml"),
-    `Subject: =?UTF-8?B?${Buffer.from(assunto).toString("base64")}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${resumo.replaceAll("\n", "\r\n")}`,
-  );
+  const { itens, pasta, assunto, resumo } = await rodarConsulta(filtros);
   console.log(`${itens.length} oportunidade(s). Resumo salvo em ${pasta}.`);
+  console.log(`Abra no navegador: ${join(pasta, "resumo.html")}`);
   if (email) await enviar(pasta, assunto, resumo, email);
 }
 

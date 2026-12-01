@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node src/cli.ts",
+    "painel": "node src/painel.ts",
     "test": "vitest run",
     "lint": "eslint . && prettier --check src"
   },

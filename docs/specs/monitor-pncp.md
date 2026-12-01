@@ -1,6 +1,6 @@
 # Monitor interno do PNCP
 
-Escopo mínimo de até uma semana, conforme ARCHITECTURE §6.11. CLI local independente do M1, para uso exclusivo da Mencer.
+Escopo mínimo de até uma semana, conforme ARCHITECTURE §6.11. Painel local e CLI independentes do M1, para uso exclusivo da Mencer.
 
 ## Consulta e saída
 
@@ -9,16 +9,22 @@ Escopo mínimo de até uma semana, conforme ARCHITECTURE §6.11. CLI local indep
 - Paginar sequencialmente. Falha de consulta interrompe a rodada e conserva a saída anterior. Armazenar os resultados por dia, deduplicados pelo número de controle, com data da coleta e link original.
 - Gerar resumo em texto e arquivo de mensagem local para revisão. Envio opcional pelo SES já previsto na arquitetura, usando AWS CLI autenticada e endereços configurados no ambiente. A execução normal gera só os arquivos locais.
 
-## Uso no Windows
+## Painel no Windows
+
+Abra `apps/pncp/Abrir Monitor PNCP.cmd` com dois cliques ou rode `pnpm pncp:painel` na raiz. O endereço é `http://127.0.0.1:4181/`. O servidor escuta somente neste notebook.
+
+A abertura mostra as rodadas salvas por data e UF. Use **Consultar PNCP** para atualizar manualmente. A configuração inicial usa Bahia, últimos dois dias, pregão eletrônico, dispensa e prefeituras com até 50 mil habitantes. O corte de população usa a tabela do IBGE disponível para a Bahia. O painel compartilha a saída diária do CLI e mantém o último resultado disponível durante a consulta e em caso de falha. A exibição permite escolher uma rodada, procurar por município, órgão ou objeto e mostrar só novas oportunidades ou aquelas com prazo nos próximos três dias.
+
+## CLI no Windows
 
 A partir da raiz, rodar `pnpm pncp:monitor`. Os arquivos ficam em `apps/pncp/.local/<data>/<UF>/`.
 
 Opções: `--uf BA --dias 2 --modalidades 6,8 --objeto "portal da transparencia,site institucional" --valor-min 1000 --valor-max 75000`. Usar ponto decimal nos valores.
 
-Para a rotina diária, configurar uma tarefa no Agendador do Windows para não iniciar outra instância se a anterior ainda estiver em execução, com a pasta do repositório como diretório inicial e o comando `pnpm.cmd pncp:monitor`. Para enviar na mesma execução, acrescentar `--enviar` e configurar `PNCP_EMAIL_DE`, `PNCP_EMAIL_PARA` e o perfil/região da AWS CLI disponíveis para a conta da tarefa. O remetente precisa estar verificado no SES. Após o envio confirmado, o identificador retornado pelo SES fica no registro do dia e impede reenvio automático do mesmo resumo.
+O painel usa consulta manual. O CLI preserva a opção explícita de envio com `--enviar`, mediante configuração de `PNCP_EMAIL_DE`, `PNCP_EMAIL_PARA`, perfil e região da AWS CLI e remetente verificado no SES. Após a confirmação do envio, o identificador retornado pelo SES fica no registro do dia e impede reenvio automático do mesmo resumo.
 
 ## Aceite
 
-Consulta ao PNCP com paginação e falha explícita, filtros exercitados em testes, arquivos JSON e texto gerados localmente. Envio externo depende da configuração e autorização de uso do e-mail interno. Painel, exposição pública dos alvos, fornecedores vencedores, preços históricos e vencimento de contratos ficam fora deste escopo.
+Consulta ao PNCP com paginação e falha explícita, filtros exercitados em testes, arquivos JSON e texto gerados localmente. Envio externo depende da configuração e autorização de uso do e-mail interno. O painel serve exclusivamente o histórico local e a consulta manual. Exposição pública dos alvos, fornecedores vencedores, preços históricos e vencimento de contratos ficam fora deste escopo.
 
 Fonte: [API oficial de consultas do PNCP](https://pncp.gov.br/api/consulta/swagger-ui/index.html).

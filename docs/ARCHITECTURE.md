@@ -315,7 +315,7 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 - **Disponibilidade das fontes monitorada,** com alerta quando uma falha ou atrasa.
 - **Critérios do PNTP versionados por ciclo** em `rules/pntp/`.
 - **Monitor do PNCP:** uso exclusivamente interno, para prospecção. Fica fora da API pública e de qualquer produto vendido a terceiros (política de inteligência comercial proprietária do Plano Norte).
-  - **Versão mínima, depois do M1, com limite de uma semana:** consulta diária à API do PNCP, filtros por objeto, estado e valor, armazenamento dos resultados e resumo diário por e-mail.
+  - **Versão mínima, depois do M1, com limite de uma semana:** consulta diária à API do PNCP, filtros por objeto, estado e valor, armazenamento dos resultados e resumo diário em arquivos locais. O painel de `apps/pncp` aciona a consulta manualmente e usa o mesmo armazenamento do CLI. O servidor HTTP atende somente em loopback. Envio por e-mail fica opcional no CLI.
   - **Depois, só quando o uso pedir:** preços praticados, fornecedores vencedores, contratos perto do vencimento e análise do histórico.
   - Vem depois do diagnóstico: o diagnóstico cria demanda, o monitor acha demanda já aberta. Pode economizar tempo de prospecção, mas não pode atrasar o produto.
 - **Escopo dos dados:** coleta nacional só para o diagnóstico simples; qualidade e normalização aprofundadas nos estados prioritários e nos municípios do funil.
