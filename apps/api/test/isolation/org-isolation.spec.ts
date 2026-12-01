@@ -2,6 +2,9 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  transparencyLoadPreviewSchema,
+  transparencyLoadRejectionSchema,
+  transparencyPublishResultSchema,
   adminAppearanceSchema,
   adminSiteEntrySchema,
   aparenciaPadrao,
@@ -22,7 +25,10 @@ import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
 import { verifyAuditChain } from "../../src/modules/audit/index.ts";
 import { publishSiga } from "../../src/modules/transparency/publication.ts";
-import { transparencyPublications } from "../../src/platform/db/schema/transparency.ts";
+import {
+  transparencyLoads,
+  transparencyPublications,
+} from "../../src/platform/db/schema/transparency.ts";
 import { auditEvents } from "../../src/platform/db/schema/audit.ts";
 import { siteAssets, siteEntries, siteVersions } from "../../src/platform/db/schema/site.ts";
 import { orgModules } from "../../src/platform/db/schema/orgs.ts";
@@ -39,6 +45,7 @@ const schemaTables = {
     "site_assets",
     "site_entries",
     "site_versions",
+    "transparency_loads",
     "transparency_publications",
   ],
 } as const;
@@ -248,6 +255,266 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     }
   });
 
+  it("carga do D1 pelo painel: staging idempotente, órgão da sessão e publicação auditada", async () => {
+    const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const names = (await readdir(fixtures)).filter((name) => name.endsWith(".txt"));
+    const read = async () => Promise.all(names.map((name) => readFile(new URL(name, fixtures))));
+    const asFiles = (buffers: readonly Buffer[]) =>
+      buffers.map((bytes, index) => ({ name: names[index]!, base64: bytes.toString("base64") }));
+    const december = { managementUnit: "9001", period: "202512" };
+    const january = { managementUnit: "9001", period: "202601" };
+
+    const pass = "credencial local da carga";
+    const secret = await hash(pass);
+    const { rows: orgs } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('demo-d1-carga', 'D1 carga fictícia') RETURNING id",
+    );
+    const cargaOrg = orgs[0]!.id;
+    await owner!.query(
+      "INSERT INTO portal.org_domains (host, org_id) VALUES ('carga.localhost', $1)",
+      [cargaOrg],
+    );
+    const users = await owner!.query<{ id: string; email: string }>(
+      "insert into portal.users (email, password_hash) values ('editor-carga@example.test',$1),('publicador-carga@example.test',$1) returning id,email",
+      [secret],
+    );
+    for (const user of users.rows) {
+      const role = user.email.split("-")[0];
+      await owner!.query("insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3)", [
+        user.id,
+        cargaOrg,
+        role,
+      ]);
+    }
+    // O publicador também atua no órgão B, para provar que o lote segue o órgão da sessão.
+    await owner!.query(
+      "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'publicador')",
+      [users.rows.find((u) => u.email.startsWith("publicador"))!.id, b],
+    );
+
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const login = async (email: string, orgId: string) => {
+      const response = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password: pass },
+      });
+      const cookie = String(response.headers["set-cookie"]).split(";")[0]!;
+      const selected = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/org",
+        headers: { origin, cookie },
+        payload: { orgId },
+      });
+      expect(selected.statusCode).toBe(200);
+      return cookie;
+    };
+    const stage = (cookie: string, payload: unknown, headers: Record<string, string> = {}) =>
+      web.inject({
+        method: "POST",
+        url: "/api/admin/transparency/loads",
+        headers: { origin, cookie, ...headers },
+        payload: payload as Record<string, unknown>,
+      });
+    const confirm = (cookie: string, loadId: string, loadHash: string) =>
+      web.inject({
+        method: "POST",
+        url: `/api/admin/transparency/loads/${loadId}/publish`,
+        headers: { origin, cookie },
+        payload: { loadHash },
+      });
+    const publicRead = async () =>
+      (await web.inject({ method: "GET", url: "/api/public/transparency/carga.localhost" })).json();
+    const count = async (orgId: string) =>
+      app!.withOrg(orgId, async (tx) => ({
+        loads: (await tx.select().from(transparencyLoads)).length,
+        publications: (await tx.select().from(transparencyPublications)).length,
+        audit: (await tx.select().from(auditEvents)).length,
+      }));
+
+    try {
+      const editor = await login("editor-carga@example.test", cargaOrg);
+      const publisher = await login("publicador-carga@example.test", cargaOrg);
+      const body = { files: asFiles(await read()), scopes: [january, december] };
+
+      // Sem Origin do painel, a rota que grava é recusada (CSRF).
+      const noOrigin = await web.inject({
+        method: "POST",
+        url: "/api/admin/transparency/loads",
+        headers: { cookie: editor },
+        payload: body,
+      });
+      expect(noOrigin.statusCode).toBe(403);
+      // O órgão nunca vem do corpo.
+      expect((await stage(editor, { ...body, orgId: b })).statusCode).toBe(400);
+
+      // 1. Staging: prévia sem publicar nada.
+      const first = await stage(editor, body);
+      expect(first.statusCode).toBe(200);
+      const preview = transparencyLoadPreviewSchema.parse(first.json());
+      expect(preview).toMatchObject({ status: "staged", reused: false, publishedAt: null });
+      expect(preview.files).toHaveLength(names.length);
+      expect(preview.scopes.map((s) => [s.period, s.change])).toEqual([
+        ["202512", "new"],
+        ["202601", "new"],
+      ]);
+      expect(await publicRead()).toEqual([]);
+      const afterStage = await count(cargaOrg);
+      expect(afterStage).toEqual({ loads: 1, publications: 0, audit: 1 });
+
+      // Idempotência: o mesmo lote, mesmo com arquivos e escopos em outra ordem,
+      // devolve a prévia existente sem gravar nada.
+      const again = await stage(editor, {
+        files: [...body.files].reverse(),
+        scopes: [december, january],
+      });
+      expect(again.statusCode).toBe(200);
+      expect(transparencyLoadPreviewSchema.parse(again.json())).toEqual({
+        ...preview,
+        reused: true,
+      });
+      expect(await count(cargaOrg)).toEqual(afterStage);
+
+      // Recusa: relatório legível e nada gravado.
+      const broken = await read();
+      broken[names.indexOf("PagEmp2-2026-01.txt")]!.write("0000000000900000", 164 + 31, "ascii");
+      const rejected = await stage(editor, { files: asFiles(broken), scopes: [december, january] });
+      expect(rejected.statusCode).toBe(422);
+      const report = transparencyLoadRejectionSchema.parse(rejected.json());
+      expect(report.message).toContain("não conciliam");
+      const badHeader = await read();
+      badHeader[names.indexOf("Empenho-2025-12.txt")]!.write("X", 0, "ascii");
+      const headerReport = transparencyLoadRejectionSchema.parse(
+        (await stage(editor, { files: asFiles(badHeader), scopes: [december] })).json(),
+      );
+      expect(headerReport.reasons).toEqual([
+        {
+          file: "Empenho-2025-12.txt",
+          table: null,
+          record: 1,
+          message: "cabeçalho SIGA inválido.",
+        },
+      ]);
+      expect(await count(cargaOrg)).toEqual(afterStage);
+
+      // 2. Publicação: só quem publica, com o hash da prévia conferida.
+      expect((await confirm(editor, preview.loadId, preview.loadHash)).statusCode).toBe(403);
+      expect((await confirm(publisher, preview.loadId, "0".repeat(64))).statusCode).toBe(409);
+      const published = await confirm(publisher, preview.loadId, preview.loadHash);
+      expect(published.statusCode).toBe(200);
+      const result = transparencyPublishResultSchema.parse(published.json());
+      expect(result.published.map((s) => [s.period, s.revision])).toEqual([
+        ["202512", 1],
+        ["202601", 1],
+      ]);
+      expect(await publicRead()).toHaveLength(2);
+      const afterPublish = await count(cargaOrg);
+      // Duas revisões, dois "transparency.publish" e um "transparency.load.publish".
+      expect(afterPublish).toEqual({ loads: 1, publications: 2, audit: 4 });
+      const actions = await app!.withOrg(cargaOrg, (tx) =>
+        tx.select({ action: auditEvents.action, objectId: auditEvents.objectId }).from(auditEvents),
+      );
+      expect(actions.filter((e) => e.objectId === preview.loadId).map((e) => e.action)).toEqual([
+        "transparency.load.stage",
+        "transparency.load.publish",
+      ]);
+      expect(await app!.withOrg(cargaOrg, verifyAuditChain)).toBe(true);
+
+      // Confirmar de novo devolve o mesmo resultado, sem efeito.
+      const twice = await confirm(publisher, preview.loadId, preview.loadHash);
+      expect(twice.statusCode).toBe(200);
+      expect(twice.json()).toEqual(result);
+      expect(await count(cargaOrg)).toEqual(afterPublish);
+      // O mesmo lote reenviado já aparece como publicado.
+      expect(transparencyLoadPreviewSchema.parse((await stage(editor, body)).json())).toMatchObject(
+        {
+          loadId: preview.loadId,
+          status: "published",
+          reused: true,
+        },
+      );
+
+      // Uma correção que não concilia com o publicado é recusada na prévia e
+      // a publicação vigente continua igual.
+      const before = await publicRead();
+      const incompatible = (await read()).filter((_, i) => !names[i]!.startsWith("PagEmp2"));
+      const ledger = names.filter((name) => !name.startsWith("PagEmp2"));
+      incompatible[ledger.indexOf("LiqEmp-2025-12.txt")]!.write(
+        "0000000000600000",
+        164 + 27,
+        "ascii",
+      );
+      const correction = await stage(editor, {
+        files: incompatible.map((bytes, i) => ({
+          name: ledger[i]!,
+          base64: bytes.toString("base64"),
+        })),
+        scopes: [december],
+      });
+      expect(correction.statusCode).toBe(422);
+      expect(transparencyLoadRejectionSchema.parse(correction.json()).message).toContain(
+        "competências preservadas",
+      );
+      expect(await publicRead()).toEqual(before);
+      expect(await count(cargaOrg)).toEqual(afterPublish);
+
+      // 3. Isolamento: com o órgão B selecionado, o lote do órgão da carga não existe.
+      const publisherInB = await login("publicador-carga@example.test", b);
+      expect((await confirm(publisherInB, preview.loadId, preview.loadHash)).statusCode).toBe(404);
+      expect(await app!.withOrg(b, (tx) => tx.select().from(transparencyLoads))).toEqual([]);
+      await expect(
+        app!.withOrg(b, (tx) =>
+          tx.insert(transparencyLoads).values({
+            orgId: cargaOrg,
+            loadHash: "b".repeat(64),
+            sourceHash: "b".repeat(64),
+            scopes: [],
+            files: [],
+            payload: [],
+            createdBy: users.rows[0]!.id,
+          }),
+        ),
+      ).rejects.toMatchObject({ cause: { code: "42501" } });
+
+      // A aplicação não apaga lotes e não reabre um lote publicado.
+      const grants = await rawApp!.query(
+        "select has_table_privilege(current_user, 'portal.transparency_loads', 'DELETE,TRUNCATE') as removable",
+      );
+      expect(grants.rows).toEqual([{ removable: false }]);
+      await expect(
+        app!.withOrg(cargaOrg, (tx) =>
+          tx
+            .update(transparencyLoads)
+            .set({ status: "staged", publishedAt: null, publishedBy: null, result: null })
+            .where(eq(transparencyLoads.id, preview.loadId)),
+        ),
+      ).rejects.toMatchObject({ cause: { code: "55000" } });
+      // Credor pessoa física: o staging guarda só o CPF mascarado.
+      const withCpf = await read();
+      const commitment = withCpf[names.indexOf("Empenho-2025-12.txt")]!;
+      commitment.write("12345678900   ", 164 + 442, "ascii");
+      commitment.write("1", 164 + 456, "ascii");
+      const cpfPreview = await stage(editor, { files: asFiles(withCpf), scopes: [december] });
+      expect(cpfPreview.statusCode).toBe(200);
+      expect(cpfPreview.body).not.toContain("12345678900");
+      const stored = JSON.stringify(
+        await app!.withOrg(cargaOrg, (tx) => tx.select().from(transparencyLoads)),
+      );
+      expect(stored).toContain("***.456.789-**");
+      expect(stored).not.toContain("12345678900");
+    } finally {
+      await web.close();
+    }
+  }, 30_000);
+
   it("isola leitura e escrita entre órgãos e bloqueia acesso sem contexto", async () => {
     await app!.withOrg(a, (tx) => tx.insert(orgModules).values({ orgId: a, module: "site" }));
     await app!.withOrg(b, (tx) => tx.insert(orgModules).values({ orgId: b, module: "site" }));
@@ -301,6 +568,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "site_assets" }),
       expect.objectContaining({ name: "site_entries" }),
       expect.objectContaining({ name: "site_versions" }),
+      expect.objectContaining({ name: "transparency_loads" }),
       expect.objectContaining({ name: "transparency_publications" }),
       expect.objectContaining({ name: "users" }),
     ]);

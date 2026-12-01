@@ -3,3 +3,4 @@ export * from "./site.ts";
 export * from "./admin.ts";
 export * from "./appearance.ts";
 export * from "./tons.ts";
+export * from "./transparency.ts";

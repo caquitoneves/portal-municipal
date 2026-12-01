@@ -71,6 +71,13 @@
       "when": 1795996800009,
       "tag": "0009_transparency_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795996800010,
+      "tag": "0010_transparency_loads",
+      "breakpoints": true
     }
   ]
 }

@@ -243,6 +243,16 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 **Publicação no D1:** as cargas passam por validação antes de gravar. Revisões de transparência são somente de inclusão e têm RLS forçado. Unidades e competências fora da declaração preservam suas versões. A trilha registra a revisão e o hash da origem com a projeção publicada. O CPF integral fica no modelo transitório e exige opção interna explícita. A projeção persistida e as saídas públicas CSV e JSON usam o CPF mascarado.
 
+**Carga administrativa no D1 (decisão de 01/12/2026):** duas rotas, com contratos Zod em `packages/contracts` (`transparency.ts`).
+- `POST /api/admin/transparency/loads` recebe os arquivos SIGA em base64 e as unidades e competências declaradas, valida, concilia com o que já está publicado e grava o lote em `portal.transparency_loads` (staging com RLS forçado). Devolve a prévia: arquivos, cobertura, totais e a situação de cada escopo (novo, revisão ou sem mudança).
+  - **Idempotência:** o hash do lote é o SHA-256 dos hashes dos arquivos ordenados mais as unidades e competências declaradas, único por órgão. O mesmo lote devolve a prévia existente, com `reused: true`, sem gravar nem auditar de novo.
+  - **Recusa:** 422 com arquivo, tabela, registro e motivo; nada é gravado.
+- `POST /api/admin/transparency/loads/:id/publish` confirma o lote com o hash da prévia (409 se diferente). Na mesma transação, sob o lock do órgão, grava as revisões, um `transparency.publish` por escopo e um `transparency.load.publish` na trilha encadeada, e marca o lote como publicado. Repetir a confirmação devolve o mesmo resultado, sem efeito. Se a conciliação falhar, há rollback e a publicação anterior continua.
+- **Papéis:** carga por `admin`, `editor` e `implantacao`; publicação por `admin`, `publicador` e `implantacao`.
+- **Órgão e acesso:** o órgão vem só da sessão (`AdminAccess`); corpo com `orgId` é recusado (400). O staging guarda só a projeção pública (CPF mascarado), nunca os arquivos.
+- **Permissões de `portal_app` no staging:** `SELECT`, `INSERT` e `UPDATE` só nas colunas de publicação; um gatilho impede reabrir um lote publicado. Sem `DELETE`.
+- **Limite:** o lote de demonstração cabe no limite padrão de 1 MiB do corpo; remessas maiores ficam para a produção (M3).
+
 **Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, exportação em CSV e JSON, data da última atualização e identificação visível de demonstração. XLSX e API aberta ficam para produção.
 
 **Saída em produção:**
@@ -468,7 +478,7 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 
 **Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
 
-**Regra de construção:** M1 → monitor interno → M2a → D1 → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e preservando 15 horas semanais para vendas. O M2b e os módulos em produção começam com uma prefeitura interessada.
+**Regra de construção:** M1 → monitor interno → M2a → D1 → importador de acervo → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e preservando 15 horas semanais para vendas. O M2b e os módulos em produção começam com uma prefeitura interessada.
 
 
 **Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.

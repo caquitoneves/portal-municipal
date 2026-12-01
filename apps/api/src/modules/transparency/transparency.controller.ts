@@ -1,19 +1,102 @@
 import {
   BadRequestException,
+  Body,
+  ConflictException,
   Controller,
   Get,
   Header,
+  HttpCode,
   Inject,
   NotFoundException,
   Param,
+  Post,
   Query,
+  Req,
   StreamableFile,
+  UnprocessableEntityException,
 } from "@nestjs/common";
+import {
+  transparencyLoadRequestSchema,
+  transparencyPublishRequestSchema,
+  type TransparencyLoadRejection,
+} from "@portal/contracts";
+import type { FastifyRequest } from "fastify";
 import { z } from "zod";
+import { AdminAccess } from "../../platform/auth/admin-access.ts";
 import { DatabaseService } from "../../platform/db/database.service.ts";
 import { PublicOrganizations } from "../orgs/index.ts";
 import { publicCsv, publicJson } from "./model.ts";
-import { readPublishedTransparency } from "./publication.ts";
+import {
+  publishLoad,
+  readPublishedTransparency,
+  stageSiga,
+  TransparencyLoadConflict,
+  TransparencyLoadNotFound,
+  TransparencyLoadRejected,
+} from "./publication.ts";
+
+/** Quem prepara a carga e quem a confirma: os mesmos papéis do conteúdo do site. */
+const loaders = ["admin", "editor", "implantacao"] as const;
+const publishers = ["admin", "publicador", "implantacao"] as const;
+
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success) throw new BadRequestException("Dados da carga inválidos.");
+  return result.data;
+}
+
+/** Erros de domínio viram HTTP depois do rollback da transação. */
+async function translate<T>(operation: Promise<T>): Promise<T> {
+  try {
+    return await operation;
+  } catch (error) {
+    if (error instanceof TransparencyLoadRejected) {
+      const body: TransparencyLoadRejection = {
+        code: "transparency.load_rejected",
+        message: error.message,
+        reasons: error.reasons,
+      };
+      throw new UnprocessableEntityException(body);
+    }
+    if (error instanceof TransparencyLoadNotFound) throw new NotFoundException(error.message);
+    if (error instanceof TransparencyLoadConflict) throw new ConflictException(error.message);
+    throw error;
+  }
+}
+
+/**
+ * Carga administrativa do D1. O órgão vem só da sessão (AdminAccess) e o
+ * acesso ao banco passa pelo RLS do órgão selecionado.
+ */
+@Controller("admin/transparency")
+export class AdminTransparencyController {
+  constructor(@Inject(AdminAccess) private readonly admin: AdminAccess) {}
+
+  @Post("loads")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  stage(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const input = parse(transparencyLoadRequestSchema, body);
+    const files = input.files.map((file) => ({
+      name: file.name,
+      bytes: Buffer.from(file.base64, "base64"),
+    }));
+    return translate(
+      this.admin.run(req, loaders, (tx, context) => stageSiga(tx, context, files, input.scopes)),
+    );
+  }
+
+  @Post("loads/:id/publish")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  publish(@Req() req: FastifyRequest, @Param("id") id: string, @Body() body: unknown) {
+    const loadId = parse(z.uuid(), id);
+    const { loadHash } = parse(transparencyPublishRequestSchema, body);
+    return translate(
+      this.admin.run(req, publishers, (tx, context) => publishLoad(tx, context, loadId, loadHash)),
+    );
+  }
+}
 
 const querySchema = z.object({
   unidade: z
