@@ -4,7 +4,7 @@
 
 ## Onde estamos
 
-- **Marco atual:** D1 Transparência em implementação, autorizado em 01/12/2026. Primeiro recorte da [spec](specs/D1-transparencia-demo.md) concluído: mapeamento do SIGA 105, amostra fictícia com totais de controle e leitor de registros em bytes. Próximo recorte: interpretação dos campos, staging, conciliação, publicação e auditoria. Ordem: D1 → D2 → D3 → D6 → D4 → D5 → D7, com limite de 24 horas semanais. M2b e produção por módulo aguardam uma prefeitura interessada.
+- **Marco atual:** D1 Transparência em implementação, autorizado em 01/12/2026. A [spec](specs/D1-transparencia-demo.md) tem amostra SIGA 105, leitura e conciliação dos cinco totais, projeção com CPF mascarado, revisão transacional da publicação e trilha de auditoria. Seguem as telas e o fluxo do painel. Ordem: D1 → D2 → D3 → D6 → D4 → D5 → D7, com 15 horas semanais de vendas protegidas. M2b e produção por módulo aguardam uma prefeitura interessada.
 - **Marco anterior, M2a (base e site de demonstração).** **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). **Passo 2.2 concluído em 30/11/2026** (papéis separados, migração Drizzle, RLS, função de resolução por host e testes com PostgreSQL real). O volume local do Postgres foi preservado. **Passo 2.3 concluído** (resolução do órgão por host, login Argon2id, sessão revogável no banco, seleção por membership e limites por IP e conta).
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
@@ -73,11 +73,11 @@
 
 ## Meta que manda nas prioridades (Plano Norte, seções 10.5 e 14)
 
-Até 30/04/2027: 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado ou 2 propostas formais. O M1 precisa de 1 a 3 achados **certos** por cidade; cobertura vem depois de eliminar resultados errados.
+Até 30/04/2027: 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado. O M1 precisa de 1 a 3 achados **certos** por cidade; cobertura vem depois de eliminar resultados errados.
 
 ## Placar da conferência no portal
 
-Atualize a cada nova conferência do fundador.
+O [gate do Plano Norte](strategy/plano-norte.md#141-gate-de-qualidade-do-m1-antes-da-escala-de-janeiro) separa coleta e envio. A próxima rodada inédita aguarda autorização. Use a [planilha e as instruções de conferência](research/conferencia-m1/README.md) para atualizar este placar por categoria. As rodadas anteriores ficam como histórico.
 
 | Data | Situação | Conferidos | Certos | Errados | Observação |
 | --- | --- | --- | --- | --- | --- |
