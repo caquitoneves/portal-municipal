@@ -106,14 +106,19 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
         <div className="wrap capa-conteudo">
           <div className="busca-painel">
             <h1 id="pergunta">Encontre os serviços da Prefeitura</h1>
-            <PortalSearch />
-            {atalhos.length > 1 && (
-              <p className="exemplos">
-                Por exemplo:
-                <a href={atalhos[0]!.href}>{atalhos[0]!.nome}</a> ou
-                <a href={atalhos[1]!.href}>{atalhos[1]!.nome}</a>
-              </p>
-            )}
+            <PortalSearch dica="busca-dica" />
+            {/* Exemplos reais: os serviços mais procurados cadastrados pela prefeitura. */}
+            <p className="exemplos" id="busca-dica">
+              Busque pelo nome do serviço
+              {atalhos.length > 1 ? (
+                <>
+                  , como <a href={atalhos[0]!.href}>{atalhos[0]!.nome}</a> ou{" "}
+                  <a href={atalhos[1]!.href}>{atalhos[1]!.nome}</a>.
+                </>
+              ) : (
+                "."
+              )}
+            </p>
           </div>
         </div>
       </section>

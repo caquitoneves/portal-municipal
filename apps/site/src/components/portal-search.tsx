@@ -1,7 +1,14 @@
 import { Icone } from "./icone.tsx";
 
 /** Busca do portal (atalho 3 do eMAG aponta para o campo #busca). */
-export function PortalSearch({ className = "campo" }: { className?: string }) {
+export function PortalSearch({
+  className = "campo",
+  dica,
+}: {
+  className?: string;
+  /** id do texto de ajuda abaixo do campo, lido junto com o rótulo. */
+  dica?: string;
+}) {
   return (
     <form className={className} role="search" action="/busca">
       <label className="sr-only" htmlFor="busca">
@@ -12,7 +19,8 @@ export function PortalSearch({ className = "campo" }: { className?: string }) {
         id="busca"
         name="q"
         type="search"
-        placeholder="Ex.: IPTU, matrícula"
+        placeholder="Digite o serviço desejado"
+        aria-describedby={dica}
         maxLength={100}
         required
       />
