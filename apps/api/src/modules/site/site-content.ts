@@ -13,7 +13,7 @@ import type {
   SitePayload,
   SiteVersion,
 } from "@portal/contracts";
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { siteAssets, siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
@@ -77,6 +77,7 @@ export async function listPublicEntries(
       parentId: siteEntries.parentId,
       payload: siteEntries.published,
       publishedAt: siteEntries.publishedAt,
+      originalPublishedAt: siteEntries.originalPublishedAt,
     })
     .from(siteEntries)
     .where(
@@ -86,11 +87,17 @@ export async function listPublicEntries(
         slug === undefined ? undefined : eq(siteEntries.slug, slug),
       ),
     )
-    .orderBy(desc(siteEntries.publishedAt), asc(siteEntries.slug));
-  return entries.map(({ publishedAt, payload, ...entry }) => ({
+    .orderBy(
+      kind === "news"
+        ? desc(sql`coalesce(${siteEntries.originalPublishedAt}, ${siteEntries.publishedAt})`)
+        : desc(siteEntries.publishedAt),
+      asc(siteEntries.slug),
+    );
+  return entries.map(({ publishedAt, originalPublishedAt, payload, ...entry }) => ({
     ...entry,
     payload: payload!,
     publishedAt: publishedAt!.toISOString(),
+    originalPublishedAt: originalPublishedAt?.toISOString() ?? null,
   }));
 }
 

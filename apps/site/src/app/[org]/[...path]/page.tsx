@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { siteSlugSchema, type PublicSiteEntry } from "@portal/contracts";
 import {
   DocumentBody,
-  PublishedDate,
+  NewsDates,
   Xadrez,
   entryHref,
   fotoDaNoticia,
@@ -287,7 +287,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
       meta={
         <>
           {entry.payload.category && <strong>{entry.payload.category}</strong>}
-          Publicada em <PublishedDate date={entry.publishedAt} />
+          <NewsDates entry={entry} showLabel />
         </>
       }
     >

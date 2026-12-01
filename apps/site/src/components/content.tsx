@@ -127,6 +127,26 @@ export function fotoDaNoticia(entry: PublicSiteEntry, indice: number, demo: bool
  * texto embaixo. Foto nas cores do órgão (duotone por filtro SVG, sem JS);
  * notícia sem foto vira bloco no tom escuro com o ícone grande.
  */
+export function NewsDates({
+  entry,
+  showLabel = false,
+}: {
+  entry: PublicSiteEntry;
+  showLabel?: boolean;
+}) {
+  return (
+    <>
+      {(showLabel || entry.originalPublishedAt) && "Publicado em "}
+      <PublishedDate date={entry.originalPublishedAt ?? entry.publishedAt} />
+      {entry.originalPublishedAt && (
+        <small className="news-imported">
+          Migrado em <PublishedDate date={entry.publishedAt} />
+        </small>
+      )}
+    </>
+  );
+}
+
 export function Xadrez({
   entries,
   demo,
@@ -166,7 +186,7 @@ export function Xadrez({
             <div className="texto">
               <p className="meta">
                 {entry.payload.category && <strong>{entry.payload.category}</strong>}
-                <PublishedDate date={entry.publishedAt} />
+                <NewsDates entry={entry} />
               </p>
               <Heading>
                 <a href={entryHref(entry)}>{entry.payload.title}</a>

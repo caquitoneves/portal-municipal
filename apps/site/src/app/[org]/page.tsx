@@ -1,11 +1,5 @@
 import type { Appearance, Icone as NomeServico } from "@portal/contracts";
-import {
-  entryHref,
-  fotoDaNoticia,
-  isNews,
-  PublishedDate,
-  Xadrez,
-} from "../../components/content.tsx";
+import { entryHref, fotoDaNoticia, isNews, NewsDates, Xadrez } from "../../components/content.tsx";
 import { Icone } from "../../components/icone.tsx";
 import { PortalSearch } from "../../components/portal-search.tsx";
 import { portalContext } from "../../portal-context.ts";
@@ -158,7 +152,7 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
                 <div className="texto">
                   <p className="meta">
                     {principal.payload.category && <strong>{principal.payload.category}</strong>}
-                    <PublishedDate date={principal.publishedAt} />
+                    <NewsDates entry={principal} />
                   </p>
                   <h2 id="titulo-principal">
                     <a href={entryHref(principal)}>{principal.payload.title}</a>

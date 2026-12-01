@@ -32,7 +32,7 @@ Evidência para a demonstração deve trazer URL, tela esperada e o percurso par
 
 A simulação deve inventariar endereço e identificador de origem, título, data original, categoria, corpo, capa e texto alternativo, anexos e links internos. O relatório classifica cada item como **pronto para revisão**, **precisa de ajuste** ou **não convertido**, com motivo e URL de origem. A conversão usa conteúdo em blocos e aponta galerias, imagens no corpo, PDFs e embeds que o formato atual não consiga representar.
 
-O modelo precisa distinguir a **data editorial original** da **data em que a notícia foi publicada no novo sistema**. A home do Portal ordena hoje pela data de publicação do sistema. Importar o acervo como publicação de hoje colocaria notícias históricas em destaque. Essa distinção deve ser decidida antes de escrever um importador.
+O **Importador de Acervo foi adiado para o primeiro cliente**, com 3–5 dias reservados ao acervo real. O schema já guarda `original_published_at` como data editorial original opcional e `published_at` como publicação no Portal Municipal. A home usa a data original quando existe. O pipeline de importação começa após a conferência do formato de origem e a aprovação da spec.
 
 No ensaio, cada notícia fica em rascunho até revisão. Rodar a mesma amostra duas vezes deve manter um registro por identificador de origem, no órgão correto. O teste inclui URL já ocupada, foto ausente, arquivo inválido e link interno legado. O mapa identifica o destino de cada URL, guarda exceções e pode alimentar redirecionamentos permanentes na implantação.
 

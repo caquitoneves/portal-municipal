@@ -477,12 +477,12 @@ Detalhes em ARCHITECTURE.md e PROJECT\_STRUCTURE.md.
 | 6 | D5 Envio ao PNCP | 5 |
 | 7 | D7 Protocolo on-line | 5 |
 
-**Entre o D1 e o D2 entra o importador de acervo** (decisão de 01/12/2026), com prazo fixado na spec dele. A ordem dos módulos D1 a D7 não muda.
+**O Importador de Acervo foi adiado para o primeiro cliente.** A demonstração segue com D1 a D7. O schema de notícias já distingue a data original da publicação no Portal Municipal.
 
 **O que a evidência acrescenta à construção:**
 - **D1 e D6 são o coração da oferta:** transparência e Radar.
 - **Kit de prova de conceito:** os quadros de requisitos dos TRs reais (37 obrigatórios em Ouro Branco) viram uma lista de conferência nas specs D2 a D7.
-- **Importador de acervo (aprovado em 01/12/2026, logo depois do D1):** notícias, páginas e anexos com as datas originais, a partir de SQL ou da raspagem do site antigo. A spec é escrita e aprovada antes do código. Os TRs pedem migração (Ouro Branco entrega os dados sem dicionário), e o importador torna possível a migração cobrada na implantação. A raspagem segue a regra de rede do M1: uma requisição por vez, 1 s de intervalo e user-agent identificado. Entra entre o D1 e o D2 e empurra o calendário da seção 13 pelo prazo que a spec fixar.
+- **Importador de Acervo, no primeiro cliente:** reservar 3–5 dias sobre o acervo real, com spec própria aprovada antes do código. A primeira amostra deve preservar datas e anexos. O campo nullable `original_published_at` já está preparado. O formato será escolhido após conferir a exportação ou o acervo do cliente.
 - **D4 de demonstração:** PDF comum, sem assinatura ICP-Brasil nem carimbo do tempo, e a tela diz isso. A produção do Diário exige o serviço Java e uma ACT orçada (seção 7).
 
 A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já disponível. A demonstração usa dados fictícios e funciona de ponta a ponta. O M2b e a produção de cada módulo começam com uma prefeitura interessada. A ativação do Diário real depende da lei municipal. As **15 horas semanais de venda protegidas** cobrem e-mails, lotes, respostas e propostas e são inegociáveis. O restante da semana fica livre para construção. Se uma semana ceder parte das 15 horas de vendas para construção, a semana seguinte começa pelas vendas.
@@ -588,7 +588,7 @@ Hipóteses, não metas.
 ## 18. Decisões consolidadas
 
 - **Produto:** pacote site, Diário Oficial, transparência e Radar PNTP; Radar em três níveis de verificação; nota sempre "estimada"; câmaras fora do foco em 2027.
-- **Ordem de execução:** diagnóstico, monitor interno e base M2a, seguidos de D1 → importador de acervo → D2 → D3 → D6 → D4 → D5 → D7 para demonstração. Produção por módulo com uma prefeitura interessada. O D4 de demonstração não promete assinatura ICP-Brasil nem carimbo do tempo; o Diário em produção só depois de orçada uma ACT.
+- **Ordem de execução:** diagnóstico, monitor interno e base M2a, seguidos de D1 → D2 → D3 → D6 → D4 → D5 → D7 para demonstração. Produção por módulo com uma prefeitura interessada. O D4 de demonstração não promete assinatura ICP-Brasil nem carimbo do tempo; o Diário em produção só depois de orçada uma ACT.
 - **Comercial (3.0):**
   - Bahia primeiro, depois o resto do Nordeste; MG e SP fora da prospecção ativa em 2027.
   - Tabela de preços por item aprovada (seção 7): implantação de R$ 2.500 a R$ 3.500 na conclusão, mais licença mensal por módulo, com a transparência com o Radar a R$ 2.500 por mês como oferta de entrada para o controle interno. O site entra como complemento. Revisão em 30/04/2027.
@@ -622,8 +622,7 @@ Hipóteses, não metas.
 - [x] Monitor interno do PNCP, versão mínima
 - [x] Aprovar a spec do D1
 - [ ] Concluir o D1 (telas e fluxo do painel, consulta pública, exportação e critérios de aceite da spec)
-- [ ] Spec do importador de acervo, para aprovação antes do fim do D1
-- [ ] Construir o importador de acervo logo depois do D1
+- [ ] Com o primeiro cliente, aprovar a spec e reservar 3–5 dias para o importador sobre o acervo real
 - [ ] Monitoramento de disponibilidade e relatório mensal antes do primeiro contrato (compromisso de 99,5% da seção 9.2)
 - [ ] Orçar uma ACT (carimbo do tempo) antes de propor o Diário em produção
 
@@ -667,5 +666,5 @@ Decisões tomadas pelo fundador em 01/12/2026, que encerram as pendências abert
 | 3 | Treinamento e prova de conceito presenciais | Tudo por escrito, reunião opcional | Ouro Branco: presencial obrigatório, prova de conceito em até 3 dias úteis | **Aceitos só na Bahia até o primeiro atestado** (6 meses de suporte), com o custo no item de implantação | 7, 8.2, 9.4 e 18 |
 | 4 | Telefone | Sem telefone | Ouro Branco aceita e-mail, portal ou telefone | **Operação 100% por escrito.** Não disputar TR que exija o telefone como canal único de abertura de chamado | 8.2, 9.1 e 18 |
 | 5 | Preços | Pacote único de R$ 2.500, sem taxa de implantação (2.x); tabela a testar (3.0) | Seção 4.3 e estudo do PNCP | **Tabela por item aprovada:** implantação de R$ 2.500 a R$ 3.500 na conclusão, mais licença mensal por módulo, com a transparência com o Radar a R$ 2.500 por mês. Revisão em 30/04/2027 | 7 e 18 |
-| 6 | Importador de acervo | Fora da ordem D1 a D7 | Migração com datas originais em Ouro Branco e Itambé | **Spec e construção logo depois do D1** (regra 1.4: conquistar clientes), para a migração cobrada na implantação | 9.4, 12, 18 e 19 |
+| 6 | Importador de acervo | Fora da ordem D1 a D7 | Migração com datas originais em Ouro Branco e Itambé | **Adiado para o primeiro cliente**, em 3–5 dias sobre o acervo real. Schema de datas preparado. | 9.4, 12, 18 e 19 |
 | 7 | Diário com certificação e carimbo do tempo | Carimbo só quando contratarmos uma ACT | Itambé exige certificação e carimbo do tempo | **Orçar uma ACT antes de propor o Diário em produção.** O D4 de demonstração não promete assinatura ICP-Brasil nem carimbo do tempo | 7, 12, 18 e 19 |

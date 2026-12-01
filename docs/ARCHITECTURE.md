@@ -499,7 +499,7 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 
 **Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
 
-**Regra de construção:** M1 → monitor interno → M2a → D1 → importador de acervo → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e preservando 15 horas semanais para vendas. O M2b e os módulos em produção começam com uma prefeitura interessada.
+**Regra de construção:** M1 → monitor interno → M2a → D1 → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e preservando 15 horas semanais para vendas. O M2b e os módulos em produção começam com uma prefeitura interessada.
 
 
 **Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.

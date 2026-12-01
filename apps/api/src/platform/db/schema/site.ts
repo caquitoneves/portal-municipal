@@ -17,6 +17,7 @@ export const siteEntries = portal.table("site_entries", {
   draft: jsonb("draft").$type<SitePayload>().notNull(),
   published: jsonb("published").$type<SitePayload>(),
   publishedAt: timestamp("published_at", { withTimezone: true }),
+  originalPublishedAt: timestamp("original_published_at", { withTimezone: true }),
   /** Quem enviou para revisão; volta a vazio quando o conteúdo volta a rascunho. */
   submittedBy: uuid("submitted_by"),
 });

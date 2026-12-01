@@ -358,6 +358,66 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
     }
   });
 
+  it("ordena as notícias da home pela data editorial sem perder a data de migração", async () => {
+    const { rows } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('acervo-fixture', 'Acervo fictício') RETURNING id",
+    );
+    const orgId = rows[0]!.id;
+    await owner!.query(
+      "INSERT INTO portal.org_domains (host, org_id) VALUES ('acervo.localhost', $1)",
+      [orgId],
+    );
+    const payload = {
+      kind: "news" as const,
+      title: "Notícia fictícia",
+      body: { type: "doc" as const, content: [{ type: "paragraph" as const }] },
+    };
+    await app!.withOrg(orgId, (tx) =>
+      tx.insert(siteEntries).values([
+        {
+          orgId,
+          slug: "nativa",
+          kind: "news",
+          draft: payload,
+          published: payload,
+          state: "published",
+          publishedAt: new Date("2026-09-01T12:00:00Z"),
+        },
+        {
+          orgId,
+          slug: "migrada",
+          kind: "news",
+          draft: payload,
+          published: payload,
+          state: "published",
+          publishedAt: new Date("2026-10-01T12:00:00Z"),
+          originalPublishedAt: new Date("2024-09-01T12:00:00Z"),
+        },
+      ]),
+    );
+    const web = await criarApp(
+      lerEnv({ DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app") }),
+    );
+    await web.init();
+    try {
+      const response = await web.inject({
+        method: "GET",
+        url: "/api/public/site/acervo.localhost/news",
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([
+        expect.objectContaining({ slug: "nativa", originalPublishedAt: null }),
+        expect.objectContaining({
+          slug: "migrada",
+          originalPublishedAt: "2024-09-01T12:00:00.000Z",
+          publishedAt: "2026-10-01T12:00:00.000Z",
+        }),
+      ]);
+    } finally {
+      await web.close();
+    }
+  });
+
   it("preserva publicação do D1 após erro e versiona somente unidades e competências corrigidas", async () => {
     const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
     const names = (await readdir(fixtures)).filter((name) => name.endsWith(".txt"));

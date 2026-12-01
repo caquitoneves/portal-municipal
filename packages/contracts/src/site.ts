@@ -201,6 +201,7 @@ export const publicSiteEntrySchema = z.object({
   parentId: z.uuid().nullable(),
   payload: sitePayloadSchema,
   publishedAt: z.iso.datetime(),
+  originalPublishedAt: z.iso.datetime().nullish(),
 });
 export const publicSiteEntriesSchema = z.array(publicSiteEntrySchema);
 export const adminSiteEntrySchema = z.object({

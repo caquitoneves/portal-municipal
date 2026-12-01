@@ -1311,6 +1311,11 @@ h3 {
   }
 }
 
+.news-imported {
+  display: inline-block;
+  font-weight: 400;
+}
+
 .sic-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
