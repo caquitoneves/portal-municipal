@@ -35,3 +35,18 @@ export function paginar<T>(itens: T[], pagina: number, porPagina = POR_PAGINA) {
   const atual = Math.min(Math.max(1, pagina), total);
   return { itens: itens.slice((atual - 1) * porPagina, atual * porPagina), atual, total };
 }
+
+const prioridade: Record<AdminSiteEntry["state"], number> = { review: 0, draft: 1, published: 2 };
+
+/**
+ * Ordem da lista pelo que pede atenção: em revisão, rascunhos e, por fim, o que
+ * está no site, do mais recente para o mais antigo. Empate: título em ordem alfabética.
+ */
+export function ordenarPorAtencao<T extends AdminSiteEntry>(itens: T[]): T[] {
+  return [...itens].sort(
+    (a, b) =>
+      prioridade[a.state] - prioridade[b.state] ||
+      (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") ||
+      a.payload.title.localeCompare(b.payload.title, "pt-BR"),
+  );
+}

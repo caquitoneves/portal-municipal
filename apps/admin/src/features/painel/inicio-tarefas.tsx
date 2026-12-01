@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { AdminMembership, AdminSiteEntry, SiteKind } from "@portal/contracts";
 import { adminApi } from "../../lib/api.ts";
 import { Icone } from "../../lib/icone.tsx";
-import { podeEditar, proximaAcao, temPapelDePublicar } from "../site/acoes.ts";
+import { ordenarPorAtencao, podeEditar, proximaAcao, temPapelDePublicar } from "../site/acoes.ts";
 import { displayDate } from "../site/fields.ts";
 import { Situacao } from "../site/status.tsx";
 
@@ -16,44 +16,30 @@ const tipos: { kind: SiteKind; nome: string }[] = [
 
 type Item = AdminSiteEntry & { tipo: SiteKind; nomeTipo: string };
 
-function Linha({ item, org, userId }: { item: Item; org: AdminMembership; userId: string }) {
+function Acao({ item, org, userId }: { item: Item; org: AdminMembership; userId: string }) {
   const acao = proximaAcao(item, org.role, userId);
-  const quando = item.publishedAt
-    ? "publicado em " + displayDate.format(new Date(item.publishedAt))
-    : "";
+  if (acao.tipo === "aguardando") return <span className="aguardando">{acao.rotulo}</span>;
   return (
-    <li>
-      <span className="titulo">
-        {item.payload.title}
-        <span className="meta">
-          {item.nomeTipo}
-          {quando && " · " + quando}
-        </span>
-      </span>
-      <Situacao state={item.state} />
-      {acao.tipo === "aguardando" ? (
-        <span className="aguardando">{acao.rotulo}</span>
-      ) : (
-        <Link
-          className={"botao pequeno " + (acao.tipo === "revisar" ? "principal" : "secundario")}
-          to="/conteudo/$kind"
-          params={{ kind: item.tipo }}
-          search={{ item: item.id }}
-        >
-          {acao.rotulo}
-        </Link>
-      )}
-    </li>
+    <Link
+      className={"botao pequeno " + (acao.tipo === "revisar" ? "principal" : "texto")}
+      to="/conteudo/$kind"
+      params={{ kind: item.tipo }}
+      search={{ item: item.id }}
+    >
+      {acao.rotulo}
+    </Link>
   );
 }
 
-function Bloco({
+/** Uma seção da tela inicial: título com a contagem e uma tabela curta (até 5 itens). */
+function Secao({
   titulo,
   id,
   itens,
   vazio,
   org,
   userId,
+  comData = false,
 }: {
   titulo: string;
   id: string;
@@ -61,19 +47,44 @@ function Bloco({
   vazio: string;
   org: AdminMembership;
   userId: string;
+  comData?: boolean;
 }) {
   return (
-    <section className="cartao" aria-labelledby={id}>
+    <section className="secao" aria-labelledby={id}>
       <h2 id={id}>
-        {titulo}
-        {itens.length > 0 && <span className="contador">{itens.length}</span>}
+        {titulo} <span className="contagem">({itens.length})</span>
       </h2>
       {itens.length ? (
-        <ul className="lista">
-          {itens.slice(0, 5).map((item) => (
-            <Linha key={item.id} item={item} org={org} userId={userId} />
-          ))}
-        </ul>
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Título</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">{comData ? "Publicação" : "Situação"}</th>
+              <th scope="col">
+                <span className="sr-only">Ação</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.slice(0, 5).map((item) => (
+              <tr key={item.tipo + item.id}>
+                <th scope="row">{item.payload.title}</th>
+                <td>{item.nomeTipo}</td>
+                <td className={comData ? "data" : undefined}>
+                  {comData && item.publishedAt ? (
+                    displayDate.format(new Date(item.publishedAt))
+                  ) : (
+                    <Situacao state={item.state} />
+                  )}
+                </td>
+                <td className="acao">
+                  <Acao item={item} org={org} userId={userId} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ) : (
         <p className="vazio">{vazio}</p>
       )}
@@ -81,7 +92,7 @@ function Bloco({
   );
 }
 
-/** Tela inicial do painel (V8): tarefas mais comuns e o que espera revisão. */
+/** Tela inicial do painel: o que fazer agora, sem caixas nem destaques decorativos. */
 export default function PainelInicio({ org, userId }: { org: AdminMembership; userId: string }) {
   const consultas = useQueries({
     queries: tipos.map(({ kind }) => ({
@@ -90,8 +101,10 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
     })),
   });
   const carregando = consultas.some((c) => c.isPending);
-  const todos: Item[] = consultas.flatMap((c, i) =>
-    (c.data ?? []).map((entry) => ({ ...entry, tipo: tipos[i]!.kind, nomeTipo: tipos[i]!.nome })),
+  const todos: Item[] = ordenarPorAtencao(
+    consultas.flatMap((c, i) =>
+      (c.data ?? []).map((entry) => ({ ...entry, tipo: tipos[i]!.kind, nomeTipo: tipos[i]!.nome })),
+    ),
   );
   const revisao = todos.filter((item) => item.state === "review");
   const rascunhos = todos.filter((item) => item.state === "draft");
@@ -99,87 +112,91 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
     .filter((item) => item.publishedAt)
     .sort((a, b) => b.publishedAt!.localeCompare(a.publishedAt!));
   const edita = podeEditar(org.role);
+  const publica = temPapelDePublicar(org.role);
   const ultima = publicados[0];
+  const resumo =
+    publica && revisao.length
+      ? (revisao.length === 1 ? "Há 1 conteúdo" : `Há ${revisao.length} conteúdos`) +
+        " aguardando a sua revisão."
+      : edita
+        ? "Tudo o que você salva fica como rascunho até alguém publicar no site."
+        : "Nada aguardando revisão no momento.";
 
   return (
     <section aria-labelledby="titulo-inicio">
-      <header className="inicio-cabeca">
+      <div className="cabeca">
         <div>
-          <h1 id="titulo-inicio">Visão geral</h1>
-          <p>
-            {edita
-              ? "Acompanhe rascunhos e publicações da prefeitura."
-              : "Revise os conteúdos enviados pela equipe e publique no site."}
-          </p>
+          <h1 id="titulo-inicio">Início</h1>
+          <p>{resumo}</p>
         </div>
         {edita && (
-          <Link
-            className="botao principal"
-            to="/conteudo/$kind"
-            params={{ kind: "news" }}
-            search={{ novo: 1 }}
-          >
-            <Icone nome="plus" /> Nova notícia
-          </Link>
+          <div className="cabeca-acoes">
+            <Link
+              className="botao secundario"
+              to="/conteudo/$kind"
+              params={{ kind: "page" }}
+              search={{}}
+            >
+              Editar página
+            </Link>
+            <Link
+              className="botao secundario"
+              to="/conteudo/$kind"
+              params={{ kind: "service" }}
+              search={{}}
+            >
+              Atualizar serviço
+            </Link>
+            <Link
+              className="botao principal"
+              to="/conteudo/$kind"
+              params={{ kind: "news" }}
+              search={{ novo: 1 }}
+            >
+              <Icone nome="plus" />
+              Nova notícia
+            </Link>
+          </div>
         )}
-      </header>
-      {edita && (
-        <nav className="tarefas" aria-label="Tarefas rápidas">
-          <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "page" }} search={{}}>
-            <Icone nome="pencil-simple" /> Editar página
-          </Link>
-          <Link className="tarefa" to="/conteudo/$kind" params={{ kind: "service" }} search={{}}>
-            <Icone nome="list-checks" /> Atualizar serviço
-          </Link>
-        </nav>
-      )}
+      </div>
+      <p className="situacao-site">
+        <strong>Site no ar.</strong>{" "}
+        {ultima
+          ? `Última publicação em ${displayDate.format(new Date(ultima.publishedAt!))}: “${ultima.payload.title}”.`
+          : "Nada publicado ainda."}
+      </p>
       {carregando ? (
         <p role="status">Carregando…</p>
       ) : (
-        <div className="duas">
-          <div className="pilha">
-            <Bloco
-              titulo={temPapelDePublicar(org.role) ? "Aguardando revisão" : "Enviados para revisão"}
-              id="fila-revisao"
-              itens={revisao}
-              vazio="Nada aguardando revisão."
+        <>
+          <Secao
+            titulo={publica ? "Aguardando revisão" : "Enviados para revisão"}
+            id="fila-revisao"
+            itens={revisao}
+            vazio="Nada aguardando revisão."
+            org={org}
+            userId={userId}
+          />
+          {edita && (
+            <Secao
+              titulo="Rascunhos"
+              id="fila-rascunhos"
+              itens={rascunhos}
+              vazio="Nenhum rascunho."
               org={org}
               userId={userId}
             />
-            {edita && (
-              <Bloco
-                titulo="Rascunhos"
-                id="fila-rascunhos"
-                itens={rascunhos}
-                vazio="Nenhum rascunho."
-                org={org}
-                userId={userId}
-              />
-            )}
-          </div>
-          <div className="pilha">
-            <section className="cartao" aria-labelledby="titulo-site">
-              <h2 id="titulo-site">Seu site hoje</h2>
-              <div className="site-hoje">
-                <p className="no-ar">No ar</p>
-                {ultima && (
-                  <p>
-                    Última publicação: {displayDate.format(new Date(ultima.publishedAt!))}, “
-                    {ultima.payload.title}”.
-                  </p>
-                )}
-              </div>
-            </section>
-            <Bloco
-              titulo="Publicado recentemente"
-              id="publicacoes-recentes"
-              itens={publicados}
-              vazio="Nada publicado ainda."
-              org={org}
-              userId={userId}
-            />
-          </div>
-        </div>
+          )}
+          <Secao
+            titulo="Publicado recentemente"
+            id="publicacoes-recentes"
+            itens={publicados}
+            vazio="Nada publicado ainda."
+            org={org}
+            userId={userId}
+            comData
+          />
+        </>
       )}
     </section>
   );

@@ -182,10 +182,7 @@ function Secao({
   const id = "secao-" + icone + "-" + titulo.length;
   return (
     <section className="cartao secao-aparencia" aria-labelledby={id}>
-      <h2 id={id}>
-        <Icone nome={icone} />
-        {titulo}
-      </h2>
+      <h2 id={id}>{titulo}</h2>
       <div className="secao-corpo">{children}</div>
     </section>
   );

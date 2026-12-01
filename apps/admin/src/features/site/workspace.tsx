@@ -17,7 +17,14 @@ import { displayDate, modules, serviceFields, states, unitFields } from "./field
 import { Icone } from "../../lib/icone.tsx";
 import { useConfirmar } from "../../lib/confirmar.tsx";
 import type { BuscaConteudo } from "../../router.tsx";
-import { paginar, podeEditar, podePublicar, proximaAcao, temPapelDePublicar } from "./acoes.ts";
+import {
+  ordenarPorAtencao,
+  paginar,
+  podeEditar,
+  podePublicar,
+  proximaAcao,
+  temPapelDePublicar,
+} from "./acoes.ts";
 import { Situacao } from "./status.tsx";
 
 const actionLabels: Record<string, string> = {
@@ -186,19 +193,6 @@ const filtros: { valor: Filtro; rotulo: string }[] = [
   { valor: "published", rotulo: "No site" },
 ];
 
-function Miniatura({ entry }: { entry: AdminSiteEntry }) {
-  if (entry.payload.kind === "news" && entry.payload.image)
-    return (
-      <img
-        className="miniatura"
-        src={"/api/admin/site/media/" + entry.payload.image.assetId}
-        alt=""
-        loading="lazy"
-      />
-    );
-  return null;
-}
-
 export default function Workspace({
   org,
   kind,
@@ -330,7 +324,9 @@ export default function Workspace({
   );
   const contagem = (valor: Filtro) =>
     valor ? pesquisados.filter((entry) => entry.state === valor).length : pesquisados.length;
-  const matching = pesquisados.filter((entry) => !filter || entry.state === filter);
+  const matching = ordenarPorAtencao(
+    pesquisados.filter((entry) => !filter || entry.state === filter),
+  );
   const paginaAtual = paginar(matching, pagina);
 
   return (
@@ -377,7 +373,7 @@ export default function Workspace({
         </div>
       )}
       {mode === "list" && collection.data && (
-        <div className="cartao">
+        <div className="lista-conteudo">
           <div className="filtros">
             <div className="abas-situacao" role="group" aria-label="Filtrar por situação">
               {filtros.map(({ valor, rotulo }) => (
@@ -409,44 +405,62 @@ export default function Workspace({
             </label>
           </div>
           {paginaAtual.itens.length ? (
-            <ul className="lista itens">
-              {paginaAtual.itens.map((entry) => {
-                const acao = proximaAcao(entry, org.role, userId);
-                return (
-                  <li key={entry.id}>
-                    <Miniatura entry={entry} />
-                    <span className="titulo">
-                      <button
-                        type="button"
-                        className="link-titulo"
-                        onClick={() => open("detail", entry.id)}
-                      >
-                        {entry.payload.title}
-                      </button>
-                      <span className="meta">
+            <table className="tabela">
+              <caption className="sr-only">
+                {module.label}: {matching.length} itens, em revisão primeiro
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Título</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">Publicação</th>
+                  <th scope="col">
+                    <span className="sr-only">Ação</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginaAtual.itens.map((entry) => {
+                  const acao = proximaAcao(entry, org.role, userId);
+                  return (
+                    <tr key={entry.id}>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className="link-titulo"
+                          onClick={() => open("detail", entry.id)}
+                        >
+                          {entry.payload.title}
+                        </button>
+                      </th>
+                      <td>
+                        <Situacao state={entry.state} />
+                      </td>
+                      <td className="data">
                         {entry.publishedAt
-                          ? "No site desde " + displayDate.format(new Date(entry.publishedAt))
-                          : "Ainda não publicado"}
-                      </span>
-                    </span>
-                    <Situacao state={entry.state} />
-                    {acao.tipo === "aguardando" ? (
-                      <span className="aguardando">{acao.rotulo}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={
-                          "botao pequeno " + (acao.tipo === "revisar" ? "principal" : "secundario")
-                        }
-                        onClick={() => seguir(entry)}
-                      >
-                        {acao.rotulo}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          ? displayDate.format(new Date(entry.publishedAt))
+                          : "Não publicado"}
+                      </td>
+                      <td className="acao">
+                        {acao.tipo === "aguardando" ? (
+                          <span className="aguardando">{acao.rotulo}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={
+                              "botao pequeno " + (acao.tipo === "revisar" ? "principal" : "texto")
+                            }
+                            onClick={() => seguir(entry)}
+                          >
+                            {acao.rotulo}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           ) : (
             <p className="vazio">Nenhum conteúdo encontrado.</p>
           )}
@@ -495,7 +509,7 @@ export default function Workspace({
         />
       )}
       {current && mode !== "list" && mode !== "edit" && mode !== "create" && (
-        <div className="cartao detalhe">
+        <div className="detalhe">
           <div className="entry-meta">
             <Situacao state={current.state} />
             {current.publishedAt && (
