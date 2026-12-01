@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Portal Municipal
 
-> Status: v0.5 · 29/11/2026 · alinhado ao Plano Norte 2.2 · congelado até os resultados dos 5 primeiros e-mails · nome do produto provisório
+> Status: v0.6 · 01/12/2026 · alinhado ao Plano Norte 2.3 e à revisão de dezembro aprovada pelo fundador · nome do produto provisório
 > Produto: pacote para prefeituras e câmaras pequenas com site oficial, Diário Oficial eletrônico, Portal da Transparência, e-SIC e ouvidoria, e Painel PNTP, num único sistema multi-órgão.
 > Documento de produto: "Definição do Produto — Portal Municipal" (doc no Claude).
 
@@ -185,7 +185,9 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 ### 6.4 `gazette` (Diário Oficial eletrônico)
 
-**Pré-requisito legal:** lei municipal que institui o Diário eletrônico como meio oficial. O produto oferece um modelo de minuta, que não é parecer jurídico: a procuradoria do município revisa. O módulo só fica ativo depois que a lei é cadastrada.
+**D4 em demonstração:** edição fictícia com marca visível “Edição de demonstração”, em PDF comum sem assinatura. A requisição HTTP registra o fechamento e enfileira um job idempotente do pg-boss, devolvendo o estado pendente. O worker recebe o identificador do órgão e da edição, renderiza o HTML com Playwright e grava o PDF no armazenamento local e seu SHA-256 antes de publicar. A API consulta o estado e serve a edição concluída. O Chromium roda no worker, isolado de `apps/diag` e fora da requisição HTTP. PDF/A, validação, assinatura e o serviço Java entram na produção.
+
+**Pré-requisito legal em produção:** lei municipal que institui o Diário eletrônico como meio oficial. O produto oferece um modelo de minuta, que não é parecer jurídico: a procuradoria do município revisa. O módulo só fica ativo depois que a lei é cadastrada.
 
 **Fluxo:**
 
@@ -231,14 +233,17 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 **Ingestão** (`modules/transparency/importers/`):
 
-- adaptador por fornecedor do Siafic, mais um leiaute padrão nosso em CSV ou JSON, documentado, para quem não tem adaptador;
+- D1 importa arquivos de um leiaute externo já exportado pelo sistema contábil. A spec compara MSC/Siconfi e SIGA/TCM-BA. A MSC pode apoiar a conciliação agregada e o formato analítico deve preservar o credor e os vínculos do empenho. Adotar leiaute próprio apenas se nenhum formato existente servir.
+- Adaptadores por fornecedor de Siafic entram em produção, a partir do primeiro cliente.
 - staging, validação, conciliação de totais (empenhado ≥ liquidado ≥ pago) e publicação;
 - cada carga guarda a origem e o relatório de inconsistências;
 - frequência: diária, ou quando o fornecedor oferecer API, a cada hora. O Decreto 10.540 pede até o primeiro dia útil seguinte.
 
 **Modo link:** se o órgão continuar com o portal do fornecedor, o módulo apenas organiza links por critério, e o Painel PNTP confere cada um.
 
-**Saída:**
+**Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, exportação em CSV e JSON, data da última atualização e identificação visível de demonstração. XLSX e API aberta ficam para produção.
+
+**Saída em produção:**
 
 - filtros mínimos do PNTP 2026 (exercício, período, órgão, credor, elemento, fonte);
 - exportação em CSV, JSON e XLSX de qualquer consulta;
@@ -248,6 +253,8 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 **LGPD:** CPF de pessoa física aparece mascarado (`***.456.789-**`). A remuneração é nominal, como exigem a jurisprudência e o PNTP.
 
 ### 6.6 `foi` (e-SIC) e `ombudsman` (ouvidoria)
+
+**Demonstração:** o D2 cobre pedido fictício sem documento obrigatório, protocolo, prazo da LAI com feriados e prorrogação, primeira instância de recurso, resposta, avisos locais no Mailpit e relatório anual. O D3 reaproveita o protocolo e os avisos, cobre cinco tipos de manifestação, prazo e prorrogação, resposta e relatório de gestão. As telas indicam o modo de demonstração. A segunda instância, gov.br, integração com Fala.BR e tratamento reforçado de denúncia anônima ficam para produção.
 
 **e-SIC (LAI):**
 
@@ -318,7 +325,12 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
   - **Versão mínima, depois do M1, com limite de uma semana:** consulta diária à API do PNCP, filtros por objeto, região (UF ou Brasil todo) e valor, armazenamento dos resultados e resumo diário em arquivos locais. O filtro de objeto exige um projeto de criação, desenvolvimento, implantação ou reformulação de site ou portal municipal. O painel de `apps/pncp` aciona a consulta manualmente e usa o mesmo armazenamento do CLI. O servidor HTTP atende somente em loopback. Envio por e-mail fica opcional no CLI.
   - **Depois, só quando o uso pedir:** preços praticados, fornecedores vencedores, contratos perto do vencimento e análise do histórico.
   - Vem depois do diagnóstico: o diagnóstico cria demanda, o monitor acha demanda já aberta. Pode economizar tempo de prospecção, mas não pode atrasar o produto.
+- **D5, adaptador de envio ao PNCP:** independente do adaptador de consulta e do monitor interno. A partir de uma matéria fictícia do Diário, monta e valida o pacote pelo manual do PNCP. No primeiro dia do D5, verificar acesso ao ambiente de treinamento. Registrar envio apenas com confirmação externa. Sem acesso, apresentar o pacote validado como “Pronto para envio”. Credenciais, credenciamento e envio real ficam para produção.
 - **Escopo dos dados:** coleta nacional só para o diagnóstico simples; qualidade e normalização aprofundadas nos estados prioritários e nos municípios do funil.
+
+### 6.12 `protocol` (protocolo on-line)
+
+O D7 reaproveita do D2 a numeração, o fluxo de atendimento e os anexos. O cidadão abre um requerimento fictício em `/protocolo`, recebe número, acompanha as etapas e consulta a conclusão. O painel permite encaminhar entre setores, despachar e encerrar, com trilha de auditoria no órgão. A consulta pública exibe só informações de tramitação adequadas à publicação. Assinatura digital, processo eletrônico completo e integrações ficam para produção.
 
 ## 7. Site público: desempenho e acessibilidade
 
@@ -454,7 +466,8 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 
 **Depois do M1:** monitor interno do PNCP na versão mínima (§6.11), com limite de uma semana.
 
-**Regra de construção:** M1 → monitor interno do PNCP (§6.11, versão mínima em até uma semana) → M2a. O M1 fica congelado com manutenção limitada a correções de erro. O M2a prepara a demonstração local. O M2b e os marcos seguintes começam com pelo menos uma prefeitura interessada, e a ordem de M3 a M6 pode mudar conforme os primeiros clientes e TRs.
+**Regra de construção:** M1 → monitor interno → M2a → D1 → D2 → D3 → D6 → D4 → D5 → D7. O M1 só recebe correções de erro. A demonstração funciona localmente com dados fictícios rotulados, usando a base do M2a e até 24 horas de construção por semana. O M2b e os módulos em produção começam com uma prefeitura interessada.
+
 
 **Venda antes de tudo pronto:** o Plano Norte prevê os primeiros contratos em abril ou maio de 2027. Esses contratos têm implantação em fases, com cronograma e aceite por entrega; o que já está pronto entra primeiro.
 
@@ -463,21 +476,28 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 | **M1** Diagnóstico de venda | CLI ou job que recebe a URL do portal, percorre com Playwright, aplica as verificações automáticas de `rules/pntp/`, compara com municípios parecidos (dados do `sources`) e gera o relatório em PDF (pela impressão do próprio Playwright, sem o serviço Java) e em texto para o corpo do e-mail | Diagnóstico das 5 prefeituras feitas à mão reproduz os achados manuais; relatório gerado em menos de 10 minutos por prefeitura |
 | **M2a** Base e site de demonstração | Compose local, prefeitura fictícia e segundo órgão de teste, site e painel, RLS, identidade, auditoria e publicação | Isolamento comprovado, auditoria íntegra sob concorrência, Lighthouse móvel ≥ 95/100/95/100, axe, teclado e NVDA, publicação na home em menos de 5 s incluindo a fila, sem invalidar outro órgão. Medição Lighthouse com VLibras e publicação de ponta a ponta no fim da semana 1 |
 | **M2b** Produção | Terraform, AWS, Cloudflare, domínio do cliente, backups, MFA, LGPD documentada e primeiro órgão real | Primeiro órgão real no ar com domínio próprio e restauração de backup testada |
-| **M3** Transparência | Modelo canônico, leiaute padrão, primeiro adaptador de Siafic, consultas com filtros, exportações, API aberta | Carga de demonstração conciliada; todas as consultas com os filtros mínimos do PNTP e exportação em três formatos |
-| **M4** e-SIC e ouvidoria | Pedidos, prazos, recursos, notificações por e-mail, relatórios estatísticos | Prazos calculados certo em casos com feriado e prorrogação; relatório anual gerado |
-| **M5** Radar PNTP e operação | Regras 2026, três níveis de verificação, nota estimada, pendências com explicação de como resolver (sem prometer nota ou selo), robô de conferência, relatório em PDF; chamados com prazo de primeira resposta, relatório mensal automático, checklist de implantação, página de status | Portal de demonstração com nota ≥ 95% e 100% dos essenciais no Radar, confirmada pelo robô; chamado de teste com prazo calculado certo em horário útil |
-| **M6** Diário Oficial | Entrada do serviço de documentos em Java; matérias, edições, fechamento com PDF/A, veraPDF e PAdES, verificação pública, erratas, atos ligados à edição. Antecipado se o primeiro cliente precisar | Edição de demonstração aprovada no veraPDF e no validador do ITI; tentativa de alterar uma edição publicada falha no banco |
+| **D1** Transparência (10 dias) | Arquivo contábil fictício em formato existente, receitas, despesas, empenhos e CSV/JSON | A carga aparece no site com filtros e totais conciliados; erro rejeitado sem alterar a publicação; axe sem violações |
+| **D2** e-SIC e SIC (7 dias) | Pedido sem documento obrigatório, protocolo, prazo, resposta e recurso | Cidadão acompanha a resposta; feriado e prorrogação conferidos; relatório anual disponível |
+| **D3** Ouvidoria (3 dias) | Manifestações, prazos, respostas e relatório de gestão | Uma manifestação percorre o fluxo com papel `ouvidor` |
+| **D6** Radar PNTP (4 dias) | Regras do M1 sobre o portal fictício, nota estimada e pendências com evidência | Cada pendência remete à Cartilha e uma correção aparece na rodada seguinte |
+| **D4** Diário Oficial (8 dias) | Matérias, aprovação, fechamento em PDF comum no worker e verificação pública por SHA-256 | Uma edição rotulada com três matérias é publicada e permanece imutável no banco |
+| **D5** Envio ao PNCP (5 dias) | Pacote validado a partir de matéria do D4 | Confirmação no ambiente de treinamento se houver acesso; caso contrário, “Pronto para envio” |
+| **D7** Protocolo on-line (5 dias) | Abertura, anexos, tramitação, despacho e consulta | Requerimento percorre dois setores e a consulta pública exibe as etapas |
+
 
 ## 13. Riscos técnicos conhecidos
 
 - **Diário (PDF/A + PAdES + ICP-Brasil):** é a parte mais arriscada, e o problema costuma ser de especificação, não de código.
   - Antes de escrever o serviço, um teste de 3 dias: gerar um PDF/A de exemplo, validar no veraPDF, assinar em PAdES com um certificado A1 de teste e validar no validador do ITI.
-  - O validador do ITI é usado desde o primeiro dia do M6, não no fim: a cadeia ICP-Brasil precisa estar configurada como fonte confiável no EU DSS.
+  - O validador do ITI é usado desde o primeiro dia da implementação do Diário em produção, não no fim: a cadeia ICP-Brasil precisa estar configurada como fonte confiável no EU DSS.
   - Reservar 2 semanas para o ciclo gerar, validar e ajustar do PDF/A.
 - **A1 ou A3:** com A3 (token), quem assina é o computador do servidor, não o nosso servidor, e o fluxo muda. Confirmar com o primeiro cliente antes de desenhar a assinatura.
 - **Carimbo do tempo:** PAdES sem carimbo (B-B) atende muitos casos; se um TR exigir carimbo (B-T), a autoridade de carimbo do tempo é serviço pago. Orçar antes de prometer em contrato.
 - **Migração do primeiro cliente:** anos de atos em PDF podem levar semanas. Importação em lote: os PDFs mais uma planilha com número, data, tipo e ementa; o que não vier com metadados entra como "a revisar". Estimar por cliente antes de prometer prazo.
 - **Regras do PNTP:** `rules/pntp/` é editado por nós, em YAML validado por Zod, uma vez por ciclo. Um editor no painel só se a frequência de mudança justificar.
+
+- **Credenciamento no PNCP:** validar as permissões do ambiente de treinamento no primeiro dia do D5. Estado de envio exige confirmação da plataforma.
+- **Registro no INPI:** um pedido da plataforma, com módulos descritos e hash da versão depositada. Conferir se o certificado cobre o que o TR pede. Registro por módulo só quando explícito no TR.
 
 ## 14. Decisões em aberto
 
