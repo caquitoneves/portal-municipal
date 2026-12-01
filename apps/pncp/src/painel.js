@@ -3,6 +3,7 @@ const seletor = (id) => document.getElementById(id);
 const form = seletor("consulta");
 const uf = seletor("uf");
 const historico = seletor("historico");
+const perfil = seletor("perfil");
 const nomeRegiao = (sigla) => (sigla === "BR" ? "Brasil todo" : sigla);
 const lista = seletor("lista");
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -15,6 +16,8 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", {
 let atual = null;
 let carregando = 0;
 let consultando = false;
+let primeiroCliente;
+let regiaoPadrao;
 
 function elemento(tag, texto, classe) {
   const no = document.createElement(tag);
@@ -114,6 +117,7 @@ function desenhar() {
     ? "Coletado em " +
       dataHora.format(new Date(atual.coletadoEm)) +
       " · " +
+      (atual.filtros.perfil ? "Primeiro cliente · " : "") +
       nomeRegiao(atual.filtros.uf) +
       " · " +
       atual.filtros.dias +
@@ -130,10 +134,12 @@ async function requisitar(url, opcoes) {
 async function carregar(inicial = false) {
   const id = ++carregando;
   const filtros = new URLSearchParams({ uf: uf.value || "BA" });
+  if (perfil.value) filtros.set("perfil", perfil.value);
   if (historico.value) filtros.set("dia", historico.value);
   const dados = await requisitar("/api/painel?" + filtros);
   if (id !== carregando) return;
   if (inicial) {
+    primeiroCliente = dados.primeiroCliente;
     const estado = uf.value;
     uf.replaceChildren(...dados.ufs.map((item) => opcao(item, nomeRegiao(item))));
     uf.value = estado;
@@ -153,7 +159,7 @@ async function carregar(inicial = false) {
 function ajustarCorte() {
   const corte = seletor("corte");
   corte.disabled = uf.value !== "BA";
-  const ativo = !corte.disabled && corte.checked;
+  const ativo = !perfil.value && !corte.disabled && corte.checked;
   seletor("pop-label").hidden = !ativo;
   form.elements.populacaoMaxima.disabled = !ativo;
   form.elements.populacaoMaxima.required = ativo;
@@ -161,12 +167,29 @@ function ajustarCorte() {
 function navegar() {
   void carregar().catch((erro) => status(erro.message, true));
 }
+perfil.addEventListener("change", () => {
+  const ativo = Boolean(perfil.value);
+  if (ativo) {
+    regiaoPadrao = uf.value;
+    uf.value = primeiroCliente.uf;
+  } else {
+    uf.value = regiaoPadrao;
+  }
+  uf.disabled = ativo;
+  seletor("modalidades").hidden = ativo;
+  seletor("corte").parentElement.hidden = ativo;
+  seletor("termos-e-valores").hidden = ativo;
+  seletor("perfil-ajuda").hidden = !ativo;
+  ajustarCorte();
+  historico.value = "";
+  navegar();
+});
 form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   if (consultando) return;
   const dados = new FormData(form);
   const modalidades = dados.getAll("modalidades").map(Number);
-  if (!modalidades.length) {
+  if (!perfil.value && !modalidades.length) {
     status("Selecione pelo menos uma modalidade.", true);
     form.querySelector("[name=modalidades]").focus();
     return;
@@ -187,6 +210,7 @@ form.addEventListener("submit", async (evento) => {
   for (const campo of ["valorMin", "valorMax", "populacaoMaxima"]) {
     if (dados.get(campo)) filtros[campo] = Number(dados.get(campo));
   }
+  if (perfil.value) Object.assign(filtros, primeiroCliente);
   consultando = true;
   seletor("consultar").disabled = true;
   status(
@@ -200,11 +224,15 @@ form.addEventListener("submit", async (evento) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(filtros),
     });
-    if (uf.value === filtros.uf) {
+    if (uf.value === filtros.uf && perfil.value === (filtros.perfil ?? "")) {
       historico.value = "";
       await carregar();
     }
-    status("Consulta concluída · " + nomeRegiao(filtros.uf) + ".");
+    status(
+      "Consulta concluída · " +
+        (filtros.perfil ? "Primeiro cliente" : nomeRegiao(filtros.uf)) +
+        ".",
+    );
   } catch (erro) {
     status(erro.message, true);
   } finally {
@@ -224,6 +252,7 @@ seletor("exibir").addEventListener("change", desenhar);
 try {
   const ocupado = await carregar(true);
   ajustarCorte();
+  perfil.disabled = false;
   status(ocupado ? "Já existe uma consulta em andamento." : "");
   seletor("consultar").disabled = false;
 } catch (erro) {

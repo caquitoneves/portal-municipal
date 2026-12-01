@@ -10,8 +10,16 @@ import {
   objetoInteressa,
   POPULACAO_MAXIMA_PADRAO,
   prazoEmAte3Dias,
+  PRIMEIRO_CLIENTE,
 } from "./monitor.ts";
-import { filtroSchema, PASTA_LOCAL, rodarConsulta, UFS } from "./rodada.ts";
+import {
+  escopoDaRodada,
+  filtroSchema,
+  PASTA_LOCAL,
+  perfilSchema,
+  rodarConsulta,
+  UFS,
+} from "./rodada.ts";
 
 const diaSchema = z.iso.date();
 const ufSchema = z.enum(UFS);
@@ -53,7 +61,7 @@ const assets = new Map([
 function ausente(erro: unknown) {
   return erro instanceof Error && "code" in erro && erro.code === "ENOENT";
 }
-async function lerRodadas(raiz: string, uf: string) {
+async function lerRodadas(raiz: string, escopo: string) {
   const dias = (
     await readdir(raiz).catch((erro: unknown) => {
       if (ausente(erro)) return [] as string[];
@@ -66,13 +74,18 @@ async function lerRodadas(raiz: string, uf: string) {
   const rodadas = [];
   for (const dia of dias) {
     try {
-      const raw = await readFile(join(raiz, dia, uf, "resultados.json"), "utf8");
+      const raw = await readFile(join(raiz, dia, escopo, "resultados.json"), "utf8");
       const rodada = resultadoSchema.parse(JSON.parse(raw));
       rodadas.push({
         dia,
         ...rodada,
         itens: rodada.itens.filter((item) =>
-          objetoInteressa(item.objeto, rodada.filtros.objetos, rodada.filtros.excluir),
+          objetoInteressa(
+            item.objeto,
+            rodada.filtros.objetos,
+            rodada.filtros.excluir,
+            rodada.filtros.perfil,
+          ),
         ),
       });
     } catch (erro) {
@@ -117,13 +130,18 @@ export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = 
         const dia = url.searchParams.has("dia")
           ? diaSchema.parse(url.searchParams.get("dia"))
           : null;
-        const rodadas = await lerRodadas(raiz, uf);
+        const perfil = perfilSchema.parse(url.searchParams.get("perfil") ?? undefined);
+        const rodadas = await lerRodadas(
+          raiz,
+          escopoDaRodada(perfil ? PRIMEIRO_CLIENTE.uf : uf, perfil),
+        );
         const atual = dia ? rodadas.find((rodada) => rodada.dia === dia) : rodadas[0];
         const anterior = atual && rodadas.find((rodada) => rodada.dia < atual.dia);
         const anteriores = new Set(anterior?.itens.map((item) => item.numero));
         return json(res, {
           ufs: UFS,
           padrao,
+          primeiroCliente: PRIMEIRO_CLIENTE,
           ocupado,
           historico: rodadas.map((rodada) => rodada.dia),
           atual: atual
@@ -143,7 +161,8 @@ export function criarPainel({ raiz = PASTA_LOCAL, consultar = rodarConsulta } = 
         if (req.headers.origin !== origem || req.headers["content-type"] !== "application/json")
           return json(res, { erro: "Use o formulário do painel local." }, 403);
         if (ocupado) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
-        const filtros = filtroSchema.parse(await lerFormulario(req));
+        const entrada = filtroSchema.parse(await lerFormulario(req));
+        const filtros = entrada.perfil ? { ...entrada, ...PRIMEIRO_CLIENTE } : entrada;
         if (ocupado) return json(res, { erro: "Já existe uma consulta em andamento." }, 409);
         ocupado = true;
         try {

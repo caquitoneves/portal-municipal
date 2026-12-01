@@ -99,6 +99,44 @@ describe("painel local do PNCP", () => {
     });
   });
 
+  it("aplica o perfil de primeiro cliente e preserva o histórico normal da Bahia", async () => {
+    const buscar = vi.fn<typeof rodarConsulta>();
+    buscar.mockImplementation((entrada, opcoes) =>
+      rodarConsulta(entrada, {
+        ...opcoes,
+        agora: new Date("2026-11-30T14:00:00Z"),
+        consultar: async () => [
+          {
+            ...editais,
+            objeto: "Implantação de e-SIC",
+            valor: 20_000,
+            uf: "BA",
+            habitantes: 12_000,
+            ibge: null,
+          },
+        ],
+      }),
+    );
+    const base = await iniciar(buscar);
+    const resp = await fetch(base + "/api/consultar", {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...filtros, uf: "SP", perfil: "primeiro-cliente" }),
+    });
+    expect(resp.status).toBe(200);
+    expect(buscar.mock.calls[0]?.[0]).toMatchObject({
+      uf: "BA",
+      modalidades: [8],
+      valorMin: 15_000,
+      valorMax: 65_000,
+    });
+    const dados = async (query: string) => (await fetch(base + "/api/painel?" + query)).json();
+    expect(await dados("uf=BA&perfil=primeiro-cliente")).toMatchObject({
+      atual: { itens: [{ objeto: "Implantação de e-SIC" }] },
+    });
+    expect(await dados("uf=BA")).toMatchObject({ atual: { itens: [editais] } });
+  });
+
   it("aceita o formulário local, guarda a saída e mantém a rodada após uma falha", async () => {
     let falha = false;
     const buscar = vi.fn<typeof rodarConsulta>(async (entrada, opcoes) => {

@@ -6,6 +6,7 @@ import {
   montarResumo,
   objetoInteressa,
   OBJETOS_PADRAO,
+  PRIMEIRO_CLIENTE,
   prazoEmAte3Dias,
   type Filtros,
 } from "./monitor.ts";
@@ -192,6 +193,33 @@ describe("filtro de projetos de sites e portais", () => {
     expect(objetoInteressa("[Portal de Compras Públicas] - Aquisição de leite.", ["portal"])).toBe(
       false,
     );
+  });
+});
+
+describe("perfil de primeiro cliente", () => {
+  it("prioriza contratações de escopo compatível sem ampliar a busca padrão", () => {
+    const esic = "[Portal de Compras Públicas] - Licenciamento de sistema de e-SIC.";
+    const analisar = (objeto: string) =>
+      objetoInteressa(
+        objeto,
+        PRIMEIRO_CLIENTE.objetos,
+        PRIMEIRO_CLIENTE.excluir,
+        PRIMEIRO_CLIENTE.perfil,
+      );
+    expect(analisar(esic)).toBe(true);
+    expect(analisar("Implantação de portal da transparência.")).toBe(true);
+    expect(analisar("Criação de site institucional.")).toBe(true);
+    expect(analisar("Criação de site institucional e implantação de e-SIC.")).toBe(false);
+    expect(analisar("Implantação de portal da transparência com publicação no DOU.")).toBe(false);
+    expect(
+      analisar("Criação de site institucional com hospedagem de e-mails institucionais."),
+    ).toBe(false);
+    expect(analisar("Criação de site institucional com cadastro de fornecedores.")).toBe(false);
+    expect(analisar("Criação de site institucional e publicação em jornal.")).toBe(false);
+    expect(
+      analisar("Compra de material de escritório. Aviso disponível no site institucional."),
+    ).toBe(false);
+    expect(objetoInteressa(esic, OBJETOS_PADRAO)).toBe(false);
   });
 });
 

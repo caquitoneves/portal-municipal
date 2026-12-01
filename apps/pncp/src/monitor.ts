@@ -34,6 +34,7 @@ export interface Filtros {
   dias: number;
   modalidades: number[];
   objetos: string[];
+  perfil?: "primeiro-cliente";
   /** Trechos que não contam como interesse (ex.: publicação no Diário Oficial da União). */
   excluir?: string[];
   valorMin?: number;
@@ -64,6 +65,32 @@ export const EXCLUIR_PADRAO = [
 ];
 export const POPULACAO_MAXIMA_PADRAO = 50_000;
 export const BRASIL = "BR";
+const objetosPrimeiroCliente = [
+  ["site institucional", "site oficial", "sitio eletronico"],
+  ["portal da transparencia", "portal de transparencia"],
+  ["e-sic", "esic", "servico de informacao ao cidadao"],
+];
+
+export const PRIMEIRO_CLIENTE = {
+  perfil: "primeiro-cliente" as const,
+  uf: "BA",
+  modalidades: [8],
+  objetos: objetosPrimeiroCliente.flat(),
+  excluir: [
+    "dou",
+    "diario oficial da uniao",
+    "jornal",
+    "jornais",
+    "e-mail institucional",
+    "e-mails institucionais",
+    "email institucional",
+    "emails institucionais",
+    "cadastro de fornecedores",
+  ],
+  populacaoMaxima: POPULACAO_MAXIMA_PADRAO,
+  valorMin: 15_000,
+  valorMax: 65_000,
+};
 export const nomeRegiao = (uf: string) => (uf === BRASIL ? "Brasil todo" : uf);
 
 export const FUSO = "America/Fortaleza";
@@ -111,9 +138,31 @@ const projetoWeb = new RegExp(
   "u",
 );
 
-export function objetoInteressa(objeto: string, termos: string[], excluir: string[] = []): boolean {
+const servicoPrimeiroCliente = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${acaoDeProjeto}|licenciamento|locacao|fornecimento|manutencao|contratacao)` +
+    "(?:\\s+e\\s+(?:implantacao|manutencao|suporte))*" +
+    "\\s+(?:de|do|da|para)\\s+(?:(?:um|uma|o|a|novo|nova)\\s+)*" +
+    "(?:(?:software|sistema|plataforma|solucao)(?:\\s+eletronic[ao])?\\s+(?:de|do|da|para)\\s+)?" +
+    `(?:${PRIMEIRO_CLIENTE.objetos.map(escaparRegex).join("|")})(?![\\p{L}\\p{N}])`,
+  "u",
+);
+
+export function objetoInteressa(
+  objeto: string,
+  termos: string[],
+  excluir: string[] = [],
+  perfil?: Filtros["perfil"],
+): boolean {
   // O PNCP inclui rótulos como [Portal de Compras Públicas] no início do objeto.
   let texto = normalizar(objeto).replace(/^(?:\[[^\]]+\]\s*[-–—:]?\s*)+/, "");
+  if (perfil === PRIMEIRO_CLIENTE.perfil) {
+    return (
+      !PRIMEIRO_CLIENTE.excluir.some((termo) => contemTermo(texto, termo)) &&
+      servicoPrimeiroCliente.test(texto) &&
+      objetosPrimeiroCliente.filter((grupo) => grupo.some((termo) => contemTermo(texto, termo)))
+        .length === 1
+    );
+  }
   for (const trecho of excluir) texto = texto.replaceAll(normalizar(trecho), " ");
   texto = texto.replace(
     /\bportal (?:de compras(?: publicas)?|nacional de contratacoes publicas)\b/g,
@@ -163,7 +212,7 @@ function corresponde(compra: Compra, filtros: Filtros, agora: Date): boolean {
   if (filtros.valorMin !== undefined && (valor === null || valor < filtros.valorMin)) return false;
   if (filtros.valorMax !== undefined && (valor === null || valor > filtros.valorMax)) return false;
 
-  return objetoInteressa(compra.objetoCompra, filtros.objetos, filtros.excluir);
+  return objetoInteressa(compra.objetoCompra, filtros.objetos, filtros.excluir, filtros.perfil);
 }
 
 /**

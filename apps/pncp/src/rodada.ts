@@ -9,16 +9,24 @@ import {
   montarHtml,
   montarResumo,
   nomeRegiao,
+  PRIMEIRO_CLIENTE,
 } from "./monitor.ts";
 
 export const UFS = [
   BRASIL,
   ..."AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "),
 ];
+export const perfilSchema = z.literal(PRIMEIRO_CLIENTE.perfil).optional();
+
+export function escopoDaRodada(uf: string, perfil?: z.infer<typeof perfilSchema>) {
+  return perfil ? `${uf}-${perfil}` : uf;
+}
+
 export const filtroSchema = z
   .object({
     uf: z.string().refine((uf) => UFS.includes(uf), "UF inválida"),
     dias: z.coerce.number().int().min(1).max(30),
+    perfil: perfilSchema,
     modalidades: z.array(z.coerce.number().int().positive()).min(1),
     objetos: z.array(z.string().min(1)).min(1),
     excluir: z.array(z.string().min(1)),
@@ -71,10 +79,10 @@ async function carregarPopulacao(uf: string): Promise<Map<string, number>> {
   return mapa;
 }
 
-/** Números de controle da rodada anterior mais recente da mesma UF (null na primeira rodada). */
+/** Números de controle da rodada anterior do mesmo escopo (null na primeira rodada). */
 async function numerosDaRodadaAnterior(
   raiz: string,
-  uf: string,
+  escopo: string,
   dia: string,
 ): Promise<Set<string> | null> {
   const dias = (await readdir(raiz).catch(() => [] as string[]))
@@ -83,7 +91,7 @@ async function numerosDaRodadaAnterior(
   for (const anterior of dias.reverse()) {
     try {
       const dados = JSON.parse(
-        await readFile(join(raiz, anterior, uf, "resultados.json"), "utf8"),
+        await readFile(join(raiz, anterior, escopo, "resultados.json"), "utf8"),
       ) as { itens: { numero: string }[] };
       return new Set(dados.itens.map((item) => item.numero));
     } catch {
@@ -101,14 +109,15 @@ export async function rodarConsulta(
     filtros.populacaoMaxima === undefined ? undefined : await carregarPopulacao(filtros.uf);
   const dia = diaLocal(agora);
   const itens = await consultar({ ...filtros, populacao }, agora);
-  const anteriores = await numerosDaRodadaAnterior(raiz, filtros.uf, dia);
+  const escopo = escopoDaRodada(filtros.uf, filtros.perfil);
+  const anteriores = await numerosDaRodadaAnterior(raiz, escopo, dia);
   const marcados = itens.map((item) => ({
     ...item,
     novo: anteriores !== null && !anteriores.has(item.numero),
   }));
   const resumo = montarResumo(dia, filtros, itens);
   const assunto = `Monitor PNCP · ${nomeRegiao(filtros.uf)} · ${dia}`;
-  const pasta = join(raiz, dia, filtros.uf);
+  const pasta = join(raiz, dia, escopo);
   await mkdir(pasta, { recursive: true });
   await escrever(join(pasta, "resumo.txt"), resumo);
   await escrever(join(pasta, "resumo.html"), montarHtml(dia, filtros, marcados, agora));

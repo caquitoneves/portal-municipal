@@ -46,6 +46,17 @@
         <aside class="painel filtros" aria-labelledby="titulo-filtros">
           <h2 id="titulo-filtros">Filtros da consulta</h2>
           <form id="consulta">
+            <label>
+              Perfil de prospecção
+              <select id="perfil" aria-describedby="perfil-ajuda" disabled>
+                <option value="">Consulta padrão</option>
+                <option value="primeiro-cliente">Primeiro cliente</option>
+              </select>
+            </label>
+            <p id="perfil-ajuda" class="apoio" hidden>
+              Dispensas de prefeituras da Bahia, até 50 mil habitantes, para site, transparência ou
+              e-SIC. Valor total estimado informado ao PNCP entre R$ 15 mil e R$ 65 mil.
+            </p>
             <div class="linha">
               <label
                 >Região<select id="uf" name="uf" required>
@@ -56,7 +67,7 @@
                 >Últimos dias<input name="dias" type="number" min="1" max="30" value="2" required
               /></label>
             </div>
-            <fieldset>
+            <fieldset id="modalidades">
               <legend>Modalidades</legend>
               <label class="check"
                 ><input type="checkbox" name="modalidades" value="6" checked /> Pregão
@@ -73,7 +84,7 @@
             <label id="pop-label"
               >População máxima<input name="populacaoMaxima" type="number" min="1" value="50000"
             /></label>
-            <details>
+            <details id="termos-e-valores">
               <summary>Termos e valores</summary>
               <label
                 >Termos de interesse
