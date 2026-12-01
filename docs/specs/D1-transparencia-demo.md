@@ -5,7 +5,7 @@
 
 ## 1. O que a demonstração entrega
 
-O servidor importa arquivos contábeis fictícios no painel, confere totais, publica a carga e abre as mesmas informações no portal. O cidadão consulta receitas, totais de despesas, classificação orçamentária e detalhes dos empenhos. A demonstração parte dos critérios essenciais 3.1, 4.1, 4.2 e 4.3 do PNTP. As fichas do piloto apontaram esses critérios em Ibitiara e o 3.1 em Aiquara. A demonstração evidencia o que o produto consegue mostrar com os dados disponíveis. Nota, selo e avaliação do órgão real ficam a cargo do ciclo aplicável.
+O servidor importa arquivos contábeis fictícios no painel, confere totais, publica a carga e abre as mesmas informações no portal. O cidadão consulta receitas, totais de despesas, classificação orçamentária e detalhes dos empenhos. A demonstração parte dos critérios essenciais 3.1, 4.1, 4.2 e 4.3 do PNTP. As fichas do piloto apontaram esses critérios em Ibitiara e o 3.1 em Aiquara. A demonstração evidencia o que o produto consegue mostrar com os dados disponíveis. A consulta de transparência exibe os dados publicados, com data, competência e origem. Nota, selo e indicadores de conformidade ficam fora da interface do D1. A nota estimada é tratada no Radar (D6), e o índice oficial pertence à avaliação do PNTP.
 
 ## 2. Pesquisa de formatos e decisão
 
