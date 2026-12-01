@@ -1,6 +1,6 @@
 # D1 — Transparência em demonstração
 
-> Aprovada pelo fundador em 01/12/2026 · prazo máximo de 10 dias de construção, dentro do limite de 24 horas semanais.
+> Aprovada pelo fundador em 01/12/2026 · prazo máximo de 10 dias de construção, com 15 horas semanais protegidas para vendas.
 > Primeiro módulo da demonstração completa. Base M2a, dados fictícios e identificação de demonstração no painel e no portal.
 
 ## 1. O que a demonstração entrega

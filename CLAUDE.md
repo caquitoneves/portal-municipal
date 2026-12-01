@@ -28,7 +28,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 ## Marco atual: demonstração completa, começando pelo D1
 
 - A base e o site do M2a estão prontos para demonstração. Ordem aprovada em 01/12/2026: D1 Transparência → D2 e-SIC/SIC → D3 Ouvidoria → D6 Radar PNTP → D4 Diário Oficial → D5 Envio ao PNCP → D7 Protocolo.
-- Construção limitada a 24 horas semanais. Preserve o bloco de vendas. Os lotes continuam até 60 diagnósticos enviados, com 5 já enviados em 01/12/2026.
+- Proteja 15 horas semanais para vendas. O restante fica livre para construção. Se a construção consumir alguma das 15 horas protegidas, comece a semana seguinte pelas vendas. Os lotes continuam até 60 diagnósticos enviados, com 5 já enviados em 01/12/2026.
 - Aproveite a base do M2a, com dados fictícios e modo de demonstração visível. M2b e produção de cada módulo começam com uma prefeitura interessada.
 - O M1 só recebe correção de erro e tem prioridade quando um lote aponta resultado errado. O monitor do PNCP é interno e de consulta manual.
 - O D1 está aprovado para implementação. Cada módulo seguinte começa após aprovação da sua spec.

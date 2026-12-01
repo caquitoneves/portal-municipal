@@ -38,7 +38,7 @@ O que aparece nos dois: **site, transparência, acesso à informação e Diário
 
 ## 3. Módulos de demonstração
 
-Prazo máximo em **dias de construção** (8 horas). O calendário da seção 8 encaixa esses dias no limite semanal da seção 7.
+Prazo máximo em **dias de construção** (8 horas). O calendário da seção 8 encaixa esses dias na capacidade semanal restante após as 15 horas de vendas da seção 7.
 
 ### D1. Transparência
 
@@ -136,18 +136,18 @@ Um atestado só sai depois de algum tempo de execução satisfatória. Contrato 
 
 ## 6. O que não muda
 
-- **Ponto de não retorno em 30/04/2027:** 60 diagnósticos enviados, pelo menos 5 respostas de controladores e 1 contrato ou 2 propostas formais.
+- **Ponto de não retorno em 30/04/2027:** 60 diagnósticos enviados, pelo menos 5 respostas de controladores e 1 contrato assinado.
 - **M1 em escala em janeiro:** lotes de 10 cidades, a partir dos 19 de `lote_nov`.
 - **Bloco semanal de vendas,** fixo e protegido.
 - **Integridade:** nenhum TR direcionado; a prefeitura escreve, justifica e aprova os próprios documentos.
 - **Produção só com interessado:** o M2b e cada módulo em produção esperam uma prefeitura.
 - **Diário depende de lei municipal:** o módulo só é ativado em produção depois da lei que o institui.
 
-## 7. Limite de horas de construção
+## 7. Horas de vendas protegidas
 
-**Limite aprovado de 24 horas de construção por semana (3 dias de 8 horas).** O resto da semana fica para vendas: conferência dos lotes do M1, e-mails, respostas, propostas e habilitação.
+**15 horas semanais inegociáveis para vendas**, cobrindo e-mails, lotes, respostas e propostas. O restante da semana fica livre para construção.
 
-Se uma semana de construção passar do limite, a semana seguinte começa pelas vendas. No ponto de checagem de 30/04, vale a regra do Plano Norte 10.5 sem exceção.
+Se a construção consumir parte das 15 horas protegidas de uma semana, a semana seguinte começa pelas vendas. No ponto de checagem de 30/04, vale a regra do Plano Norte 10.5 sem exceção.
 
 ## 8. Nova ordem e calendário
 
@@ -160,7 +160,7 @@ Se uma semana de construção passar do limite, a semana seguinte começa pelas 
 6. D5 PNCP: depende do D4.
 7. D7 Protocolo: aparece só em América Dourada.
 
-**Calendário (semanas começando na segunda-feira, 3 dias de construção por semana):**
+**Calendário (semanas começando na segunda-feira, datas de referência planejadas; preservar 15 horas semanais para vendas):**
 
 | Semana | Construção | Vendas e habilitação |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ Cada mudança só é aplicada na etapa 2, depois da aprovação.
 - Leiaute de importação documentado em `docs/api/transparencia-leiaute.md`.
 
 **CLAUDE.md e AGENTS.md (no mesmo commit):**
-- Seção "Marco atual" com os módulos de demonstração, a regra das 24 horas semanais e a ordem de D1 a D7.
+- Seção "Marco atual" com os módulos de demonstração, a regra das 15 horas semanais de vendas protegidas e a ordem de D1 a D7.
 
 **ESTADO.md:**
 - Nova ordem, próximo passo (spec do D1) e o registro desta decisão.
@@ -250,7 +250,7 @@ Cada mudança só é aplicada na etapa 2, depois da aprovação.
 
 - **Só dois casos.** A estratégia pode estar respondendo a uma amostra pequena. A cada TR novo, `docs/research/trs/` cresce, e a ordem dos módulos pode mudar.
 - **Demonstração não é produção.** Mostrar o pacote completo cria a expectativa de que tudo está pronto. Resposta: rótulo "demonstração" na tela, proposta com implantação em fases e aceite por entrega (Plano Norte 9.4).
-- **Construção comendo as vendas.** 42 dias de construção é muito para um fundador sozinho. Resposta: limite de 24 horas por semana, lotes do M1 que rodam sem acompanhamento e o ponto de não retorno sem exceção.
+- **Construção comendo as vendas.** 42 dias de construção é muito para um fundador sozinho. Resposta: 15 horas semanais protegidas para vendas, lotes do M1 que rodam sem acompanhamento e o ponto de não retorno sem exceção.
 - **Credenciamento no PNCP desconhecido.** Não sabemos se o ambiente de treinamento aceita envio sem o credenciamento de um órgão. **Premissa a conferir no 1º dia do D5.** Se não aceitar, o D5 mostra o pacote validado, nunca um envio que não aconteceu.
 - **INPI por sistema ou por plataforma.** América Dourada pede "registro dos sistemas" em quatro itens. Não sabemos se um registro da plataforma basta. Resposta: registrar a plataforma agora e avaliar a cobertura do certificado em cada TR. Pedido por módulo só diante de exigência expressa.
 - **Atestados.** Sem atestado, pregões como o de América Dourada ficam fora de alcance em 2027. A entrada por dispensa continua sendo o caminho até o meio do ano.

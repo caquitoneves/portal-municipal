@@ -347,7 +347,7 @@ As vendas começam em abril (seção 13). O ARR sai da composição: pregões t�
 
 **Reserva pessoal:** sem custo de vida pessoal a cobrir, por prazo indeterminado, até a empresa dar estrutura financeira sólida. Isso tira a pressa financeira, mas não o prazo.
 
-**Ponto de não retorno interno, em 30/04/2027:** se até essa data não houver 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado ou 2 propostas formais em andamento, o fundador para de construir e passa todo o tempo em vendas até resolver o canal, ou revisa a tese. A falta de pressão financeira não é motivo para adiar essa data.
+**Ponto de não retorno interno, em 30/04/2027:** se até essa data não houver 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado, o fundador para de construir e passa todo o tempo em vendas até resolver o canal, ou revisa a tese. A falta de pressão financeira não é motivo para adiar essa data.
 
 ## 11. Arquitetura
 
@@ -387,7 +387,7 @@ Detalhes em ARCHITECTURE.md e PROJECT\_STRUCTURE.md.
 | 6 | D5 Envio ao PNCP | 5 |
 | 7 | D7 Protocolo on-line | 5 |
 
-A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já disponível. A demonstração usa dados fictícios e funciona de ponta a ponta. O M2b e a produção de cada módulo começam com uma prefeitura interessada. A ativação do Diário real depende da lei municipal. O limite de construção é de **24 horas semanais** e o bloco de vendas permanece protegido.
+A base é o M2a, precedido pelo M1 de diagnóstico e pelo monitor interno já disponível. A demonstração usa dados fictícios e funciona de ponta a ponta. O M2b e a produção de cada módulo começam com uma prefeitura interessada. A ativação do Diário real depende da lei municipal. As **15 horas semanais de venda protegidas** cobrem e-mails, lotes, respostas e propostas e são inegociáveis. O restante da semana fica livre para construção. Se uma semana ceder parte das 15 horas de vendas para construção, a semana seguinte começa pelas vendas.
 
 ## 13. Entrada no mercado
 
@@ -420,7 +420,15 @@ O primeiro alvo é uma dispensa de escopo pequeno, de preferência numa prefeitu
 
 **Teste de canal em 22/12/2026:** após os 5 diagnósticos de 01/12 e 5 retornos de acompanhamento, se houver zero respostas, usar os mesmos 5 diagnósticos para testar um canal alternativo (LinkedIn institucional ou indicação por associação). Reservar até 10 tentativas no bloco de vendas e registrar destinatário, canal e resposta. Com pelo menos uma resposta, ampliar o canal. Com zero, revisar destinatário, mensagem e oferta antes de ampliar novos disparos. Os acompanhamentos não entram na contagem de diagnósticos enviados. A coleta de diagnósticos segue o calendário e o ponto de checagem permanece em 30/04.
 
-**Ponto de checagem e de não retorno em 30/04/2027:** 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado ou 2 propostas formais em andamento. Abaixo disso, vale a regra da seção 10.5. É também a data da próxima revisão deste plano.
+**Ponto de checagem e de não retorno em 30/04/2027:** 60 diagnósticos enviados, pelo menos 5 respostas de controladores internos e 1 contrato assinado. A meta mede os resultados do funil, independentemente das horas trabalhadas. Abaixo disso, vale a regra da seção 10.5. É também a data da próxima revisão deste plano.
+
+### 14.1 Gate de qualidade do M1 antes da escala de janeiro
+
+- **Coleta e envio são verificações diferentes.** Rodar lotes de 10 e registrar falhas de coleta e verificações inconclusivas separadamente.
+- **80% é indicador interno, não autorização de envio.**
+- **Envio em janeiro:** 1 a 3 achados conferidos por cidade, com URL, data e conclusão limitada à evidência. “Parcial” confirmado pode entrar. “Não atende” sem prova suficiente fica de fora.
+- **Calibração em lote inédito:** medir certos/conferidos por categoria. Se “parcial” ficar abaixo de 80%, revisar a categoria e segurar os casos duvidosos. A meta de 60 diagnósticos enviados permanece.
+- O placar de lotes anteriores não estima a taxa atual.
 
 ## 15. Riscos
 
@@ -439,7 +447,7 @@ O primeiro alvo é uma dispensa de escopo pequeno, de preferência numa prefeitu
 | Fundador sobrecarregado no suporte | Central de ajuda, implantação padronizada, contratação nas três condições da seção 9.5 |
 | SLA prometido sem capacidade | Horário definido; prazos validados no piloto antes de irem para contrato |
 | Promessa de nota ou selo | Sempre "nota estimada", com os três níveis de verificação explícitos; o PNTP é avaliado pelos tribunais |
-| Escopo inferido de apenas dois TRs | Rever prioridades com novas evidências e preservar o bloco de vendas e as 24 horas semanais de construção |
+| Escopo inferido de apenas dois TRs | Rever prioridades com novas evidências e preservar as 15 horas semanais de vendas protegidas |
 | Demonstração confundida com produção | Indicar o ambiente na tela e contratar implantação por fases |
 | Credenciamento de treinamento no PNCP | Verificar no primeiro dia do D5. Se indisponível, mostrar pacote validado como pronto para envio |
 | Certificado do INPI insuficiente para um TR | Conferir a redação do TR e registrar por módulo apenas mediante exigência expressa |
