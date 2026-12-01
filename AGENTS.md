@@ -19,7 +19,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 | `docs/ESTADO.md` | Passo atual, decisões recentes e próximo passo. Atualize ao fim de cada passo. |
 | `docs/ARCHITECTURE.md` | Arquitetura completa, stack, módulos, marcos M1, M2 e D1 a D7, riscos técnicos. **Fonte de verdade técnica.** |
 | `docs/PROJECT_STRUCTURE.md` | Árvore de pastas e regras de dependência. |
-| `docs/specs/D1-transparencia-demo.md` | Spec do próximo módulo, em revisão pelo fundador. |
+| `docs/specs/D1-transparencia-demo.md` | Spec aprovada do módulo atual. |
 | `docs/specs/M1-diagnostico.md` | Especificação do diagnóstico de venda. |
 | `docs/research/` | Pesquisa de campo (Cartilha PNTP 2026, achados nos portais reais). |
 | `rules/pntp/resultados/2026.csv` | Resultado oficial do PNTP 2026 de todos os órgãos do país (dados abertos do Radar da Transparência). |
@@ -31,7 +31,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Ele vale para todas as sess�
 - Construção limitada a 24 horas semanais. Preserve o bloco de vendas. Os lotes continuam até 60 diagnósticos enviados, com 5 já enviados em 01/12/2026.
 - Aproveite a base do M2a, com dados fictícios e modo de demonstração visível. M2b e produção de cada módulo começam com uma prefeitura interessada.
 - O M1 só recebe correção de erro e tem prioridade quando um lote aponta resultado errado. O monitor do PNCP é interno e de consulta manual.
-- Nesta etapa, entregue somente a spec do D1 e espere a aprovação do fundador antes de implementar. Cada módulo seguinte também começa após aprovação da sua spec.
+- O D1 está aprovado para implementação. Cada módulo seguinte começa após aprovação da sua spec.
 
 
 ## Prioridade do M1 (Plano Norte)

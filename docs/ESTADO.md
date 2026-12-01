@@ -4,7 +4,7 @@
 
 ## Onde estamos
 
-- **Marco atual:** etapa 2 da revisão de dezembro. Documentos alinhados e revisão da [spec do D1](specs/D1-transparencia-demo.md) é a próxima decisão do fundador, antes de código. Ordem: D1 → D2 → D3 → D6 → D4 → D5 → D7, com limite de 24 horas semanais. M2b e produção por módulo aguardam uma prefeitura interessada.
+- **Marco atual:** D1 Transparência em implementação, autorizado em 01/12/2026. Primeiro recorte da [spec](specs/D1-transparencia-demo.md) concluído: mapeamento do SIGA 105, amostra fictícia com totais de controle e leitor de registros em bytes. Próximo recorte: interpretação dos campos, staging, conciliação, publicação e auditoria. Ordem: D1 → D2 → D3 → D6 → D4 → D5 → D7, com limite de 24 horas semanais. M2b e produção por módulo aguardam uma prefeitura interessada.
 - **Marco anterior, M2a (base e site de demonstração).** **Passo 2.1 concluído em 30/11/2026** (Turborepo; `apps/api`, `apps/site`, `apps/admin`, `packages/contracts`, `packages/ui`; `infra/docker-compose.yml`; `pnpm dev`, `test`, `lint` e `typecheck`). **Passo 2.2 concluído em 30/11/2026** (papéis separados, migração Drizzle, RLS, função de resolução por host e testes com PostgreSQL real). O volume local do Postgres foi preservado. **Passo 2.3 concluído** (resolução do órgão por host, login Argon2id, sessão revogável no banco, seleção por membership e limites por IP e conta).
 - **Feito e no GitHub:** passos 1 a 6 (inclusive as correções 5.5 a 5.12, o fechamento do passo 5 e o passo 6 inteiro: 6.1 a 6.5).
 - **Identidade visual do M1:** índice e relatórios HTML/PDF compartilham paleta e tipografia da Mencer. Os cinco pilotos têm versões locais atualizadas a partir do Markdown salvo.
@@ -106,7 +106,7 @@ A conferência técnica abrangeu os 11 achados da terceira rodada. A aprovação
 
 ## Decisões recentes
 
-- **01/12/2026, primeiro cliente:** o Plano Norte detalha a primeira dispensa de escopo pequeno, os marcos demonstráveis de 01/02, 15/03 e 05/04, e a revisão do canal em 22/12 se houver zero respostas após os cinco contatos iniciais e cinco acompanhamentos. O monitor local tem o perfil Primeiro cliente com histórico separado. O D1 exibe os dados de transparência, com nota estimada no D6. Aguarda aprovação para início da implementação.
+- **01/12/2026, primeiro cliente:** o Plano Norte detalha a primeira dispensa de escopo pequeno, os marcos demonstráveis de 01/02, 15/03 e 05/04, e a revisão do canal em 22/12 se houver zero respostas após os cinco contatos iniciais e cinco acompanhamentos. O monitor local tem o perfil Primeiro cliente com histórico separado. O D1 exibe os dados de transparência, com nota estimada no D6. Implementação autorizada pelo fundador em 01/12/2026.
 
 - **01/12/2026, revisão de dezembro aprovada:** o D1 prioriza leiaute existente; o D4 gera PDF com Playwright no worker do pg-boss; o D5 exige confirmação do PNCP para indicar envio. DOU, jornal, e-mail e cadastro de fornecedores ficam fora do produto. A Mencer fica fora de lotes com esses itens quando o edital vedar consórcio ou subcontratação. Reavaliar a revenda de e-mail com 5 TRs. Preparar um pedido no INPI para a plataforma Portal Municipal, com módulos na descrição, e registrar por módulo só se o TR exigir. O calendário completo está na [revisão](strategy/revisao-2026-12.md).
 
