@@ -1,4 +1,9 @@
-import type { TransparencyLoadPreview, TransparencyScope } from "@portal/contracts";
+import type {
+  TransparencyActor,
+  TransparencyLoadPreview,
+  TransparencyLoadStatus,
+  TransparencyScope,
+} from "@portal/contracts";
 
 /** Limite do corpo da API (1 MiB), com folga para o JSON em volta do base64. */
 export const LIMITE_BASE64 = 960_000;
@@ -65,6 +70,35 @@ export const rotuloMudanca: Record<TransparencyLoadPreview["scopes"][number]["ch
   revision: "Substitui a publicada",
   unchanged: "Sem mudança",
 };
+
+export const rotuloSituacao: Record<TransparencyLoadStatus, string> = {
+  staged: "Aguardando publicação",
+  published: "Publicada",
+  rejected: "Superada: reenviar",
+};
+
+/** "Você", o e-mail da pessoa da equipe ou, sem vínculo atual, "Pessoa da equipe". */
+export function pessoa(ator: TransparencyActor): string {
+  return ator.you ? "Você" : (ator.email ?? "Pessoa da equipe");
+}
+
+/** "dez/2025 e jan/2026 (unidade 9001)" para a listagem. */
+export function competencias(escopos: readonly TransparencyScope[]): string {
+  const porUnidade = new Map<string, string[]>();
+  for (const escopo of escopos) {
+    porUnidade.set(escopo.managementUnit, [
+      ...(porUnidade.get(escopo.managementUnit) ?? []),
+      competenciaLegivel(escopo.period),
+    ]);
+  }
+  return [...porUnidade]
+    .map(([unidade, meses]) => {
+      const lista =
+        meses.length > 1 ? meses.slice(0, -1).join(", ") + " e " + meses.at(-1) : meses[0];
+      return `${lista} (unidade ${unidade})`;
+    })
+    .join("; ");
+}
 
 export interface LinhaEscopo {
   chave: number;

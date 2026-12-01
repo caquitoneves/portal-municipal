@@ -16,6 +16,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import {
+  transparencyLoadListQuerySchema,
   transparencyLoadRequestSchema,
   transparencyPublishRequestSchema,
   type TransparencyLoadRejection,
@@ -27,7 +28,9 @@ import { DatabaseService } from "../../platform/db/database.service.ts";
 import { PublicOrganizations } from "../orgs/index.ts";
 import { publicCsv, publicJson } from "./model.ts";
 import {
+  listLoads,
   publishLoad,
+  readLoad,
   readPublishedTransparency,
   stageSiga,
   TransparencyLoadConflict,
@@ -38,6 +41,7 @@ import {
 /** Quem prepara a carga e quem a confirma: os mesmos papéis do conteúdo do site. */
 const loaders = ["admin", "editor", "implantacao"] as const;
 const publishers = ["admin", "publicador", "implantacao"] as const;
+const viewers = ["admin", "editor", "publicador", "implantacao"] as const;
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
@@ -71,6 +75,22 @@ async function translate<T>(operation: Promise<T>): Promise<T> {
 @Controller("admin/transparency")
 export class AdminTransparencyController {
   constructor(@Inject(AdminAccess) private readonly admin: AdminAccess) {}
+
+  /** Cargas do órgão da sessão, das mais recentes para as mais antigas. */
+  @Get("loads")
+  @Header("Cache-Control", "no-store")
+  list(@Req() req: FastifyRequest, @Query() query: unknown) {
+    const { situacao } = parse(transparencyLoadListQuerySchema, query);
+    return this.admin.run(req, viewers, (tx, context) => listLoads(tx, context, situacao));
+  }
+
+  /** Prévia de uma carga gravada; uma carga superada volta como recusa (422). */
+  @Get("loads/:id")
+  @Header("Cache-Control", "no-store")
+  read(@Req() req: FastifyRequest, @Param("id") id: string) {
+    const loadId = parse(z.uuid(), id);
+    return translate(this.admin.run(req, viewers, (tx) => readLoad(tx, loadId)));
+  }
 
   @Post("loads")
   @HttpCode(200)

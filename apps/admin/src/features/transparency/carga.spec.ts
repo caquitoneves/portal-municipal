@@ -1,15 +1,38 @@
 import { describe, expect, it } from "vitest";
 import {
   competenciaLegivel,
+  competencias,
   contagem,
   escoposDeclarados,
   lerCabecalho,
   mesParaCompetencia,
   paraBase64,
+  pessoa,
   podeCarregar,
   podePublicar,
   reais,
 } from "./carga.ts";
+
+describe("lista de cargas", () => {
+  it("resume as competências por unidade gestora", () => {
+    expect(
+      competencias([
+        { managementUnit: "9001", period: "202512" },
+        { managementUnit: "9001", period: "202601" },
+        { managementUnit: "9002", period: "202512" },
+      ]),
+    ).toBe("dez/2025 e jan/2026 (unidade 9001); dez/2025 (unidade 9002)");
+  });
+
+  it("mostra Você, o e-mail da equipe ou um texto neutro sem vínculo", () => {
+    const userId = "01a232d4-5b10-7d4f-8eda-2a16f6918921";
+    expect(pessoa({ userId, email: "editora@example.test", you: true })).toBe("Você");
+    expect(pessoa({ userId, email: "editora@example.test", you: false })).toBe(
+      "editora@example.test",
+    );
+    expect(pessoa({ userId, email: null, you: false })).toBe("Pessoa da equipe");
+  });
+});
 
 /** Cabeçalho SIGA de 162 posições: tabela em 1–15, unidade gestora em 48–51. */
 function cabecalho(tabela: string, unidade: string) {

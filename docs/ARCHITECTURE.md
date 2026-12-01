@@ -252,6 +252,13 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 - **Órgão e acesso:** o órgão vem só da sessão (`AdminAccess`); corpo com `orgId` é recusado (400). O staging guarda só a projeção pública (CPF mascarado), nunca os arquivos.
 - **Permissões de `portal_app` no staging:** `SELECT`, `INSERT` e `UPDATE` só nas colunas de publicação; um gatilho impede reabrir um lote publicado. Sem `DELETE`.
 - **Limite:** o lote de demonstração cabe no limite padrão de 1 MiB do corpo; remessas maiores ficam para a produção (M3).
+- **Fluxo editor → publicador (decisão de 01/12/2026):**
+  - `GET /api/admin/transparency/loads?situacao=pendentes|publicadas|todas` lista até 50 cargas do órgão da sessão, das mais recentes para as mais antigas, com competências, totais, quem enviou e quem publicou.
+  - `GET /api/admin/transparency/loads/:id` devolve a prévia de uma carga preparada por outra pessoa.
+  - Leitura por `admin`, `editor`, `publicador` e `implantacao`.
+  - O e-mail da equipe vem da função `portal.org_member_emails` (`SECURITY DEFINER`, `search_path` fixo), que só devolve quem tem vínculo com o órgão do contexto atual.
+  - **Carga superada:** uma carga em staging não sobrescreve uma publicação posterior das mesmas competências. Na listagem ela aparece como `rejected` (calculado na leitura, nada é gravado), e a prévia e a publicação respondem 422.
+  - Reenviar os mesmos arquivos renova a conferência: mudam só `created_at` e `created_by` (migração `0011`), há um novo `transparency.load.stage` na trilha, e a prévia volta a comparar com o que está no site.
 
 **Saída no D1:** consultas de receitas, despesas e empenhos em `/transparencia/...`, exportação em CSV e JSON, data da última atualização e identificação visível de demonstração. XLSX e API aberta ficam para produção.
 

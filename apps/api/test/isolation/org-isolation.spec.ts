@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  transparencyLoadListSchema,
   transparencyLoadPreviewSchema,
   transparencyLoadRejectionSchema,
   transparencyPublishResultSchema,
@@ -16,7 +17,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { hash } from "@node-rs/argon2";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarApp } from "../../src/app.ts";
@@ -510,6 +511,193 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       );
       expect(stored).toContain("***.456.789-**");
       expect(stored).not.toContain("12345678900");
+    } finally {
+      await web.close();
+    }
+  }, 30_000);
+
+  it("fluxo editor → publicador: lista, abre e publica a carga; carga superada é recusada e renovada", async () => {
+    const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
+    const names = (await readdir(fixtures)).filter((name) => name.endsWith(".txt"));
+    const read = async () => Promise.all(names.map((name) => readFile(new URL(name, fixtures))));
+    const asFiles = (buffers: readonly Buffer[]) =>
+      buffers.map((bytes, index) => ({ name: names[index]!, base64: bytes.toString("base64") }));
+    const december = { managementUnit: "9001", period: "202512" };
+    const january = { managementUnit: "9001", period: "202601" };
+
+    const pass = "credencial local do fluxo";
+    const secret = await hash(pass);
+    const { rows: orgs } = await owner!.query<{ id: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('demo-d1-fluxo', 'D1 fluxo fictício') RETURNING id",
+    );
+    const fluxo = orgs[0]!.id;
+    await owner!.query(
+      "INSERT INTO portal.org_domains (host, org_id) VALUES ('fluxo.localhost', $1)",
+      [fluxo],
+    );
+    const users = await owner!.query<{ id: string; email: string }>(
+      "insert into portal.users (email, password_hash) values ('editor-fluxo@example.test',$1),('publicador-fluxo@example.test',$1) returning id,email",
+      [secret],
+    );
+    const editorId = users.rows.find((u) => u.email.startsWith("editor"))!.id;
+    const publicadorId = users.rows.find((u) => u.email.startsWith("publicador"))!.id;
+    for (const user of users.rows) {
+      await owner!.query("insert into portal.memberships (user_id,org_id,role) values ($1,$2,$3)", [
+        user.id,
+        fluxo,
+        user.email.split("-")[0],
+      ]);
+    }
+
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const login = async (email: string) => {
+      const response = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password: pass },
+      });
+      const cookie = String(response.headers["set-cookie"]).split(";")[0]!;
+      const selected = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/org",
+        headers: { origin, cookie },
+        payload: { orgId: fluxo },
+      });
+      expect(selected.statusCode).toBe(200);
+      return cookie;
+    };
+    const loads = "/api/admin/transparency/loads";
+    const get = (cookie: string, url: string) =>
+      web.inject({ method: "GET", url, headers: { cookie } });
+    const stage = (cookie: string, payload: unknown) =>
+      web.inject({
+        method: "POST",
+        url: loads,
+        headers: { origin, cookie },
+        payload: payload as Record<string, unknown>,
+      });
+    const confirm = (cookie: string, loadId: string, loadHash: string) =>
+      web.inject({
+        method: "POST",
+        url: `${loads}/${loadId}/publish`,
+        headers: { origin, cookie },
+        payload: { loadHash },
+      });
+    const list = async (cookie: string, query = "") => {
+      const response = await get(cookie, loads + query);
+      expect(response.statusCode).toBe(200);
+      return transparencyLoadListSchema.parse(response.json());
+    };
+
+    try {
+      const editor = await login("editor-fluxo@example.test");
+      const publicador = await login("publicador-fluxo@example.test");
+      expect((await get(editor, loads)).headers["cache-control"]).toBe("no-store");
+      expect(await list(publicador)).toEqual([]);
+      expect((await get(publicador, loads + "?situacao=outra")).statusCode).toBe(400);
+
+      // 1. O editor prepara a carga; o publicador não prepara.
+      const body = { files: asFiles(await read()), scopes: [december, january] };
+      expect((await stage(publicador, body)).statusCode).toBe(403);
+      const staged = transparencyLoadPreviewSchema.parse((await stage(editor, body)).json());
+
+      // 2. O publicador lista as pendentes e vê quem enviou.
+      const pending = await list(publicador, "?situacao=pendentes");
+      expect(pending).toEqual([
+        expect.objectContaining({
+          loadId: staged.loadId,
+          status: "staged",
+          rejection: null,
+          createdBy: { userId: editorId, email: "editor-fluxo@example.test", you: false },
+          publishedBy: null,
+          files: names.length,
+          scopes: [december, january],
+          totals: expect.objectContaining({ forecast: 10_500_000, paid: 600_000 }),
+        }),
+      ]);
+      expect((await list(editor))[0]!.createdBy.you).toBe(true);
+      expect(await list(publicador, "?situacao=publicadas")).toEqual([]);
+
+      // 3. Abre a prévia preparada pelo editor e confere os totais.
+      const opened = await get(publicador, `${loads}/${staged.loadId}`);
+      expect(opened.statusCode).toBe(200);
+      expect(transparencyLoadPreviewSchema.parse(opened.json())).toEqual({
+        ...staged,
+        reused: false,
+      });
+
+      // Enquanto isso, o editor prepara uma correção de dezembro.
+      const corrected = await read();
+      corrected[names.indexOf("PrevRec-2025.txt")]!.write("0000000011000000", 164 + 27, "ascii");
+      const correctionBody = { files: asFiles(corrected), scopes: [december] };
+      const correction = transparencyLoadPreviewSchema.parse(
+        (await stage(editor, correctionBody)).json(),
+      );
+
+      // 4. O publicador publica a primeira carga.
+      const published = await confirm(publicador, staged.loadId, staged.loadHash);
+      expect(published.statusCode).toBe(200);
+      const history = await list(publicador);
+      const first = history.find((load) => load.loadId === staged.loadId)!;
+      expect(first).toMatchObject({
+        status: "published",
+        publishedBy: { userId: publicadorId, email: "publicador-fluxo@example.test", you: true },
+      });
+
+      // 5. A correção preparada antes ficou superada: não sobrescreve o que foi
+      // publicado depois dela.
+      const stale = history.find((load) => load.loadId === correction.loadId)!;
+      expect(stale.status).toBe("rejected");
+      expect(stale.rejection).toContain("superada");
+      expect(history.map((load) => load.loadId)).toEqual([correction.loadId, staged.loadId]);
+      const staleOpen = await get(publicador, `${loads}/${correction.loadId}`);
+      expect(staleOpen.statusCode).toBe(422);
+      expect(transparencyLoadRejectionSchema.parse(staleOpen.json()).reasons).toEqual([
+        expect.objectContaining({ message: expect.stringContaining("competência 202512") }),
+      ]);
+      const before = await app!.withOrg(fluxo, (tx) => tx.select().from(transparencyPublications));
+      expect((await confirm(publicador, correction.loadId, correction.loadHash)).statusCode).toBe(
+        422,
+      );
+      expect(await app!.withOrg(fluxo, (tx) => tx.select().from(transparencyPublications))).toEqual(
+        before,
+      );
+
+      // 6. O editor reenvia os mesmos arquivos: a conferência é renovada e a
+      // prévia mostra a substituição; o publicador publica a versão 2.
+      const renewed = transparencyLoadPreviewSchema.parse(
+        (await stage(editor, correctionBody)).json(),
+      );
+      expect(renewed).toMatchObject({ loadId: correction.loadId, reused: false, status: "staged" });
+      expect(renewed.scopes.map((scope) => scope.change)).toEqual(["revision"]);
+      expect((await list(publicador, "?situacao=pendentes"))[0]!.status).toBe("staged");
+      const second = await confirm(publicador, renewed.loadId, renewed.loadHash);
+      expect(transparencyPublishResultSchema.parse(second.json()).published).toEqual([
+        { ...december, revision: 2 },
+      ]);
+      expect(await list(publicador, "?situacao=pendentes")).toEqual([]);
+      expect(await app!.withOrg(fluxo, verifyAuditChain)).toBe(true);
+
+      // 7. Isolamento: outro órgão não vê as cargas nem os e-mails da equipe.
+      expect(await app!.withOrg(b, (tx) => tx.select().from(transparencyLoads))).toEqual([]);
+      const foreign = await app!.withOrg(b, (tx) =>
+        tx.execute(
+          sql`select * from portal.org_member_emails(array[${editorId}::uuid, ${publicadorId}::uuid])`,
+        ),
+      );
+      expect(foreign.rows).toEqual([]);
+      const own = await app!.withOrg(fluxo, (tx) =>
+        tx.execute(sql`select email from portal.org_member_emails(array[${editorId}::uuid])`),
+      );
+      expect(own.rows).toEqual([{ email: "editor-fluxo@example.test" }]);
     } finally {
       await web.close();
     }

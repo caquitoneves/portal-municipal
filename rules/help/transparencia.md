@@ -18,4 +18,10 @@ Enviar os mesmos arquivos de novo não duplica nada: o painel mostra a mesma pr�
 
 Confira os totais e use Publicar no site. Competências já publicadas ganham uma nova versão, e a anterior fica no histórico. A confirmação fica registrada na trilha de auditoria.
 
-A carga é conferida e publicada pela administração da prefeitura.
+## Quem envia e quem publica
+
+Quem tem papel de edição envia os arquivos e confere a prévia. A carga fica na lista Aguardando publicação, com quem enviou e quando.
+
+Quem tem papel de publicação abre a carga nessa lista, confere os totais e usa Publicar no site. A administração pode fazer as duas etapas.
+
+Se outra carga publicar as mesmas competências antes, a carga que esperava aparece como Superada e não pode mais ser publicada, para não trocar dados novos por antigos. Envie os arquivos de novo: o painel confere outra vez com o que está no site.

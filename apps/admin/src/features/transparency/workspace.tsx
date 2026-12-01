@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import type {
   AdminMembership,
   TransparencyLoadPreview,
   TransparencyLoadRejection,
+  TransparencyLoadSummary,
   TransparencyPublishResult,
 } from "@portal/contracts";
 import { adminApi, errorMessage, isExpired, rejectionOf, sessionKey } from "../../lib/api.ts";
@@ -11,6 +12,7 @@ import { useConfirmar } from "../../lib/confirmar.tsx";
 import { Icone } from "../../lib/icone.tsx";
 import {
   competenciaLegivel,
+  competencias,
   contagem,
   escoposDeclarados,
   lerCabecalho,
@@ -18,8 +20,10 @@ import {
   paraBase64,
   podeCarregar,
   podePublicar,
+  pessoa,
   reais,
   rotuloMudanca,
+  rotuloSituacao,
   type LinhaEscopo,
 } from "./carga.ts";
 
@@ -48,6 +52,8 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   const [previa, setPrevia] = useState<TransparencyLoadPreview>();
   const [recusa, setRecusa] = useState<TransparencyLoadRejection>();
   const [resultado, setResultado] = useState<TransparencyPublishResult>();
+  /** Carga aberta a partir da lista (quem enviou e quando). */
+  const [origem, setOrigem] = useState<TransparencyLoadSummary>();
   const [erro, setErro] = useState("");
   const [lendo, setLendo] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -58,6 +64,28 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   const naoAutorizado = (falha: unknown) => {
     if (isExpired(falha)) void client.invalidateQueries({ queryKey: sessionKey });
   };
+  const chaveLista = ["transparency-loads", org.orgId] as const;
+  const lista = useQuery({
+    queryKey: chaveLista,
+    queryFn: () =>
+      adminApi.transparencyLoads(org.orgId).catch((falha: unknown) => {
+        naoAutorizado(falha);
+        throw falha;
+      }),
+  });
+  const atualizarLista = () => void client.invalidateQueries({ queryKey: chaveLista });
+  const abrir = useMutation({
+    mutationFn: (carga: TransparencyLoadSummary) =>
+      adminApi.transparencyLoad(org.orgId, carga.loadId),
+    onMutate: (carga) => setOrigem(carga),
+    onSuccess: setPrevia,
+    onError: (falha) => {
+      naoAutorizado(falha);
+      const relatorio = rejectionOf(falha);
+      if (relatorio) setRecusa(relatorio);
+      else setErro(errorMessage(falha));
+    },
+  });
   const conferir = useMutation({
     mutationFn: () => {
       const declarado = escoposDeclarados(linhas);
@@ -67,7 +95,11 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
         scopes: declarado.escopos,
       });
     },
-    onSuccess: setPrevia,
+    onSuccess: (carga) => {
+      setOrigem(undefined);
+      setPrevia(carga);
+      atualizarLista();
+    },
     onError: (falha) => {
       naoAutorizado(falha);
       const relatorio = rejectionOf(falha);
@@ -78,9 +110,13 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   const confirmarPublicacao = useMutation({
     mutationFn: (carga: TransparencyLoadPreview) =>
       adminApi.publishTransparency(org.orgId, carga.loadId, carga.loadHash),
-    onSuccess: setResultado,
+    onSuccess: (publicado) => {
+      setResultado(publicado);
+      atualizarLista();
+    },
     onError: (falha) => {
       naoAutorizado(falha);
+      atualizarLista();
       const relatorio = rejectionOf(falha);
       if (relatorio) {
         setRecusa(relatorio);
@@ -88,7 +124,7 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
       } else setErro(errorMessage(falha));
     },
   });
-  const ocupado = lendo || conferir.isPending || confirmarPublicacao.isPending;
+  const ocupado = lendo || conferir.isPending || confirmarPublicacao.isPending || abrir.isPending;
 
   // Leva o foco ao título de cada nova etapa, para leitor de tela e teclado.
   const etapa = resultado ? "resultado" : recusa ? "recusa" : previa ? "previa" : "envio";
@@ -102,6 +138,7 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
     setPrevia(undefined);
     setRecusa(undefined);
     setResultado(undefined);
+    setOrigem(undefined);
     setErro("");
   }
 
@@ -155,7 +192,7 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
         <div>
           {etapa !== "envio" && (
             <button type="button" className="voltar" onClick={recomecar} disabled={ocupado}>
-              ← Nova carga
+              ← Cargas de transparência
             </button>
           )}
           <h1 id="transparencia-titulo" ref={titulo} tabIndex={-1}>
@@ -169,8 +206,9 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
           </h1>
           {etapa === "envio" && (
             <p>
-              Envie os arquivos que o sistema contábil gera para o TCM-BA (SIGA). Primeiro o painel
-              confere e mostra uma prévia; nada aparece no site antes da confirmação.
+              Os arquivos que o sistema contábil gera para o TCM-BA (SIGA) passam por uma prévia
+              antes de ir para o site. Quem edita envia e confere; quem publica abre a prévia e
+              confirma.
             </p>
           )}
         </div>
@@ -182,6 +220,22 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
         <p className="notice error" role="alert">
           {erro}
         </p>
+      )}
+
+      {etapa === "envio" && (
+        <ListaCargas
+          titulo="Aguardando publicação"
+          vazio="Nenhuma carga aguardando publicação."
+          cargas={lista.data?.filter((carga) => carga.status !== "published")}
+          carregando={lista.isPending}
+          erro={lista.error ? errorMessage(lista.error) : ""}
+          onTentar={() => void lista.refetch()}
+          ocupado={ocupado}
+          onAbrir={(carga) => {
+            setErro("");
+            abrir.mutate(carga);
+          }}
+        />
       )}
 
       {etapa === "envio" &&
@@ -312,9 +366,22 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
           </form>
         ) : (
           <p className="notice" role="status">
-            A carga de transparência é conferida e publicada pela administração da prefeitura.
+            As cargas são enviadas por quem tem papel de edição ou administração. Abra uma carga
+            aguardando publicação para conferir os totais e publicar.
           </p>
         ))}
+
+      {etapa === "envio" && (
+        <ListaCargas
+          titulo="Publicadas recentemente"
+          vazio="Nenhuma carga publicada ainda."
+          cargas={lista.data?.filter((carga) => carga.status === "published").slice(0, 5)}
+          carregando={lista.isPending}
+          erro=""
+          onTentar={() => void lista.refetch()}
+          ocupado={ocupado}
+        />
+      )}
 
       {etapa === "recusa" && recusa && (
         <div className="carga-recusa">
@@ -348,6 +415,7 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
       {etapa === "previa" && previa && (
         <Previa
           previa={previa}
+          origem={origem}
           publicar={publicar}
           ocupado={ocupado}
           onPublicar={() => void publicarCarga(previa)}
@@ -381,11 +449,13 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
 
 function Previa({
   previa,
+  origem,
   publicar,
   ocupado,
   onPublicar,
 }: {
   previa: TransparencyLoadPreview;
+  origem?: TransparencyLoadSummary;
   publicar: boolean;
   ocupado: boolean;
   onPublicar: () => void;
@@ -397,9 +467,15 @@ function Previa({
       <p className="notice" role="status">
         {jaPublicada
           ? `Esta carga já foi publicada em ${dataHora.format(new Date(previa.publishedAt!))}. Nada novo foi gravado.`
-          : previa.reused
-            ? `Esta carga já tinha sido conferida em ${dataHora.format(new Date(previa.createdAt))}. Nada novo foi gravado.`
-            : "Carga conferida. Nada foi publicado ainda: confira os totais abaixo."}
+          : origem
+            ? "Enviada por " +
+              pessoa(origem.createdBy) +
+              " em " +
+              dataHora.format(new Date(previa.createdAt)) +
+              ". Nada foi publicado ainda: confira os totais abaixo."
+            : previa.reused
+              ? `Esta carga já tinha sido conferida em ${dataHora.format(new Date(previa.createdAt))}. Nada novo foi gravado.`
+              : "Carga conferida. Nada foi publicado ainda: confira os totais abaixo."}
       </p>
       <table className="tabela">
         <caption>Totais por unidade gestora e competência</caption>
@@ -484,13 +560,111 @@ function Previa({
           </button>
         ) : (
           <p className="aguardando">
-            A publicação é confirmada pela administração da prefeitura, que envia os mesmos arquivos
-            e confere esta prévia.
+            A carga fica na lista Aguardando publicação. Uma pessoa com papel de publicação ou
+            administração confere e publica.
           </p>
         ))}
       {!jaPublicada && nadaMuda && (
         <p className="muted">Tudo nesta carga já está publicado; não há o que confirmar.</p>
       )}
     </div>
+  );
+}
+
+function ListaCargas({
+  titulo,
+  vazio,
+  cargas,
+  carregando,
+  erro,
+  onTentar,
+  ocupado,
+  onAbrir,
+}: {
+  titulo: string;
+  vazio: string;
+  cargas: TransparencyLoadSummary[] | undefined;
+  carregando: boolean;
+  erro: string;
+  onTentar: () => void;
+  ocupado: boolean;
+  onAbrir?: (carga: TransparencyLoadSummary) => void;
+}) {
+  const id = useId();
+  const quando = onAbrir ? "Enviada em" : "Publicada em";
+  return (
+    <section className="carga-lista" aria-labelledby={id}>
+      <h2 id={id}>{titulo}</h2>
+      {carregando && <p role="status">Carregando cargas…</p>}
+      {erro && (
+        <div className="notice error" role="alert">
+          {erro}{" "}
+          <button type="button" className="botao pequeno texto" onClick={onTentar}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {cargas && !cargas.length && <p className="muted">{vazio}</p>}
+      {cargas && cargas.length > 0 && (
+        <table className="tabela">
+          <caption className="sr-only">
+            {titulo}: {contagem(cargas.length, "carga", "cargas")}, mais recentes primeiro
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Competências</th>
+              <th scope="col">Enviada por</th>
+              <th scope="col">{quando}</th>
+              <th scope="col">Empenhado</th>
+              <th scope="col">Situação</th>
+              {onAbrir && (
+                <th scope="col">
+                  <span className="sr-only">Ação</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {cargas.map((carga) => (
+              <tr key={carga.loadId}>
+                <th scope="row">{competencias(carga.scopes)}</th>
+                <td data-rotulo="Enviada por">{pessoa(carga.createdBy)}</td>
+                <td data-rotulo={quando} className="data">
+                  {dataHora.format(
+                    new Date(onAbrir ? carga.createdAt : (carga.publishedAt ?? carga.createdAt)),
+                  )}
+                </td>
+                <td data-rotulo="Empenhado" className="valor">
+                  {reais(carga.totals.committed)}
+                </td>
+                <td data-rotulo="Situação">
+                  <span>
+                    {rotuloSituacao[carga.status]}
+                    {carga.publishedBy && (
+                      <span className="muted"> por {pessoa(carga.publishedBy)}</span>
+                    )}
+                  </span>
+                </td>
+                {onAbrir && (
+                  <td className="acao">
+                    <button
+                      type="button"
+                      className={
+                        "botao pequeno " + (carga.status === "staged" ? "principal" : "texto")
+                      }
+                      disabled={ocupado}
+                      onClick={() => onAbrir(carga)}
+                    >
+                      {carga.status === "staged" ? "Abrir prévia" : "Ver motivo"}
+                      <span className="sr-only"> de {competencias(carga.scopes)}</span>
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

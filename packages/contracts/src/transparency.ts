@@ -104,7 +104,52 @@ export const transparencyPublishResultSchema = z.strictObject({
   unchanged: z.array(transparencyScopeSchema),
 });
 
+/** Pessoa da equipe do órgão; o e-mail só vem para quem tem vínculo com o órgão. */
+export const transparencyActorSchema = z.strictObject({
+  userId: z.uuid(),
+  email: z.string().nullable(),
+  /** true quando é a pessoa da sessão atual. */
+  you: z.boolean(),
+});
+
+/**
+ * Situação de uma carga na listagem:
+ * - "staged": conferida, aguardando publicação;
+ * - "published": publicada;
+ * - "rejected": em staging, mas não pode mais ser publicada (uma publicação
+ *   posterior das mesmas competências a superou, ou deixou de conciliar com o
+ *   que está no site). É calculada na leitura: cargas recusadas no envio não
+ *   são gravadas.
+ */
+export const transparencyLoadStatusSchema = z.enum(["staged", "published", "rejected"]);
+
+export const transparencyLoadSummarySchema = z.strictObject({
+  loadId: z.uuid(),
+  status: transparencyLoadStatusSchema,
+  /** Motivo de uma carga "rejected". */
+  rejection: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  createdBy: transparencyActorSchema,
+  publishedAt: z.iso.datetime({ offset: true }).nullable(),
+  publishedBy: transparencyActorSchema.nullable(),
+  files: z.number().int().nonnegative(),
+  scopes: z.array(transparencyScopeSchema),
+  /** Soma das competências da carga. */
+  totals: transparencyTotalsSchema,
+});
+
+export const transparencyLoadListSchema = z.array(transparencyLoadSummarySchema);
+
+/** Filtro da listagem: pendentes (staging e superadas), publicadas ou todas. */
+export const transparencyLoadListQuerySchema = z.strictObject({
+  situacao: z.enum(["pendentes", "publicadas", "todas"]).default("todas"),
+});
+
 export type TransparencyScope = z.infer<typeof transparencyScopeSchema>;
+export type TransparencyActor = z.infer<typeof transparencyActorSchema>;
+export type TransparencyLoadStatus = z.infer<typeof transparencyLoadStatusSchema>;
+export type TransparencyLoadSummary = z.infer<typeof transparencyLoadSummarySchema>;
+export type TransparencyLoadListQuery = z.infer<typeof transparencyLoadListQuerySchema>;
 export type TransparencyLoadRequest = z.infer<typeof transparencyLoadRequestSchema>;
 export type TransparencyTotals = z.infer<typeof transparencyTotalsSchema>;
 export type TransparencyLoadPreview = z.infer<typeof transparencyLoadPreviewSchema>;

@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type {
+  TransparencyLoadListQuery,
+  TransparencyLoadSummary,
   TransparencyLoadPreview,
   TransparencyLoadRejection,
   TransparencyPublishResult,
@@ -197,13 +199,57 @@ function totals(scope: Publication): TransparencyTotals {
   };
 }
 
+/**
+ * Um lote em staging não pode sobrescrever uma publicação feita depois dele nas
+ * mesmas competências (caso real do fluxo editor → publicador: outra carga foi
+ * publicada enquanto esta esperava). Nesse caso ele é recusado e precisa ser
+ * enviado de novo, para conferir com o que está no site.
+ */
+async function supersededBy(tx: OrgTransaction, load: Load): Promise<Reason[]> {
+  const superseded: Reason[] = [];
+  for (const scope of load.payload) {
+    const [newer] = await tx
+      .select({ revision: publications.revision })
+      .from(publications)
+      .where(
+        and(
+          eq(publications.managementUnit, scope.managementUnit),
+          eq(publications.period, scope.period),
+          sql`${publications.publishedAt} > ${load.createdAt.toISOString()}::timestamptz`,
+          sql`${publications.sourceHash} <> ${load.sourceHash}`,
+        ),
+      )
+      .limit(1);
+    if (newer) {
+      superseded.push({
+        file: null,
+        table: null,
+        record: null,
+        message: `Unidade ${scope.managementUnit}, competência ${scope.period}: publicada de novo depois desta conferência (versão ${newer.revision}).`,
+      });
+    }
+  }
+  return superseded;
+}
+
+async function assertCurrent(tx: OrgTransaction, load: Load) {
+  const superseded = await supersededBy(tx, load);
+  if (superseded.length) {
+    throw new TransparencyLoadRejected(
+      "Esta carga foi superada por uma publicação posterior das mesmas competências. Envie os arquivos de novo para conferir com o que está no site.",
+      superseded,
+    );
+  }
+}
+
 async function toPreview(
   tx: OrgTransaction,
   load: Load,
   reused: boolean,
 ): Promise<TransparencyLoadPreview> {
   // A situação de cada escopo é relativa ao que está publicado agora. Um lote
-  // em staging que deixou de conciliar com o publicado volta como recusa (422).
+  // em staging superado ou que deixou de conciliar volta como recusa (422).
+  if (load.status === "staged") await assertCurrent(tx, load);
   const { state } =
     load.status === "staged"
       ? await plan(tx, load.payload, load.sourceHash)
@@ -253,7 +299,29 @@ export async function stageSiga(
 
   await lockOrg(tx);
   const [existing] = await tx.select().from(loads).where(eq(loads.loadHash, loadHash)).limit(1);
-  if (existing) return toPreview(tx, existing, true);
+  if (existing) {
+    // Reenviar um lote em staging que foi superado renova a conferência: nova
+    // data e quem reenviou, e a prévia volta a comparar com o que está no site.
+    if (existing.status === "staged" && (await supersededBy(tx, existing)).length) {
+      const [refreshed] = await tx
+        .update(loads)
+        .set({ createdAt: sql`statement_timestamp()`, createdBy: context.userId })
+        .where(eq(loads.id, existing.id))
+        .returning();
+      await appendAudit(tx, context, {
+        objectId: existing.id,
+        action: "transparency.load.stage",
+        before: null,
+        after: null,
+      });
+      try {
+        return await toPreview(tx, refreshed!, false);
+      } catch (error) {
+        throw asRejection(error, names, []);
+      }
+    }
+    return toPreview(tx, existing, true);
+  }
 
   const tables: string[] = [];
   let staged: Publication[];
@@ -324,6 +392,7 @@ export async function publishLoad(
   }
   if (load.status === "published" && load.result) return load.result;
 
+  await assertCurrent(tx, load);
   const { changes, unchanged } = await plan(tx, load.payload, load.sourceHash);
   const published: TransparencyPublishResult["published"] = [];
   for (const change of changes) {
@@ -363,6 +432,91 @@ export async function publishLoad(
     .set({ status: "published", publishedBy: context.userId, publishedAt, result })
     .where(eq(loads.id, load.id));
   return result;
+}
+
+/** Prévia de uma carga já gravada, para quem vai conferir e publicar. */
+export async function readLoad(tx: OrgTransaction, loadId: string) {
+  const [load] = await tx.select().from(loads).where(eq(loads.id, loadId)).limit(1);
+  if (!load) throw new TransparencyLoadNotFound("Carga não encontrada.");
+  return toPreview(tx, load, false);
+}
+
+/** Até 50 cargas do órgão da sessão, das mais recentes para as mais antigas. */
+export async function listLoads(
+  tx: OrgTransaction,
+  context: AdminContext,
+  situacao: TransparencyLoadListQuery["situacao"],
+): Promise<TransparencyLoadSummary[]> {
+  const rows = await tx
+    .select()
+    .from(loads)
+    .where(
+      situacao === "pendentes"
+        ? eq(loads.status, "staged")
+        : situacao === "publicadas"
+          ? eq(loads.status, "published")
+          : undefined,
+    )
+    .orderBy(desc(loads.createdAt), desc(loads.id))
+    .limit(50);
+
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) => [row.createdBy, ...(row.publishedBy ? [row.publishedBy] : [])]),
+    ),
+  ];
+  const emails = new Map<string, string>();
+  if (ids.length) {
+    const { rows: members } = await tx.execute<{ user_id: string; email: string }>(
+      sql`select user_id, email from portal.org_member_emails(array(select pg_catalog.jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid))`,
+    );
+    for (const member of members) emails.set(member.user_id, member.email);
+  }
+  const actor = (userId: string) => ({
+    userId,
+    email: emails.get(userId) ?? null,
+    you: userId === context.userId,
+  });
+
+  const summaries: TransparencyLoadSummary[] = [];
+  for (const row of rows) {
+    let status: TransparencyLoadSummary["status"] = row.status;
+    let rejection: string | null = null;
+    if (row.status === "staged") {
+      try {
+        await assertCurrent(tx, row);
+        await plan(tx, row.payload, row.sourceHash);
+      } catch (error) {
+        if (!(error instanceof TransparencyLoadRejected)) throw error;
+        status = "rejected";
+        rejection = error.message;
+      }
+    }
+    const sum = row.payload.map(totals).reduce(
+      (total, item) => ({
+        originalForecast: total.originalForecast + item.originalForecast,
+        forecast: total.forecast + item.forecast,
+        collected: total.collected + item.collected,
+        committed: total.committed + item.committed,
+        settled: total.settled + item.settled,
+        paid: total.paid + item.paid,
+      }),
+      { originalForecast: 0, forecast: 0, collected: 0, committed: 0, settled: 0, paid: 0 },
+    );
+    summaries.push({
+      loadId: row.id,
+      status,
+      rejection,
+      createdAt: row.createdAt.toISOString(),
+      createdBy: actor(row.createdBy),
+      publishedAt: row.publishedAt?.toISOString() ?? null,
+      publishedBy: row.publishedBy ? actor(row.publishedBy) : null,
+      files: row.files.length,
+      scopes: row.scopes,
+      totals: sum,
+    });
+  }
+  return summaries;
 }
 
 /** Atalho de staging e publicação na mesma transação (testes e seed). */

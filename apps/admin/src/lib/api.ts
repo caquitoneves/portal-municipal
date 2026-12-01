@@ -8,6 +8,7 @@ import {
   auditTrailSchema,
   mediaReceiptSchema,
   siteVersionsSchema,
+  transparencyLoadListSchema,
   transparencyLoadPreviewSchema,
   transparencyLoadRejectionSchema,
   transparencyPublishResultSchema,
@@ -115,6 +116,12 @@ export const adminApi = {
     request(entries + "/" + id + "/audit", auditTrailSchema, { orgId }),
   media: (orgId: string, type: SiteMediaType, base64: string) =>
     request("site/media", mediaReceiptSchema, { orgId, method: "POST", body: { type, base64 } }),
+  /** D1: cargas do órgão, das mais recentes para as mais antigas. */
+  transparencyLoads: (orgId: string) =>
+    request("transparency/loads", transparencyLoadListSchema, { orgId }),
+  /** D1: prévia de uma carga preparada por outra pessoa (422 se superada). */
+  transparencyLoad: (orgId: string, loadId: string) =>
+    request("transparency/loads/" + loadId, transparencyLoadPreviewSchema, { orgId }),
   /** D1: confere e grava a carga em staging; o mesmo lote devolve a prévia existente. */
   stageTransparency: (orgId: string, value: TransparencyLoadRequest) =>
     request("transparency/loads", transparencyLoadPreviewSchema, {
