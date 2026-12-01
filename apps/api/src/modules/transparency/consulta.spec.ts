@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { exerciciosD1, remessaD1 } from "../../../scripts/demo-siga.ts";
 import {
   ConsultaInvalida,
   consultar,
@@ -77,7 +78,7 @@ describe("consulta pública do D1", () => {
         orgao: { codigo: "0010", descricao: "Prefeitura Municipal de Demonstração" },
         unidadeOrcamentaria: { codigo: "0101", descricao: "Secretaria de Administração" },
         funcao: { codigo: "04", descricao: "Administração" },
-        subfuncao: { codigo: "122", descricao: null },
+        subfuncao: { codigo: "122", descricao: "Administração Geral" },
         categoria: { codigo: "3", descricao: "Despesas Correntes" },
         grupo: { codigo: "3", descricao: "Outras Despesas Correntes" },
         elemento: { codigo: "33903000", descricao: "Material de consumo" },
@@ -91,6 +92,58 @@ describe("consulta pública do D1", () => {
     expect(r.meta.opcoes.orgaos).toEqual([
       { codigo: "0010", descricao: "Prefeitura Municipal de Demonstração" },
     ]);
+  });
+
+  it("reproduz a série 2022 a 2025 e concilia o empenho de 2025 pago em janeiro de 2026", () => {
+    const series = exerciciosD1.flatMap((exercicio) => {
+      const { files, scopes } = remessaD1(exercicio);
+      return decodeSigaLoad(
+        files.map((file) => file.bytes),
+        scopes,
+      ).map(publicPublication);
+    });
+    expect(series.map(({ period }) => period)).toEqual([
+      "202212",
+      "202312",
+      "202412",
+      "202512",
+      "202601",
+    ]);
+    const published = series.map((payload) => ({
+      payload,
+      publishedAt: new Date("2026-12-01T12:00:00Z"),
+    }));
+    const descriptions = exerciciosD1.map((year) => {
+      const resposta = consultar("despesas", published, { exercicio: year });
+      expect(resposta.linhas).toHaveLength(1);
+      return resposta.linhas[0]?.subfuncao;
+    });
+    expect(descriptions).toEqual([
+      { codigo: "361", descricao: "Ensino Fundamental" },
+      { codigo: "301", descricao: "Atenção Básica" },
+      { codigo: "365", descricao: "Educação Infantil" },
+      { codigo: "122", descricao: "Administração Geral" },
+    ]);
+    const [dezembro, janeiro] = series.slice(-2).map(({ expenses }) => expenses[0]!);
+    expect(dezembro).toMatchObject({
+      year: "2025",
+      number: "42",
+      committed: 1_000_000,
+      settled: 700_000,
+      paid: 0,
+    });
+    expect(janeiro).toMatchObject({
+      year: "2025",
+      number: "42",
+      committed: 0,
+      settled: 0,
+      paid: 600_000,
+    });
+    expect({
+      empenhado: dezembro!.committed + janeiro!.committed,
+      liquidado: dezembro!.settled + janeiro!.settled,
+      pago: dezembro!.paid + janeiro!.paid,
+    }).toEqual({ empenhado: 1_000_000, liquidado: 700_000, pago: 600_000 });
   });
 
   it("aplica os filtros do PNTP: órgão, categoria, grupo, elemento, fonte e meses", () => {

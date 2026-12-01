@@ -7,7 +7,12 @@ import type {
   PublicTransparencyResponse,
   TransparencySection,
 } from "@portal/contracts";
-import { descricaoCategoria, descricaoFuncao, descricaoGrupo } from "./classificacao.ts";
+import {
+  descricaoCategoria,
+  descricaoFuncao,
+  descricaoGrupo,
+  descricaoSubfuncao,
+} from "./classificacao.ts";
 import { maskPublicText, type Expense, type Publication } from "./model.ts";
 
 /** Uma competência publicada e quando ela foi publicada. */
@@ -142,7 +147,7 @@ function despesas(
         orgao: codigo(e.agency, e.agencyName),
         unidadeOrcamentaria: codigo(e.budgetUnit, e.budgetUnitName),
         funcao: e.function ? codigo(e.function, descricaoFuncao(e.function)) : null,
-        subfuncao: e.subfunction ? codigo(e.subfunction, null) : null,
+        subfuncao: e.subfunction ? codigo(e.subfunction, descricaoSubfuncao(e.subfunction)) : null,
         categoria: codigo(e.element.charAt(0), descricaoCategoria(e.element.charAt(0))),
         grupo: codigo(e.element.charAt(1), descricaoGrupo(e.element.charAt(1))),
         elemento: codigo(e.element, e.elementName),

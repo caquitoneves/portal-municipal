@@ -5,8 +5,8 @@
  * - Categoria econômica e grupo de natureza da despesa: Portaria Interministerial
  *   STN/SOF nº 163/2001, Anexo II (1º e 2º dígitos da natureza da despesa).
  *
- * A descrição das subfunções não está aqui: a subfunção aparece pelo código até o
- * catálogo nacional completo ser importado com fonte conferida.
+ * - Subfunções usadas na série D1: Manual de Demonstrativos Fiscais da STN,
+ *   15ª edição, pp. 205–206, tabela da Portaria MOG 42/1999 e Portaria SOF/MPO 169/2024.
  */
 const funcoes: Record<string, string> = {
   "01": "Legislativa",
@@ -39,6 +39,13 @@ const funcoes: Record<string, string> = {
   "28": "Encargos Especiais",
 };
 
+const subfuncoes: Record<string, string> = {
+  "122": "Administração Geral",
+  "301": "Atenção Básica",
+  "361": "Ensino Fundamental",
+  "365": "Educação Infantil",
+};
+
 const categorias: Record<string, string> = {
   "3": "Despesas Correntes",
   "4": "Despesas de Capital",
@@ -54,5 +61,6 @@ const grupos: Record<string, string> = {
 };
 
 export const descricaoFuncao = (codigo: string) => funcoes[codigo] ?? null;
+export const descricaoSubfuncao = (codigo: string) => subfuncoes[codigo] ?? null;
 export const descricaoCategoria = (codigo: string) => categorias[codigo] ?? null;
 export const descricaoGrupo = (codigo: string) => grupos[codigo] ?? null;
