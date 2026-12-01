@@ -280,6 +280,143 @@ function body(message: string) {
   };
 }
 
+/**
+ * Páginas que cobrem, só com conteúdo, critérios da Cartilha PNTP 2026 que a
+ * demonstração não mostrava (docs/demo/matriz-pntp-m2a.md): 2.7 perguntas
+ * frequentes (p. 63), 12.1 e 12.2 SIC (pp. 160–161), 14.1 ouvidoria presencial
+ * (p. 180) e 15.1 encarregado de dados (p. 185). Nomes, endereços e contatos são
+ * fictícios; os prazos da LAI citam a Lei 12.527/2011.
+ */
+type Trecho = string | { texto: string; href: string };
+const trechos = (partes: Trecho[]) =>
+  partes.map((parte) =>
+    typeof parte === "string"
+      ? { type: "text" as const, text: parte }
+      : {
+          type: "text" as const,
+          text: parte.texto,
+          marks: [{ type: "link" as const, attrs: { href: parte.href } }],
+        },
+  );
+const titulo = (texto: string) => ({
+  type: "heading" as const,
+  attrs: { level: 2 },
+  content: trechos([texto]),
+});
+const paragrafo = (...partes: Trecho[]) => ({
+  type: "paragraph" as const,
+  content: trechos(partes),
+});
+const lista = (...itens: Trecho[][]) => ({
+  type: "bulletList" as const,
+  content: itens.map((partes) => ({ type: "listItem" as const, content: [paragrafo(...partes)] })),
+});
+const documento = (...content: unknown[]) => ({
+  type: "doc" as const,
+  content: [...content, paragrafo("Conteúdo fictício do Portal Municipal de Demonstração.")],
+});
+
+const paginasPntp = [
+  {
+    slug: "perguntas-frequentes",
+    title: "Perguntas frequentes",
+    body: documento(
+      titulo("Como peço a segunda via do IPTU?"),
+      paragrafo(
+        "Pela ",
+        { texto: "Carta de Serviços", href: "/servicos" },
+        ", no serviço 2ª via do IPTU, com o número de inscrição do imóvel.",
+      ),
+      titulo("Onde faço um pedido de acesso à informação?"),
+      paragrafo(
+        "No ",
+        { texto: "Serviço de Informação ao Cidadão (SIC)", href: "/paginas/sic" },
+        ", presencialmente ou pelo e-SIC, sem precisar justificar o pedido.",
+      ),
+      titulo("Como registro uma reclamação, sugestão ou elogio?"),
+      paragrafo(
+        "Pela ",
+        { texto: "Ouvidoria", href: "/paginas/ouvidoria" },
+        ", no atendimento presencial ou pelo canal eletrônico.",
+      ),
+      titulo("Qual é o horário de atendimento da prefeitura?"),
+      paragrafo("De segunda a sexta, das 8h às 14h, no Centro Administrativo (endereço fictício)."),
+    ),
+  },
+  {
+    slug: "sic",
+    title: "Serviço de Informação ao Cidadão (SIC)",
+    body: documento(
+      paragrafo(
+        "O SIC recebe pedidos de acesso à informação, como prevê a Lei de Acesso à Informação (Lei 12.527/2011).",
+      ),
+      titulo("Unidade responsável"),
+      paragrafo("Controladoria-Geral do Município (unidade fictícia)."),
+      titulo("Atendimento presencial"),
+      lista(
+        ["Endereço: Praça Central, 100, sala 3, Centro (endereço fictício)."],
+        ["Telefone: (00) 0000-0001."],
+        ["E-mail: sic@demonstracao.example."],
+        ["Horário: de segunda a sexta, das 8h às 14h."],
+      ),
+      titulo("Pedido pela internet"),
+      paragrafo(
+        "Use o ",
+        { texto: "e-SIC", href: "https://esic.demonstracao.example/" },
+        ". Não é preciso enviar documentos nem justificar o pedido.",
+      ),
+      titulo("Prazos"),
+      lista(
+        [
+          "Resposta em até 20 dias, prorrogáveis por mais 10 com justificativa (Lei 12.527/2011, art. 11).",
+        ],
+        ["Recurso em até 10 dias depois da resposta (Lei 12.527/2011, art. 15)."],
+      ),
+    ),
+  },
+  {
+    slug: "ouvidoria",
+    title: "Ouvidoria",
+    body: documento(
+      paragrafo(
+        "A Ouvidoria recebe reclamações, sugestões, elogios, solicitações e denúncias sobre os serviços municipais.",
+      ),
+      titulo("Atendimento presencial"),
+      lista(
+        ["Endereço: Praça Central, 100, sala 5, Centro (endereço fictício)."],
+        ["Telefone: (00) 0000-0002."],
+        ["Horário: de segunda a sexta, das 8h às 14h."],
+      ),
+      titulo("Canal eletrônico"),
+      paragrafo(
+        "Registre a sua manifestação pela ",
+        { texto: "Ouvidoria on-line", href: "https://ouvidoria.demonstracao.example/" },
+        ".",
+      ),
+    ),
+  },
+  {
+    slug: "encarregado-de-dados",
+    title: "Encarregado pelo tratamento de dados pessoais",
+    body: documento(
+      paragrafo(
+        "Conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, art. 41), a prefeitura indica o encarregado que atende os titulares de dados pessoais.",
+      ),
+      titulo("Encarregado"),
+      paragrafo(
+        "Pessoa Encarregada de Demonstração (nome fictício), da Controladoria-Geral do Município.",
+      ),
+      titulo("Canal de comunicação"),
+      lista(["E-mail: encarregado@demonstracao.example."], ["Telefone: (00) 0000-0003."]),
+      paragrafo(
+        "Veja também a página de ",
+        { texto: "Proteção de dados", href: "/protecao-de-dados" },
+        ".",
+      ),
+    ),
+  },
+] as const;
+
 export type DemoEntry = SiteCreate & { parentSlug?: string };
 
 export const primaryEntries: DemoEntry[] = [
@@ -287,6 +424,9 @@ export const primaryEntries: DemoEntry[] = [
     ...siteCreateSchema.parse({ slug, payload: { kind: "page", title, body: body(message) } }),
     parentSlug,
   })),
+  ...paginasPntp.map(({ slug, title, body: conteudo }) =>
+    siteCreateSchema.parse({ slug, payload: { kind: "page", title, body: conteudo } }),
+  ),
   ...news.map(([slug, title, category, message]) =>
     siteCreateSchema.parse({
       slug,
