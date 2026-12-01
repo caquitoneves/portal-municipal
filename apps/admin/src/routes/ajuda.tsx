@@ -5,7 +5,7 @@ const articles = import.meta.glob<string>("../../../../rules/help/*.md", {
   query: "?raw",
   import: "default",
 });
-const topics = ["acesso", "publicacao", "menus", "servicos", "aparencia"] as const;
+const topics = ["acesso", "publicacao", "menus", "servicos", "aparencia", "transparencia"] as const;
 export type HelpTopic = (typeof topics)[number];
 
 function articleFor(topic: HelpTopic) {

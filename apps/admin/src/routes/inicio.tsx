@@ -17,6 +17,7 @@ import { HelpLink } from "./ajuda.tsx";
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
+const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
 const roles: Record<OrgRole, string> = {
   admin: "Administração",
@@ -132,7 +133,10 @@ function useIdentidade(org: AdminMembership | undefined) {
   return { marca: aparencia?.marca?.assetId, estilo };
 }
 
-export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
+export function Inicio({
+  appearance = false,
+  transparency = false,
+}: { appearance?: boolean; transparency?: boolean } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -213,7 +217,7 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
   if (!session.data) return <Login onLogin={accept} />;
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
-  const inicio = !kind && !appearance;
+  const inicio = !kind && !appearance && !transparency;
 
   return (
     <div className="painel-v8" style={estilo}>
@@ -277,13 +281,21 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
                     to="/conteudo/$kind"
                     params={{ kind: item.kind }}
                     search={{}}
-                    aria-current={!appearance && item.kind === kind ? "page" : undefined}
+                    aria-current={
+                      !appearance && !transparency && item.kind === kind ? "page" : undefined
+                    }
                   >
                     <Icone nome={item.icone} />
                     {item.rotulo}
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link to="/transparencia" aria-current={transparency ? "page" : undefined}>
+                  <Icone nome="receipt" />
+                  Transparência
+                </Link>
+              </li>
               {gestor && (
                 <li>
                   <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
@@ -299,11 +311,13 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
                 article={
                   appearance
                     ? "aparencia"
-                    : kind === "menu"
-                      ? "menus"
-                      : kind === "org-unit" || kind === "service"
-                        ? "servicos"
-                        : "publicacao"
+                    : transparency
+                      ? "transparencia"
+                      : kind === "menu"
+                        ? "menus"
+                        : kind === "org-unit" || kind === "service"
+                          ? "servicos"
+                          : "publicacao"
                 }
               />
             </p>
@@ -317,7 +331,9 @@ export function Inicio({ appearance = false }: { appearance?: boolean } = {}) {
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {appearance ? (
+              {transparency ? (
+                <TransparencyWorkspace key={activeOrg.orgId} org={activeOrg} />
+              ) : appearance ? (
                 gestor ? (
                   <AppearanceWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (

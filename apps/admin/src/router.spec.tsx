@@ -30,13 +30,33 @@ describe("painel", () => {
     await index.load();
     const navigation = renderToString(<RouterProvider router={index} />);
     expect(navigation).toContain("Central de ajuda");
-    expect(navigation.match(/href="\/ajuda\//g)).toHaveLength(5);
+    expect(navigation.match(/href="\/ajuda\//g)).toHaveLength(6);
 
     const details = criarRouter(createMemoryHistory({ initialEntries: ["/ajuda/publicacao"] }));
     await details.load();
     const article = renderToString(<RouterProvider router={details} />);
     expect(article).toContain("Páginas, notícias e publicação");
     expect(article).toContain("Retirar do ar");
+  });
+
+  it("a rota /transparencia mostra o item no trilho e a ajuda da carga", async () => {
+    const router = criarRouter(createMemoryHistory({ initialEntries: ["/transparencia"] }));
+    await router.load();
+    const client = criarQueryClient();
+    const orgId = "01a232d4-5b0a-7c26-8ad7-d42b33b09d23";
+    client.setQueryData(sessionKey, {
+      userId: "01a232d4-5b10-7d4f-8eda-2a16f6918921",
+      selectedOrgId: orgId,
+      role: "admin",
+      orgs: [{ orgId, slug: "demo", name: "Prefeitura de Demonstração", role: "admin" }],
+    });
+    const html = renderToString(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(html).toMatch(/<a(?=[^>]*href="\/transparencia")(?=[^>]*aria-current="page")[^>]*>/);
+    expect(html).toContain('href="/ajuda/transparencia"');
   });
 
   it("o Vite encaminha /api para a API na mesma origem (cookie SameSite=Strict)", () => {

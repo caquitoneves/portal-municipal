@@ -37,6 +37,11 @@ const appearanceRoute = createRoute({
   path: "/aparencia",
   component: () => <Inicio appearance />,
 });
+const transparencyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/transparencia",
+  component: () => <Inicio transparency />,
+});
 const helpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda",
@@ -51,6 +56,7 @@ const routeTree = rootRoute.addChildren([
   inicioRoute,
   contentRoute,
   appearanceRoute,
+  transparencyRoute,
   helpRoute,
   helpArticleRoute,
 ]);

@@ -8,6 +8,11 @@ import {
   auditTrailSchema,
   mediaReceiptSchema,
   siteVersionsSchema,
+  transparencyLoadPreviewSchema,
+  transparencyLoadRejectionSchema,
+  transparencyPublishResultSchema,
+  type TransparencyLoadRejection,
+  type TransparencyLoadRequest,
   type SiteCreate,
   type SiteEdit,
   type SiteKind,
@@ -18,6 +23,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Corpo do erro, quando a tela precisa de detalhes (ex.: recusa da carga, 422). */
+    readonly body?: unknown,
   ) {
     super(message);
   }
@@ -50,7 +57,7 @@ async function request<T>(
       error && typeof error === "object" && "message" in error && typeof error.message === "string"
         ? error.message
         : "A API não conseguiu concluir a operação.";
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, error);
   }
   return schema.parse(response.status === 204 ? undefined : await response.json());
 }
@@ -108,7 +115,28 @@ export const adminApi = {
     request(entries + "/" + id + "/audit", auditTrailSchema, { orgId }),
   media: (orgId: string, type: SiteMediaType, base64: string) =>
     request("site/media", mediaReceiptSchema, { orgId, method: "POST", body: { type, base64 } }),
+  /** D1: confere e grava a carga em staging; o mesmo lote devolve a prévia existente. */
+  stageTransparency: (orgId: string, value: TransparencyLoadRequest) =>
+    request("transparency/loads", transparencyLoadPreviewSchema, {
+      orgId,
+      method: "POST",
+      body: value,
+    }),
+  /** D1: confirma a publicação com o hash da prévia conferida. */
+  publishTransparency: (orgId: string, loadId: string, loadHash: string) =>
+    request("transparency/loads/" + loadId + "/publish", transparencyPublishResultSchema, {
+      orgId,
+      method: "POST",
+      body: { loadHash },
+    }),
 };
+
+/** A API recusou a carga (422): relatório com arquivo, tabela, registro e motivo. */
+export function rejectionOf(error: unknown): TransparencyLoadRejection | null {
+  if (!(error instanceof ApiError) || error.status !== 422) return null;
+  const parsed = transparencyLoadRejectionSchema.safeParse(error.body);
+  return parsed.success ? parsed.data : null;
+}
 
 export const sessionKey = ["session"] as const;
 export function isExpired(error: unknown) {
