@@ -1,0 +1,421 @@
+# População residente estimada 2025 dos municípios da Bahia (IBGE).
+# Fonte: IBGE, tabela 6579, variável 9324 (https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/2025/variaveis/9324?localidades=N6[N3[29]]).
+# Consultada em 01/12/2026. 417 municípios. Usada pelo monitor do PNCP e pela lista de alvos do M1 (corte de 50 mil habitantes).
+ibge;municipio;populacao_2025
+2900108;Abaíra;7407
+2900207;Abaré;18269
+2900306;Acajutiba;14200
+2900355;Adustina;14510
+2900405;Água Fria;14833
+2900504;Érico Cardoso;10947
+2900603;Aiquara;4583
+2900702;Alagoinhas;161196
+2900801;Alcobaça;25601
+2900900;Almadina;5296
+2901007;Amargosa;38585
+2901106;Amélia Rodrigues;24830
+2901155;América Dourada;15572
+2901205;Anagé;26745
+2901304;Andaraí;13545
+2901353;Andorinha;15491
+2901403;Angical;14178
+2901502;Anguera;11490
+2901601;Antas;14984
+2901700;Antônio Cardoso;11498
+2901809;Antônio Gonçalves;11248
+2901908;Aporá;16361
+2901957;Apuarema;7101
+2902005;Aracatu;14440
+2902054;Araçás;11953
+2902104;Araci;50308
+2902203;Aramari;10106
+2902252;Arataca;10433
+2902302;Aratuípe;8993
+2902401;Aurelino Leal;11339
+2902500;Baianópolis;14138
+2902609;Baixa Grande;18628
+2902658;Banzaê;12288
+2902708;Barra;53642
+2902807;Barra da Estiva;27743
+2902906;Barra do Choça;38581
+2903003;Barra do Mendes;14376
+2903102;Barra do Rocha;5898
+2903201;Barreiras;171634
+2903235;Barro Alto;13922
+2903276;Barrocas;15780
+2903300;Barro Preto;5936
+2903409;Belmonte;20527
+2903508;Belo Campo;19074
+2903607;Biritinga;15603
+2903706;Boa Nova;14008
+2903805;Boa Vista do Tupim;17262
+2903904;Bom Jesus da Lapa;68866
+2903953;Bom Jesus da Serra;10018
+2904001;Boninal;14125
+2904050;Bonito;16425
+2904100;Boquira;19782
+2904209;Botuporã;11427
+2904308;Brejões;13224
+2904407;Brejolândia;9363
+2904506;Brotas de Macaúbas;12180
+2904605;Brumado;74368
+2904704;Buerarema;14950
+2904753;Buritirama;20221
+2904803;Caatiba;6128
+2904852;Cabaceiras do Paraguaçu;17024
+2904902;Cachoeira;30498
+2905008;Caculé;23293
+2905107;Caém;10733
+2905156;Caetanos;11432
+2905206;Caetité;54730
+2905305;Cafarnaum;18057
+2905404;Cairu;18578
+2905503;Caldeirão Grande;13597
+2905602;Camacan;22485
+2905701;Camaçari;321636
+2905800;Camamu;31694
+2905909;Campo Alegre de Lourdes;32500
+2906006;Campo Formoso;75112
+2906105;Canápolis;10641
+2906204;Canarana;25007
+2906303;Canavieiras;34392
+2906402;Candeal;7940
+2906501;Candeias;74854
+2906600;Candiba;13417
+2906709;Cândido Sales;26469
+2906808;Cansanção;39725
+2906824;Canudos;16693
+2906857;Capela do Alto Alegre;11035
+2906873;Capim Grosso;35437
+2906899;Caraíbas;10259
+2906907;Caravelas;21384
+2907004;Cardeal da Silva;8633
+2907103;Carinhanha;30439
+2907202;Casa Nova;76131
+2907301;Castro Alves;25470
+2907400;Catolândia;3567
+2907509;Catu;50109
+2907558;Caturama;9108
+2907608;Central;16847
+2907707;Chorrochó;10933
+2907806;Cícero Dantas;32292
+2907905;Cipó;17875
+2908002;Coaraci;17557
+2908101;Cocos;19865
+2908200;Conceição da Feira;21529
+2908309;Conceição do Almeida;16134
+2908408;Conceição do Coité;71601
+2908507;Conceição do Jacuípe;37622
+2908606;Conde;24460
+2908705;Condeúba;17567
+2908804;Contendas do Sincorá;4499
+2908903;Coração de Maria;28408
+2909000;Cordeiros;7748
+2909109;Coribe;14463
+2909208;Coronel João Sá;17598
+2909307;Correntina;34266
+2909406;Cotegipe;13463
+2909505;Cravolândia;4491
+2909604;Crisópolis;20346
+2909703;Cristópolis;14549
+2909802;Cruz das Almas;63326
+2909901;Curaçá;36127
+2910008;Dário Meira;11054
+2910057;Dias d'Ávila;75296
+2910107;Dom Basílio;12329
+2910206;Dom Macedo Costa;4608
+2910305;Elísio Medrado;8069
+2910404;Encruzilhada;19450
+2910503;Entre Rios;39890
+2910602;Esplanada;34163
+2910701;Euclides da Cunha;64768
+2910727;Eunápolis;121067
+2910750;Fátima;18480
+2910776;Feira da Mata;5831
+2910800;Feira de Santana;660806
+2910859;Filadélfia;18637
+2910909;Firmino Alves;4993
+2911006;Floresta Azul;11455
+2911105;Formosa do Rio Preto;27567
+2911204;Gandu;34051
+2911253;Gavião;4489
+2911303;Gentio do Ouro;11276
+2911402;Glória;16107
+2911501;Gongogi;5479
+2911600;Governador Mangabeira;21353
+2911659;Guajeru;8177
+2911709;Guanambi;93488
+2911808;Guaratinga;19413
+2911857;Heliópolis;13055
+2911907;Iaçu;25315
+2912004;Ibiassucê;10746
+2912103;Ibicaraí;22131
+2912202;Ibicoara;21827
+2912301;Ibicuí;14264
+2912400;Ibipeba;17134
+2912509;Ibipitanga;14317
+2912608;Ibiquera;3833
+2912707;Ibirapitanga;26917
+2912806;Ibirapuã;9297
+2912905;Ibirataia;19377
+2913002;Ibitiara;15049
+2913101;Ibititá;17517
+2913200;Ibotirama;27723
+2913309;Ichu;6428
+2913408;Igaporã;16069
+2913457;Igrapiúna;13501
+2913507;Iguaí;21763
+2913606;Ilhéus;189149
+2913705;Inhambupe;35390
+2913804;Ipecaetá;14016
+2913903;Ipiaú;42429
+2914000;Ipirá;59222
+2914109;Ipupiara;10349
+2914208;Irajuba;6232
+2914307;Iramaia;11038
+2914406;Iraquara;24833
+2914505;Irará;29572
+2914604;Irecê;78781
+2914653;Itabela;29588
+2914703;Itaberaba;68425
+2914802;Itabuna;196344
+2914901;Itacaré;29496
+2915007;Itaeté;13775
+2915106;Itagi;14347
+2915205;Itagibá;15796
+2915304;Itagimirim;6490
+2915353;Itaguaçu da Bahia;12669
+2915403;Itaju do Colônia;6118
+2915502;Itajuípe;19191
+2915601;Itamaraju;61999
+2915700;Itamari;7187
+2915809;Itambé;25088
+2915908;Itanagra;6078
+2916005;Itanhém;18203
+2916104;Itaparica;20353
+2916203;Itapé;10649
+2916302;Itapebi;9464
+2916401;Itapetinga;68724
+2916500;Itapicuru;33284
+2916609;Itapitanga;10640
+2916708;Itaquara;8464
+2916807;Itarantim;17485
+2916856;Itatim;16454
+2916906;Itiruçu;11211
+2917003;Itiúba;35490
+2917102;Itororó;16849
+2917201;Ituaçu;18506
+2917300;Ituberá;22154
+2917334;Iuiu;11559
+2917359;Jaborandi;9600
+2917409;Jacaraci;14910
+2917508;Jacobina;86896
+2917607;Jaguaquara;47624
+2917706;Jaguarari;34528
+2917805;Jaguaripe;18349
+2917904;Jandaíra;9508
+2918001;Jequié;169201
+2918100;Jeremoabo;39539
+2918209;Jiquiriçá;14063
+2918308;Jitaúna;14824
+2918357;João Dourado;25892
+2918407;Juazeiro;256122
+2918456;Jucuruçu;9930
+2918506;Jussara;17007
+2918555;Jussari;6048
+2918605;Jussiape;7567
+2918704;Lafaiete Coutinho;4228
+2918753;Lagoa Real;14550
+2918803;Laje;21705
+2918902;Lajedão;3994
+2919009;Lajedinho;3610
+2919058;Lajedo do Tabocal;7683
+2919108;Lamarão;9303
+2919157;Lapão;27014
+2919207;Lauro de Freitas;219564
+2919306;Lençóis;11194
+2919405;Licínio de Almeida;12202
+2919504;Livramento de Nossa Senhora;46376
+2919553;Luís Eduardo Magalhães;118382
+2919603;Macajuba;10740
+2919702;Macarani;22768
+2919801;Macaúbas;43653
+2919900;Macururé;7435
+2919926;Madre de Deus;19224
+2919959;Maetinga;7218
+2920007;Maiquinique;9009
+2920106;Mairi;18130
+2920205;Malhada;15814
+2920304;Malhada de Pedras;8982
+2920403;Manoel Vitorino;14287
+2920452;Mansidão;14542
+2920502;Maracás;29330
+2920601;Maragogipe;37041
+2920700;Maraú;25804
+2920809;Marcionílio Souza;9475
+2920908;Mascote;13918
+2921005;Mata de São João;44962
+2921054;Matina;10611
+2921104;Medeiros Neto;22801
+2921203;Miguel Calmon;25263
+2921302;Milagres;11436
+2921401;Mirangaba;16167
+2921450;Mirante;10526
+2921500;Monte Santo;49807
+2921609;Morpará;8220
+2921708;Morro do Chapéu;35235
+2921807;Mortugaba;11477
+2921906;Mucugê;12712
+2922003;Mucuri;40114
+2922052;Mulungu do Morro;13648
+2922102;Mundo Novo;17197
+2922201;Muniz Ferreira;7453
+2922250;Muquém do São Francisco;10803
+2922300;Muritiba;30180
+2922409;Mutuípe;20590
+2922508;Nazaré;28427
+2922607;Nilo Peçanha;12399
+2922656;Nordestina;19711
+2922706;Nova Canaã;13970
+2922730;Nova Fátima;8283
+2922755;Nova Ibiá;6696
+2922805;Nova Itarana;8073
+2922854;Nova Redenção;7670
+2922904;Nova Soure;24865
+2923001;Nova Viçosa;41629
+2923035;Novo Horizonte;11586
+2923050;Novo Triunfo;11060
+2923100;Olindina;22956
+2923209;Oliveira dos Brejinhos;21323
+2923308;Ouriçangas;7925
+2923357;Ourolândia;20141
+2923407;Palmas de Monte Alto;20666
+2923506;Palmeiras;10894
+2923605;Paramirim;21025
+2923704;Paratinga;30680
+2923803;Paripiranga;27860
+2923902;Pau Brasil;9537
+2924009;Paulo Afonso;119418
+2924058;Pé de Serra;13677
+2924108;Pedrão;6403
+2924207;Pedro Alexandre;14226
+2924306;Piatã;20938
+2924405;Pilão Arcado;37388
+2924504;Pindaí;15125
+2924603;Pindobaçu;19601
+2924652;Pintadas;10654
+2924678;Piraí do Norte;11481
+2924702;Piripá;9143
+2924801;Piritiba;17697
+2924900;Planaltino;8239
+2925006;Planalto;24026
+2925105;Poções;50773
+2925204;Pojuca;33573
+2925253;Ponto Novo;18763
+2925303;Porto Seguro;182630
+2925402;Potiraguá;10651
+2925501;Prado;37533
+2925600;Presidente Dutra;15677
+2925709;Presidente Jânio Quadros;12963
+2925758;Presidente Tancredo Neves;29489
+2925808;Queimadas;27429
+2925907;Quijingue;26443
+2925931;Quixabeira;9839
+2925956;Rafael Jambeiro;20081
+2926004;Remanso;42855
+2926103;Retirolândia;14174
+2926202;Riachão das Neves;22329
+2926301;Riachão do Jacuípe;35188
+2926400;Riacho de Santana;32060
+2926509;Ribeira do Amparo;14528
+2926608;Ribeira do Pombal;56316
+2926657;Ribeirão do Largo;10029
+2926707;Rio de Contas;13634
+2926806;Rio do Antônio;13495
+2926905;Rio do Pires;10781
+2927002;Rio Real;36966
+2927101;Rodelas;10884
+2927200;Ruy Barbosa;29590
+2927309;Salinas da Margarida;15629
+2927408;Salvador;2564204
+2927507;Santa Bárbara;21787
+2927606;Santa Brígida;15417
+2927705;Santa Cruz Cabrália;31007
+2927804;Santa Cruz da Vitória;4663
+2927903;Santa Inês;10625
+2928000;Santaluz;40066
+2928059;Santa Luzia;14392
+2928109;Santa Maria da Vitória;40474
+2928208;Santana;25521
+2928307;Santanópolis;9035
+2928406;Santa Rita de Cássia;28890
+2928505;Santa Terezinha;10882
+2928604;Santo Amaro;58398
+2928703;Santo Antônio de Jesus;109791
+2928802;Santo Estêvão;55146
+2928901;São Desidério;34982
+2928950;São Domingos;8690
+2929008;São Félix;11102
+2929057;São Félix do Coribe;15780
+2929107;São Felipe;20923
+2929206;São Francisco do Conde;41110
+2929255;São Gabriel;19229
+2929305;São Gonçalo dos Campos;42171
+2929354;São José da Vitória;5432
+2929370;São José do Jacuípe;10576
+2929404;São Miguel das Matas;10615
+2929503;São Sebastião do Passé;42944
+2929602;Sapeaçu;18656
+2929701;Sátiro Dias;16476
+2929750;Saubara;11859
+2929800;Saúde;10661
+2929909;Seabra;48721
+2930006;Sebastião Laranjeiras;9581
+2930105;Senhor do Bonfim;78090
+2930154;Serra do Ramalho;36252
+2930204;Sento Sé;40232
+2930303;Serra Dourada;17574
+2930402;Serra Preta;18754
+2930501;Serrinha;84690
+2930600;Serrolândia;13863
+2930709;Simões Filho;120419
+2930758;Sítio do Mato;13982
+2930766;Sítio do Quinto;14435
+2930774;Sobradinho;27097
+2930808;Souto Soares;17724
+2930907;Tabocas do Brejo Velho;12368
+2931004;Tanhaçu;21787
+2931053;Tanque Novo;17812
+2931103;Tanquinho;7991
+2931202;Taperoá;18556
+2931301;Tapiramutá;16226
+2931350;Teixeira de Freitas;153738
+2931400;Teodoro Sampaio;7280
+2931509;Teofilândia;21825
+2931608;Teolândia;15978
+2931707;Terra Nova;10976
+2931806;Tremedal;16646
+2931905;Tucano;51016
+2932002;Uauá;25449
+2932101;Ubaíra;19142
+2932200;Ubaitaba;17878
+2932309;Ubatã;15839
+2932408;Uibaí;13886
+2932457;Umburanas;13785
+2932507;Una;18254
+2932606;Urandi;15776
+2932705;Uruçuca;22155
+2932804;Utinga;16645
+2932903;Valença;90053
+2933000;Valente;25132
+2933059;Várzea da Roça;14294
+2933109;Várzea do Poço;8334
+2933158;Várzea Nova;13866
+2933174;Varzedo;10328
+2933208;Vera Cruz;45191
+2933257;Vereda;6157
+2933307;Vitória da Conquista;396613
+2933406;Wagner;9866
+2933455;Wanderley;13460
+2933505;Wenceslau Guimarães;25535
+2933604;Xique-Xique;47019
