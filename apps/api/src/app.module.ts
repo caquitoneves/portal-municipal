@@ -16,11 +16,15 @@ import {
   AdminTransparencyController,
   PublicTransparencyController,
 } from "./modules/transparency/transparency.controller.ts";
+import { AdminSicController, PublicSicController } from "./modules/sic/sic.controller.ts";
+import { AttendanceNotices } from "./platform/attendance/notices.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
   controllers: [
     HealthController,
+    PublicSicController,
+    AdminSicController,
     IdentityController,
     OrgsController,
     AdminSiteController,
@@ -39,6 +43,7 @@ export class AppModule {
         { provide: API_ENV, useValue: env },
         DatabaseService,
         RevalidationQueue,
+        AttendanceNotices,
         AdminAccess,
         LocalStorage,
         PublicOrganizations,

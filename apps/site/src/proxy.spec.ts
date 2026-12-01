@@ -46,6 +46,25 @@ describe("proxy", () => {
     expect(JSON.parse(decodeURIComponent(encoded))).toEqual(profile);
   });
 
+  it("protege o formulário e o acompanhamento do e-SIC contra cache e referenciadores", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(profile)),
+    );
+    const privatePage = await proxy(
+      request("demo.localhost", "/acesso-a-informacao/e-sic/acompanhar/privado"),
+    );
+    expect(privatePage.headers.get("cache-control")).toBe("private, no-store");
+    expect(privatePage.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(privatePage.headers.get("x-middleware-request-x-portal-sic-private")).toBe("1");
+    const institutional = await proxy(
+      request("demo.localhost", "/acesso-a-informacao", {
+        "x-portal-sic-private": "1",
+      }),
+    );
+    expect(institutional.headers.get("x-middleware-request-x-portal-sic-private")).toBe("0");
+  });
+
   it("devolve 404 para órgão desconhecido e 503 se a API estiver indisponível", async () => {
     vi.stubGlobal(
       "fetch",

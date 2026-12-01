@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** "implantacao": perfil interno da Mencer, o único que altera cores, marca e brasão. */
-export const orgRoleSchema = z.enum(["admin", "editor", "publicador", "implantacao"]);
+export const orgRoleSchema = z.enum(["admin", "editor", "publicador", "implantacao", "sic"]);
 export const adminMembershipSchema = z.object({
   orgId: z.uuid(),
   slug: z.string(),

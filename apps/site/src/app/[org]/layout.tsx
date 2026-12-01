@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PortalLayout({ children, params }: Props & { children: ReactNode }) {
-  const { host, profile } = await portalContext((await params).org);
+  const { host, profile, sicPrivate } = await portalContext((await params).org);
   const [{ appearance, modulos }, menus] = await Promise.all([
     visibleAppearance(host),
     publishedEntries(host, profile.orgId, "menu"),
@@ -43,6 +43,10 @@ export default async function PortalLayout({ children, params }: Props & { child
   );
   // Link de módulo inativo não aparece (§5.1): só entra o que tem endereço e módulo ativo.
   const barra = modulosBarra.flatMap(({ modulo, rotulo }) => {
+    if (modulos.includes("esic")) {
+      if (modulo === "esic") return [{ modulo, href: "/acesso-a-informacao/e-sic", rotulo }];
+      if (modulo === "acesso-informacao") return [{ modulo, href: "/acesso-a-informacao", rotulo }];
+    }
     const href = appearance.links[modulo];
     return href && (/^https:\/\//i.test(href) || modulos.includes(modulo))
       ? [{ modulo, href, rotulo }]
@@ -236,11 +240,11 @@ export default async function PortalLayout({ children, params }: Props & { child
           </div>
         </div>
       </footer>
-      <Acessibilidade />
+      <Acessibilidade libras={!sicPrivate} />
       {/* Trecho oficial do VLibras Widget (documentação 7.0.0):
           https://vlibras.gov.br/doc/widget/installation/webpageintegration.html
           Carrega sem bloquear a página; se o servidor não responder, o site segue normal. */}
-      <script src="https://vlibras.gov.br/app/vlibras-plugin.js" async />
+      {!sicPrivate && <script src="https://vlibras.gov.br/app/vlibras-plugin.js" async />}
     </div>
   );
 }

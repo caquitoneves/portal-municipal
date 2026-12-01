@@ -32,11 +32,11 @@ var tentativas=0,espera=setInterval(function(){if(posicionar()||++tentativas>80)
 matchMedia("(max-width: 48rem)").addEventListener("change",posicionar);
 function noVLibras(sel){var hs=document.querySelectorAll("div");for(var i=0;i<hs.length;i++){var r=hs[i].shadowRoot;if(r){var el=r.querySelector(sel);if(el)return el}}return null}
 function focarJanela(){var n=0,f=setInterval(function(){var m=noVLibras("#header-menu-button");if(m&&m.getClientRects().length){clearInterval(f);m.focus()}else if(++n>120)clearInterval(f)},250)}
-d.querySelector("[data-vlibras]").addEventListener("click",function(){var t=vlibras();if(!t){e.textContent="O VLibras ainda não carregou ou está fora do ar. Tente de novo em alguns segundos.";return}e.textContent="";d.close();t.click();focarJanela()});
+d.querySelector("[data-vlibras]")?.addEventListener("click",function(){var t=vlibras();if(!t){e.textContent="O VLibras ainda não carregou ou está fora do ar. Tente de novo em alguns segundos.";return}e.textContent="";d.close();t.click();focarJanela()});
 aplicar();
 })();`;
 
-export function Acessibilidade() {
+export function Acessibilidade({ libras = true }: { libras?: boolean } = {}) {
   return (
     <>
       <button
@@ -84,13 +84,15 @@ export function Acessibilidade() {
             Alto contraste
           </button>
         </div>
-        <div className="painel-grupo">
-          <p className="painel-rotulo">Libras</p>
-          <button type="button" className="painel-linha" data-vlibras>
-            Abrir VLibras
-          </button>
-          <p className="painel-estado" id="painel-estado" role="status" />
-        </div>
+        {libras && (
+          <div className="painel-grupo">
+            <p className="painel-rotulo">Libras</p>
+            <button type="button" className="painel-linha" data-vlibras>
+              Abrir VLibras
+            </button>
+            <p className="painel-estado" id="painel-estado" role="status" />
+          </div>
+        )}
         <div className="painel-grupo">
           <p className="painel-rotulo">Atalhos de teclado</p>
           <p className="painel-estado">

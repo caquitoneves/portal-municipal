@@ -3,6 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   publicTransparencyResponseSchema,
+  sicDetailSchema,
+  sicListSchema,
+  sicPublicSchema,
+  sicReceiptSchema,
+  sicReportSchema,
   transparencyLoadListSchema,
   transparencyLoadPreviewSchema,
   transparencyLoadRejectionSchema,
@@ -46,10 +51,12 @@ const schemaTables = {
   scoped: [
     "audit_events",
     "org_appearance",
+    "org_holidays",
     "org_modules",
     "site_assets",
     "site_entries",
     "site_versions",
+    "sic_requests",
     "transparency_loads",
     "transparency_publications",
   ],
@@ -161,6 +168,195 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await server?.stop();
     }
   }, 60_000);
+
+  it("D2 do e-SIC: protocolo privado, prazo, prorrogação, recurso, relatório e isolamento", async () => {
+    const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
+      "INSERT INTO portal.orgs (slug, name) VALUES ('sic-a', 'SIC A'), ('sic-b', 'SIC B') RETURNING id, slug",
+    );
+    const orgA = organizations.find(({ slug }) => slug === "sic-a")!.id;
+    const orgB = organizations.find(({ slug }) => slug === "sic-b")!.id;
+    for (const { id, slug } of organizations) {
+      await owner!.query("INSERT INTO portal.org_domains (host, org_id) VALUES ($1, $2)", [
+        slug + ".localhost",
+        id,
+      ]);
+      await app!.withOrg(id, (tx) => tx.insert(orgModules).values({ orgId: id, module: "esic" }));
+    }
+    await admin!.query("INSERT INTO portal.org_holidays (org_id, day) VALUES ($1, '2026-12-28')", [
+      orgA,
+    ]);
+    const emails = [
+      "sic-operador@example.test",
+      "sic-recurso@example.test",
+      "sic-editor@example.test",
+    ];
+    const secret = await hash(password);
+    for (const [i, email] of emails.entries()) {
+      const { rows } = await owner!.query<{ id: string }>(
+        "INSERT INTO portal.users (email, password_hash) VALUES ($1, $2) RETURNING id",
+        [email, secret],
+      );
+      for (const org of [orgA, orgB]) {
+        await owner!.query(
+          "INSERT INTO portal.memberships (user_id, org_id, role) VALUES ($1,$2,$3)",
+          [rows[0]!.id, org, i === 2 ? "editor" : "sic"],
+        );
+      }
+    }
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-05T15:00:00Z"));
+    const sicA = "/api/public/sic/sic-a.localhost";
+    const sicB = "/api/public/sic/sic-b.localhost";
+    const adminUrl = "/api/admin/sic";
+    const login = async (email: string, orgId: string) => {
+      const result = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password },
+      });
+      expect(result.statusCode).toBe(200);
+      const cookie = String(result.headers["set-cookie"]).split(";")[0]!;
+      const choice = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/org",
+        headers: { origin, cookie },
+        payload: { orgId },
+      });
+      expect(choice.statusCode).toBe(200);
+      return { origin, cookie };
+    };
+    try {
+      const body = {
+        name: "Solicitante fictício",
+        email: "ficticio@example.test",
+        description: "Gostaria de consultar o horário de atendimento da unidade.",
+        channel: "system",
+      };
+      const create = await web.inject({ method: "POST", url: sicA, payload: body });
+      expect(create.statusCode).toBe(201);
+      const receipt = sicReceiptSchema.parse(create.json());
+      const headers = { "x-sic-token": receipt.token };
+      const track = (url: string, token = headers) =>
+        web.inject({ method: "GET", url: url + "/tracking", headers: token });
+      const tracked = await track(sicA);
+      expect(sicPublicSchema.parse(tracked.json())).toMatchObject({
+        protocol: receipt.protocol,
+        deadline: "2026-12-29",
+        status: "open",
+      });
+      expect(tracked.headers["cache-control"]).toBe("no-store");
+      expect(tracked.json()).not.toHaveProperty("email");
+      expect(tracked.json()).not.toHaveProperty("description");
+      expect((await track(sicB)).statusCode).toBe(404);
+      expect((await track(sicA, { "x-sic-token": "a".repeat(43) })).statusCode).toBe(404);
+      expect(
+        (
+          await web.inject({
+            method: "POST",
+            url: sicA,
+            payload: { ...body, document: "fictício" },
+          })
+        ).statusCode,
+      ).toBe(400);
+
+      const operator = await login(emails[0]!, orgA);
+      const reviewer = await login(emails[1]!, orgA);
+      const editor = await login(emails[2]!, orgA);
+      const otherOrg = await login(emails[0]!, orgB);
+      expect((await web.inject({ method: "GET", url: adminUrl, headers: editor })).statusCode).toBe(
+        403,
+      );
+      const list = sicListSchema.parse(
+        (await web.inject({ method: "GET", url: adminUrl, headers: operator })).json(),
+      );
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ protocol: receipt.protocol, daysLeft: 24 });
+      expect(
+        sicListSchema.parse(
+          (await web.inject({ method: "GET", url: adminUrl, headers: otherOrg })).json(),
+        ),
+      ).toEqual([]);
+      const url = adminUrl + "/" + list[0]!.id;
+      expect((await web.inject({ method: "GET", url, headers: otherOrg })).statusCode).toBe(404);
+
+      const act = (payload: Record<string, unknown>, headers = operator) =>
+        web.inject({ method: "POST", url, headers, payload });
+      const extended = await act({
+        action: "extend",
+        text: "É necessário consolidar arquivos de setores distintos.",
+      });
+      expect(extended.statusCode).toBe(201);
+      expect(sicDetailSchema.parse(extended.json())).toMatchObject({
+        deadline: "2027-01-04",
+        extended: true,
+      });
+      expect(
+        (await act({ action: "extend", text: "Uma segunda prorrogação é recusada." })).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await act({
+            action: "answer",
+            outcome: "denied",
+            text: "O setor precisa reavaliar a disponibilidade.",
+          })
+        ).statusCode,
+      ).toBe(201);
+      expect((await act({ action: "close" })).statusCode).toBe(201);
+      const denied = sicPublicSchema.parse((await track(sicA)).json());
+      expect(denied.history.at(-2)).toMatchObject({
+        kind: "answer",
+        text: "O setor precisa reavaliar a disponibilidade.",
+      });
+      expect(denied).toMatchObject({ canAppeal: true, appealUntil: "2026-12-15" });
+      const reportUrl = adminUrl + "/report?year=2026";
+      const report = async () =>
+        sicReportSchema.parse(
+          (await web.inject({ method: "GET", url: reportUrl, headers: operator })).json(),
+        );
+      expect(await report()).toMatchObject({
+        requests: 1,
+        granted: 0,
+        denied: 1,
+        denialReasons: [{ count: 1, reason: "O setor precisa reavaliar a disponibilidade." }],
+      });
+      const appeal = await web.inject({
+        method: "POST",
+        url: sicA + "/appeal",
+        headers,
+        payload: { text: "Solicito revisão da negativa, pois o horário é público." },
+      });
+      expect(appeal.statusCode).toBe(201);
+      expect(sicPublicSchema.parse(appeal.json())).toMatchObject({
+        status: "appeal",
+        appealDeadline: "2026-12-10",
+      });
+      const decision = {
+        action: "decide",
+        outcome: "granted",
+        text: "A unidade atende em dias úteis das 8h às 14h.",
+      };
+      expect((await act(decision)).statusCode).toBe(403);
+      expect((await act(decision, reviewer)).statusCode).toBe(201);
+      expect(sicPublicSchema.parse((await track(sicA)).json())).toMatchObject({
+        status: "closed",
+        outcome: "granted",
+        canAppeal: false,
+      });
+      expect(await report()).toMatchObject({ requests: 1, granted: 1, denied: 0, pending: 0 });
+    } finally {
+      clock.mockRestore();
+      await web.close();
+    }
+  });
 
   it("preserva publicação do D1 após erro e versiona somente unidades e competências corrigidas", async () => {
     const fixtures = new URL("../fixtures/d1-siga-105/", import.meta.url);
@@ -1053,6 +1249,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "memberships" }),
       expect.objectContaining({ name: "org_appearance" }),
       expect.objectContaining({ name: "org_domains" }),
+      expect.objectContaining({ name: "org_holidays", forced: true, scopedPolicy: true }),
       {
         name: "org_modules",
         schema: "portal",
@@ -1063,6 +1260,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       },
       expect.objectContaining({ name: "orgs" }),
       expect.objectContaining({ name: "sessions" }),
+      expect.objectContaining({ name: "sic_requests", forced: true, scopedPolicy: true }),
       expect.objectContaining({ name: "site_assets" }),
       expect.objectContaining({ name: "site_entries" }),
       expect.objectContaining({ name: "site_versions" }),

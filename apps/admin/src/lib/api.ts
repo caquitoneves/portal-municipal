@@ -1,5 +1,9 @@
 import {
   adminAppearanceSchema,
+  sicListSchema,
+  sicDetailSchema,
+  sicReportSchema,
+  type SicAction,
   type Appearance,
   type brasaoMediaTypeSchema,
   adminSessionSchema,
@@ -67,6 +71,12 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  sicRequests: (orgId: string) => request("sic", sicListSchema, { orgId }),
+  sicDetail: (orgId: string, id: string) => request("sic/" + id, sicDetailSchema, { orgId }),
+  sicUpdate: (orgId: string, id: string, body: SicAction) =>
+    request("sic/" + id, sicDetailSchema, { orgId, method: "POST", body }),
+  sicReport: (orgId: string, year: number) =>
+    request("sic/report?year=" + String(year), sicReportSchema, { orgId }),
   appearance: (orgId: string) => request("appearance", adminAppearanceSchema, { orgId }),
   saveAppearance: (orgId: string, revision: number, appearance: Appearance) =>
     request("appearance", adminAppearanceSchema, {

@@ -1311,6 +1311,40 @@ h3 {
   }
 }
 
+.sic-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  max-width: 38rem;
+  margin-block: 1.5rem;
+}
+.sic-form label {
+  font-weight: 700;
+}
+.sic-form :is(input, textarea, select) {
+  width: 100%;
+  min-height: 2.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--fundo, white);
+  border: 1px solid #667780;
+  border-radius: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.65rem;
+}
+.sic-form button {
+  justify-self: start;
+}
+.sic-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:root[data-contraste="alto"] .sic-form :is(input, textarea, select) {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+
 /* Transparência (D1): consultas públicas de receitas, despesas e empenhos. */
 .consulta {
   grid-template-columns: minmax(0, 1fr);

@@ -10,5 +10,10 @@ export const portalContext = cache(async (slug: string) => {
   if (!host || !encoded) notFound();
   const profile = publicOrgSchema.parse(JSON.parse(decodeURIComponent(encoded)));
   if (profile.slug !== slug) notFound();
-  return { host, profile, isHome: incoming.get("x-portal-home") === "1" };
+  return {
+    host,
+    profile,
+    isHome: incoming.get("x-portal-home") === "1",
+    sicPrivate: incoming.get("x-portal-sic-private") === "1",
+  };
 });

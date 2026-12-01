@@ -4,3 +4,4 @@ export * from "./admin.ts";
 export * from "./appearance.ts";
 export * from "./tons.ts";
 export * from "./transparency.ts";
+export * from "./sic.ts";

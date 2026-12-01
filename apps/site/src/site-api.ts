@@ -13,6 +13,8 @@ import {
 } from "@portal/contracts";
 const apiBase = siteApiOriginSchema.parse(process.env.SITE_API_URL ?? "http://127.0.0.1:3001");
 
+export { apiBase as siteApiBase };
+
 export function normalizeHost(value: string | null): string | null {
   const match = /^([a-z0-9.-]+?)(?::[0-9]{1,5})?$/i.exec(value ?? "");
   const parsed = publicHostSchema.safeParse(match?.[1]?.toLowerCase().replace(/\.$/, ""));

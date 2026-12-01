@@ -19,7 +19,10 @@ const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
 const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
+const SicWorkspace = lazy(() => import("../features/sic/workspace.tsx"));
+
 const roles: Record<OrgRole, string> = {
+  sic: "SIC",
   admin: "Administração",
   editor: "Edição",
   publicador: "Publicação",
@@ -136,7 +139,8 @@ function useIdentidade(org: AdminMembership | undefined) {
 export function Inicio({
   appearance = false,
   transparency = false,
-}: { appearance?: boolean; transparency?: boolean } = {}) {
+  sic = false,
+}: { appearance?: boolean; transparency?: boolean; sic?: boolean } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -217,7 +221,8 @@ export function Inicio({
   if (!session.data) return <Login onLogin={accept} />;
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
-  const inicio = !kind && !appearance && !transparency;
+  const inicio = !kind && !appearance && !transparency && !sic;
+  const sicOperator = activeOrg?.role === "sic";
 
   return (
     <div className="painel-v8" style={estilo}>
@@ -275,27 +280,38 @@ export function Inicio({
                   Início
                 </Link>
               </li>
-              {trilho.map((item) => (
-                <li key={item.kind}>
-                  <Link
-                    to="/conteudo/$kind"
-                    params={{ kind: item.kind }}
-                    search={{}}
-                    aria-current={
-                      !appearance && !transparency && item.kind === kind ? "page" : undefined
-                    }
-                  >
-                    <Icone nome={item.icone} />
-                    {item.rotulo}
+              {sicOperator && (
+                <li>
+                  <Link to="/sic" aria-current={sic || inicio ? "page" : undefined}>
+                    <Icone nome="receipt" />
+                    SIC
                   </Link>
                 </li>
-              ))}
-              <li>
-                <Link to="/transparencia" aria-current={transparency ? "page" : undefined}>
-                  <Icone nome="receipt" />
-                  Transparência
-                </Link>
-              </li>
+              )}
+              {!sicOperator &&
+                trilho.map((item) => (
+                  <li key={item.kind}>
+                    <Link
+                      to="/conteudo/$kind"
+                      params={{ kind: item.kind }}
+                      search={{}}
+                      aria-current={
+                        !appearance && !transparency && item.kind === kind ? "page" : undefined
+                      }
+                    >
+                      <Icone nome={item.icone} />
+                      {item.rotulo}
+                    </Link>
+                  </li>
+                ))}
+              {!sicOperator && (
+                <li>
+                  <Link to="/transparencia" aria-current={transparency ? "page" : undefined}>
+                    <Icone nome="receipt" />
+                    Transparência
+                  </Link>
+                </li>
+              )}
               {gestor && (
                 <li>
                   <Link to="/aparencia" aria-current={appearance ? "page" : undefined}>
@@ -331,7 +347,13 @@ export function Inicio({
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {transparency ? (
+              {sic || sicOperator ? (
+                sicOperator ? (
+                  <SicWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : (
+                  <p role="alert">Selecione um órgão em que você tenha o papel SIC.</p>
+                )
+              ) : transparency ? (
                 <TransparencyWorkspace key={activeOrg.orgId} org={activeOrg} />
               ) : appearance ? (
                 gestor ? (

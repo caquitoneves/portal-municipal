@@ -14,7 +14,16 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     headers.set("x-portal-resolved-host", host);
     headers.set("x-portal-home", isHome ? "1" : "0");
     headers.set("x-portal-resolved-org", encodeURIComponent(JSON.stringify(org)));
-    return NextResponse.rewrite(url, { request: { headers } });
+    const sicForm =
+      request.nextUrl.pathname === "/acesso-a-informacao/e-sic" ||
+      request.nextUrl.pathname.startsWith("/acesso-a-informacao/e-sic/");
+    headers.set("x-portal-sic-private", sicForm ? "1" : "0");
+    const response = NextResponse.rewrite(url, { request: { headers } });
+    if (sicForm) {
+      response.headers.set("Referrer-Policy", "no-referrer");
+      response.headers.set("Cache-Control", "private, no-store");
+    }
+    return response;
   } catch {
     return new NextResponse("Portal temporariamente indisponível.", {
       status: 503,

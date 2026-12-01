@@ -185,15 +185,20 @@ try {
       await access.withOrg(tenant.orgId, (tx) =>
         tx
           .insert(orgModules)
-          .values({ orgId: tenant.orgId, module: "transparencia" })
+          .values(
+            ["transparencia", "esic", "acesso-informacao"].map((module) => ({
+              orgId: tenant.orgId,
+              module,
+            })),
+          )
           .onConflictDoNothing(),
       );
-      console.log("demo: módulo de transparência ativo.");
+      console.log("demo: módulos de transparência e e-SIC ativos.");
     }
   }
   console.log("Credencial local do painel: apps/api/.local/m2a-demo.txt");
   console.log(
-    "Contas por papel (editora, publicador, implantação): apps/api/.local/m2a-demo-papeis.txt",
+    "Contas por papel (editora, publicador, implantação e SIC): apps/api/.local/m2a-demo-papeis.txt",
   );
 } finally {
   await Promise.all([owner.end(), access.close()]);

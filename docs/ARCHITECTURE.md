@@ -286,6 +286,12 @@ XLSX e API aberta ficam para produção.
 **e-SIC (LAI):**
 
 - pedido com ou sem cadastro, conforme a regra do órgão, sempre com protocolo e acompanhamento por link;
+- no D2, a abertura em `/acesso-a-informacao/e-sic` exige nome, e-mail, descrição e resposta pelo sistema. A página `/acesso-a-informacao` apresenta a unidade, contatos e horário a partir da aparência pública;
+- `portal.sic_requests` e `portal.org_holidays` têm RLS forçado. A abertura e o acompanhamento resolvem o órgão pelo host e exigem módulo ativo. O painel usa o órgão da sessão e o papel `sic`;
+- o protocolo tem prefixo SIC, ano e sufixo aleatório independente da chave privada de 256 bits. Só o hash da chave fica na base de pedidos. O acompanhamento omite nome, e-mail e descrição original. Formulário e acompanhamento evitam cache, referenciadores e scripts de terceiros. O log de desenvolvimento exclui os endereços privados e os argumentos das ações. Em futura publicação, aplicar redação equivalente aos logs do proxy;
+- na demonstração, o relógio usa America/Bahia. Exclui-se o dia inicial e contam-se dias corridos. Só o vencimento é deslocado ao primeiro dia com expediente. A única prorrogação, fundamentada e comunicada, calcula 30 dias desde a abertura antes do ajuste de expediente. Os prazos ficam em `rules/deadlines/attendance.json`, os feriados nacionais fixos em `rules/holidays/national.json` e as datas municipais na tabela do órgão. Validar o calendário e as regras locais antes de produção. [LAI, arts. 11 e 15](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm) · [Referência de contagem, Lei 9.784/1999, art. 66](https://www.planalto.gov.br/ccivil_03/leis/l9784.htm)
+- o primeiro acesso à negativa marca a ciência na demonstração. Há dez dias para recorrer e cinco para decidir. A decisão de primeira instância exige outro operador SIC no mesmo órgão;
+- os avisos de confirmação, prazo, prorrogação, resposta e decisão de recurso são enfileirados na transação. O worker usa somente o Mailpit HTTP em loopback, habilitado no desenvolvimento. Avisos de prazo são emitidos na abertura e na prorrogação. [API do Mailpit](https://mailpit.axllent.org/docs/api-v1/)
 - prazo de 20 dias corridos, prorrogável por mais 10 com justificativa, contado pelas regras em `rules/`;
 - recursos em até duas instâncias;
 - respostas públicas opcionais, com anonimização;
