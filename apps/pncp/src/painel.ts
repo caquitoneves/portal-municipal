@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   EXCLUIR_PADRAO,
   OBJETOS_PADRAO,
+  objetoInteressa,
   POPULACAO_MAXIMA_PADRAO,
   prazoEmAte3Dias,
 } from "./monitor.ts";
@@ -65,7 +66,14 @@ async function lerRodadas(raiz: string, uf: string) {
   for (const dia of dias) {
     try {
       const raw = await readFile(join(raiz, dia, uf, "resultados.json"), "utf8");
-      rodadas.push({ dia, ...resultadoSchema.parse(JSON.parse(raw)) });
+      const rodada = resultadoSchema.parse(JSON.parse(raw));
+      rodadas.push({
+        dia,
+        ...rodada,
+        itens: rodada.itens.filter((item) =>
+          objetoInteressa(item.objeto, rodada.filtros.objetos, rodada.filtros.excluir),
+        ),
+      });
     } catch (erro) {
       if (!ausente(erro)) throw erro;
     }

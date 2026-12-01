@@ -9,7 +9,7 @@ import { rodarConsulta } from "./rodada.ts";
 const filtros = { uf: "BA", dias: 2, modalidades: [6, 8], objetos: ["portal"], excluir: [] };
 const editais = {
   numero: "05816630000152-1-42/2026",
-  objeto: "Portal da transparência",
+  objeto: "Desenvolvimento do portal da transparência",
   orgao: "Município de teste",
   municipio: "Cidade fictícia",
   publicadoEm: "2026-11-30T10:00:00",
@@ -34,7 +34,14 @@ async function iniciar(consultar?: typeof rodarConsulta) {
     JSON.stringify({
       coletadoEm: "2026-11-30T12:00:00Z",
       filtros: legado,
-      itens: [editais],
+      itens: [
+        editais,
+        {
+          ...editais,
+          numero: "05816630000152-1-44/2026",
+          objeto: "[Portal de Compras Públicas] - Aquisição de leites e fórmulas infantis.",
+        },
+      ],
     }),
   );
   painel = criarPainel({ raiz, consultar });
@@ -51,7 +58,7 @@ afterEach(async () => {
 });
 
 describe("painel local do PNCP", () => {
-  it("abre histórico gravado pelo CLI antigo sem iniciar uma pesquisa", async () => {
+  it("abre o histórico e filtra compras antigas fora do escopo sem iniciar uma pesquisa", async () => {
     const consultar = vi.fn<typeof rodarConsulta>();
     const base = await iniciar(consultar);
     const response = await fetch(base + "/api/painel?dia=2026-11-30&uf=BA");

@@ -44,27 +44,19 @@ export interface Filtros {
   populacao?: ReadonlyMap<string, number>;
 }
 
-/**
- * Termos padrão (fundador, 01/12/2026): site, portal, transparência, e-SIC e
- * diário oficial. Comparação por palavra inteira, sem acentos.
- */
 export const OBJETOS_PADRAO = [
   "site",
-  "sitio eletronico",
   "website",
-  "portal",
-  "transparencia",
-  "e-sic",
-  "esic",
-  "servico de informacao ao cidadao",
-  "diario oficial",
+  "web site",
+  "sitio eletronico",
+  "portal institucional",
+  "portal oficial",
+  "portal municipal",
+  "portal da prefeitura",
+  "portal do municipio",
+  "portal da transparencia",
+  "portal de transparencia",
 ];
-/**
- * Publicação de atos no Diário Oficial da União e em jornal não é o produto.
- * O trecho é retirado antes de procurar os termos: um objeto que também pede
- * portal ou diário oficial do município continua na lista (ex.: Capim Grosso,
- * 30/11/2026); um que só pede a publicação sai (ex.: Rio do Pires).
- */
 export const EXCLUIR_PADRAO = [
   "diario oficial da uniao",
   "jornal diario de grande circulacao",
@@ -105,10 +97,27 @@ function contemTermo(texto: string, termo: string): boolean {
   ).test(texto);
 }
 
+const acaoDeProjeto =
+  "(?:criacao|desenvolvimento|redesenho|reformulacao|recriacao|implantacao|implementacao|construcao|elaboracao|confeccao)";
+const servicoComplementar =
+  "(?:manutencao|hospedagem|migracao|suporte(?: tecnico)?|atualizacao|design)";
+const separador = "(?:\\s*[,/]\\s*(?:e\\s+)?|\\s+(?:e|ou)\\s+|\\s+)";
+const alvoDeProjeto = OBJETOS_PADRAO.map(escaparRegex).join("|");
+const projetoWeb = new RegExp(
+  `(?<![\\p{L}\\p{N}])${acaoDeProjeto}(?:${separador}(?:${acaoDeProjeto}|${servicoComplementar}))*` +
+    `\\s+(?:de|do|da|dos|das|para)\\s+(?:(?:um|uma|o|a|novo|nova)\\s+)*(?:${alvoDeProjeto})(?![\\p{L}\\p{N}])`,
+  "u",
+);
+
 export function objetoInteressa(objeto: string, termos: string[], excluir: string[] = []): boolean {
-  let texto = normalizar(objeto);
+  // O PNCP inclui rótulos como [Portal de Compras Públicas] no início do objeto.
+  let texto = normalizar(objeto).replace(/^(?:\[[^\]]+\]\s*[-–—:]?\s*)+/, "");
   for (const trecho of excluir) texto = texto.replaceAll(normalizar(trecho), " ");
-  return termos.some((termo) => contemTermo(texto, termo));
+  texto = texto.replace(
+    /\bportal (?:de compras(?: publicas)?|nacional de contratacoes publicas)\b/g,
+    " ",
+  );
+  return projetoWeb.test(texto) && termos.some((termo) => contemTermo(texto, termo));
 }
 
 function prazoVencido(prazo: string | null | undefined, agora: Date): boolean {

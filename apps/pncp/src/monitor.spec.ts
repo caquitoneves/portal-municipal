@@ -21,7 +21,7 @@ const filtros: Filtros = {
 const agora = new Date("2026-11-30T01:00:00Z");
 const exemplo = {
   numeroControlePNCP: "05816630000152-1-000042/2026",
-  objetoCompra: "Portal da Transparência Municipal",
+  objetoCompra: "Desenvolvimento do Portal da Transparência Municipal",
   situacaoCompraId: 1,
   valorTotalEstimado: 10_000,
   dataPublicacaoPncp: "2026-11-28T08:00:00",
@@ -126,16 +126,39 @@ const real = {
     "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS NA CRIAÇÃO/DESENVOLVIMENTO IMPLANTAÇÃO E MANUTENÇÃO DO NOVO WEB SITE OFICIAL DO MUNICÍPIO DE MATA DE SÃO JOÃO",
 };
 
-describe("filtro de objeto (termos padrão do fundador, 01/12/2026)", () => {
-  it("só a publicação no DOU e em jornal sai; objeto misto com portal fica", () => {
-    expect(objetoInteressa(real.rioDoPires, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(false);
-    expect(objetoInteressa(real.capimGrosso, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(true);
-    expect(objetoInteressa(real.mataDeSaoJoao, OBJETOS_PADRAO, EXCLUIR_PADRAO)).toBe(true);
+describe("filtro de projetos de sites e portais", () => {
+  it("mantém criação ou reformulação mesmo quando inclui hospedagem e manutenção", () => {
+    const objetos = [
+      real.mataDeSaoJoao,
+      "[Portal de Compras Públicas] - Reformulação e hospedagem do portal institucional.",
+      "Criação, desenvolvimento, implantação e manutenção de um novo sítio eletrônico municipal.",
+      "Implantação de portal da transparência com gerenciamento do Diário Oficial.",
+    ];
+    for (const objeto of objetos)
+      expect(objetoInteressa(objeto, OBJETOS_PADRAO, EXCLUIR_PADRAO), objeto).toBe(true);
   });
 
-  it("compara palavra inteira: 'site' não casa com 'requisitos'; e-SIC casa", () => {
-    expect(objetoInteressa("Aquisição conforme requisitos do termo", ["site"])).toBe(false);
-    expect(objetoInteressa("Implantação do e-SIC municipal", OBJETOS_PADRAO)).toBe(true);
+  it("rejeita o rótulo da plataforma, referências ao site e serviços sem projeto web", () => {
+    const objetos = [
+      "[Portal de Compras Públicas] - REGISTRO DE PREÇOS para fornecimento parcelado de INSUMOS ODONTOLÓGICOS, em atendimento a Secretaria Municipal de Saúde.",
+      "[Portal de Compras Públicas] - Registro de Preços para o fornecimento parcelado de CESTAS BÁSICAS compostas por gêneros alimentícios, destinadas ao atendimento das demandas da Secretaria Municipal de Desenvolvimento Social SMDS e da Secretaria Municipal de Saúde - SMS, pelo período de 01 (um) ano.",
+      "Aquisição de equipamentos para desenvolvimento de atividades. Anexos no site oficial.",
+      "Criação de portal de compras públicas.",
+      "Hospedagem e manutenção do site institucional.",
+      "Implantação do e-SIC municipal.",
+      real.rioDoPires,
+      real.capimGrosso,
+    ];
+    for (const objeto of objetos)
+      expect(objetoInteressa(objeto, OBJETOS_PADRAO, EXCLUIR_PADRAO), objeto).toBe(false);
+  });
+
+  it("permite restringir com termos personalizados sem aceitar compras de outro objeto", () => {
+    expect(objetoInteressa(real.mataDeSaoJoao, ["transparência"])).toBe(false);
+    expect(objetoInteressa(real.mataDeSaoJoao, ["site oficial"])).toBe(true);
+    expect(objetoInteressa("[Portal de Compras Públicas] - Aquisição de leite.", ["portal"])).toBe(
+      false,
+    );
   });
 });
 
@@ -146,7 +169,7 @@ describe("prefeituras até 50 mil habitantes", () => {
   ]);
   const base = {
     ...exemplo,
-    objetoCompra: "Manutenção do portal da transparência",
+    objetoCompra: "Criação e manutenção do portal da transparência",
     valorTotalEstimado: 0,
     dataEncerramentoProposta: "2026-12-02T09:00:00",
   };
