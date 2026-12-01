@@ -1,6 +1,6 @@
 # Revisão de dezembro de 2026: demonstração completa antes da produção
 
-> Proposta para o fundador decidir (etapa 1). Nada aqui altera o Plano Norte, a ARCHITECTURE nem a PROJECT_STRUCTURE antes da aprovação. Escrita em 01/12/2026.
+> Aprovada pelo fundador em 01/12/2026 com os ajustes registrados abaixo. A etapa 2 atualiza os documentos e prepara a spec do D1 para aprovação antes de qualquer código.
 
 ## 1. Por que revisar
 
@@ -44,7 +44,7 @@ Prazo máximo em **dias de construção** (8 horas). O calendário da seção 8 
 
 - **Mostra:** receitas (prevista e arrecadada), despesas (empenhado, liquidado e pago, com credor, elemento e fonte) e a lista de empenhos, com os filtros mínimos do PNTP (exercício, período, órgão, credor, elemento, fonte). Exportação em CSV e JSON. Data da última atualização em cada página. Rotas fixas `/transparencia/...`.
 - **Fica de fora:** adaptador de cada fornecedor de Siafic, folha, licitações, contratos, diárias, exportação XLSX e API aberta com OpenAPI.
-- **Dados:** **importação de arquivo padrão** (CSV com leiaute nosso, documentado). O sistema contábil da prefeitura exporta, e o painel importa com validação e conciliação de totais (empenhado ≥ liquidado ≥ pago). Na demonstração, um arquivo fictício gerado por nós. Sem integração com fornecedor.
+- **Dados:** **importação de um formato que o sistema contábil já exporta**, validado na spec a partir da MSC do Tesouro e dos leiautes do TCM-BA. Só definir formato próprio se nenhum candidato servir. A demonstração usa arquivos fictícios, com validação e conciliação de totais (empenhado ≥ liquidado ≥ pago).
 - **Prazo máximo:** 10 dias.
 - **Pronto quando:** um arquivo fictício importado pelo painel aparece no site com os filtros do PNTP; um arquivo com total inconsistente é recusado com relatório; a exportação CSV devolve o mesmo que a tela; o axe dá zero violações.
 
@@ -67,7 +67,7 @@ Prazo máximo em **dias de construção** (8 horas). O calendário da seção 8 
 ### D4. Diário Oficial
 
 - **Mostra:** matérias (`editor`), aprovação (`publicador`), montagem da edição (`diario_responsavel`) com numeração sequencial sem buracos, fechamento em PDF, publicação, verificação pública pelo código da edição e errata como nova matéria.
-- **Fica de fora, e aparece escrito na tela:** PDF/A validado, assinatura ICP-Brasil e carimbo do tempo. A edição de demonstração sai em **PDF comum, sem assinatura**, com a marca "Edição de demonstração". O serviço Java (PDF/A e PAdES, §6.4 da ARCHITECTURE) só entra com o primeiro cliente, depois do teste de 3 dias previsto no §13.
+- **Fica de fora, e aparece escrito na tela:** PDF/A validado, assinatura ICP-Brasil e carimbo do tempo. A edição de demonstração sai em **PDF comum, sem assinatura**, com a marca "Edição de demonstração". O worker do pg-boss gera o PDF com Playwright fora da requisição HTTP. O serviço Java (PDF/A e PAdES, §6.4 da ARCHITECTURE) só entra com o primeiro cliente, depois do teste de 3 dias previsto no §13.
 - **Dados:** matérias fictícias.
 - **Prazo máximo:** 8 dias.
 - **Pronto quando:** uma edição com três matérias fecha, gera PDF, aparece em `/diario-oficial`, a verificação pública confirma o SHA-256 do arquivo e uma tentativa de alterar a edição publicada falha no banco.
@@ -100,7 +100,7 @@ Prazo máximo em **dias de construção** (8 horas). O calendário da seção 8 
 
 ## 4. O que não vamos construir
 
-Os quatro itens abaixo apareceram só em América Dourada. Para cada um, há três caminhos.
+DOU, jornal, hospedagem de e-mail institucional e cadastro de fornecedores ficam fora do produto. A Mencer não participa de lote que os inclua se o edital vedar consórcio ou subcontratação. A revenda de e-mail será reavaliada após a análise de 5 TRs. A tabela preserva as alternativas avaliadas na proposta.
 
 | Item | Fora do produto | Parceria | Revenda |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Datas propostas. O que depende de terceiros (Junta, contador, INPI) leva a data 
 | 11/12/2026 | **e-CNPJ A1** | Também é exigido para assinar o pedido no INPI: o sistema do INPI aceita só assinatura com certificado ICP-Brasil e recusa a assinatura gov.br ([guia básico do INPI](https://www.gov.br/inpi/pt-br/servicos/programas-de-computador/guia-basico)). |
 | 11/12/2026 | **CNAEs** | Pedir a inclusão dos CNAEs do Plano Norte (seção 19): 6201-5/01, 6202-3/00, 6203-1/00, 6311-9/00, 6319-4/00 e 6209-1/00. |
 | 18/12/2026 | **Contador: balanço** | América Dourada pede balanço dos dois últimos exercícios, ou balanço de abertura para empresa com menos de um ano (TR 8.5). Confirmar o que a Mencer consegue apresentar. |
-| 18/12/2026 | **Registro do software no INPI** | Código 730, **R$ 210,00**. A tabela de programas de computador não tem coluna de desconto, então ME/EPP paga o mesmo ([tabela de retribuições de programas de computador](https://www.gov.br/inpi/pt-br/servicos/programas-de-computador/NovaTabeladeRetribuiesINPI_SOFTWARE_versofinal.pdf); Portaria GM/MDIC nº 110/2025, Portaria INPI/PR nº 10/2025 e apostila de 31/10/2025). Prazo: "Após a confirmação do pagamento, o tempo para seu registro ser publicado é de até 10 dias, contados da data do pedido do registro" ([guia básico](https://www.gov.br/inpi/pt-br/servicos/programas-de-computador/guia-basico)). O pedido leva o resumo hash do código-fonte (o código não é enviado) e a Declaração de Veracidade assinada com certificado ICP-Brasil. Validade de 50 anos (Lei 9.609/1998, art. 2º, § 2º). O registro não é obrigatório por lei (mesmo artigo, § 3º), mas o TR de América Dourada o exige. Proposta: registrar a plataforma atual em dezembro e cada módulo de demonstração quando ficar pronto (R$ 210,00 cada). |
+| 18/12/2026 | **Registro do software no INPI** | Código 730, **R$ 210,00**. A tabela de programas de computador não tem coluna de desconto, então ME/EPP paga o mesmo ([tabela de retribuições de programas de computador](https://www.gov.br/inpi/pt-br/servicos/programas-de-computador/NovaTabeladeRetribuiesINPI_SOFTWARE_versofinal.pdf); Portaria GM/MDIC nº 110/2025, Portaria INPI/PR nº 10/2025 e apostila de 31/10/2025). Prazo: "Após a confirmação do pagamento, o tempo para seu registro ser publicado é de até 10 dias, contados da data do pedido do registro" ([guia básico](https://www.gov.br/inpi/pt-br/servicos/programas-de-computador/guia-basico)). O pedido leva o resumo hash do código-fonte (o código não é enviado) e a Declaração de Veracidade assinada com certificado ICP-Brasil. Validade de 50 anos (Lei 9.609/1998, art. 2º, § 2º). O registro não é obrigatório por lei (mesmo artigo, § 3º), mas o TR de América Dourada o exige. Decisão: um pedido para a plataforma **Portal Municipal**, com os módulos listados na descrição do escopo e o hash do código da versão depositada. Registro por módulo só quando um TR exigir explicitamente. |
 | 08/01/2027 | **Certidões** | Federal e dívida ativa da União, FGTS, trabalhista, estadual, municipal e falência. As de 30 dias vencem rápido: renovar antes de cada proposta. |
 | 15/01/2027 | **SICAF** | Cadastro no Compras.gov.br. |
 | 29/01/2027 | **Plataformas de pregão** | Licitações-e2 do Banco do Brasil (usada em América Dourada) e as que aparecerem no monitor do PNCP. |
@@ -145,7 +145,7 @@ Um atestado só sai depois de algum tempo de execução satisfatória. Contrato 
 
 ## 7. Limite de horas de construção
 
-**Proposta: no máximo 24 horas de construção por semana (3 dias de 8 horas).** O resto da semana fica para vendas: conferência dos lotes do M1, e-mails, respostas, propostas e habilitação.
+**Limite aprovado de 24 horas de construção por semana (3 dias de 8 horas).** O resto da semana fica para vendas: conferência dos lotes do M1, e-mails, respostas, propostas e habilitação.
 
 Se uma semana de construção passar do limite, a semana seguinte começa pelas vendas. No ponto de checagem de 30/04, vale a regra do Plano Norte 10.5 sem exceção.
 
@@ -168,25 +168,25 @@ Se uma semana de construção passar do limite, a semana seguinte começa pelas 
 | 14/12 | D1 (3 dias) | Pedido no INPI; e-mails do bloco semanal |
 | 21/12 (Natal) | D1 (2 dias) | Certidões |
 | 28/12 (Ano-Novo) | Pausa | Pausa |
-| 04/01 | D1 (3 dias) | 1º lote do M1 (`lote_nov`) e conferência |
-| 11/01 | D1 (2 dias, fecha) e D2 (1 dia) | 2º lote do M1; SICAF |
-| 18/01 | D2 (3 dias) | 3º lote |
-| 25/01 | D2 (3 dias, fecha) | 4º lote; plataformas; advogado |
-| 01/02 | D3 (3 dias, fecha) | 5º lote |
-| 08/02 (Carnaval) | D6 (2 dias) | 6º lote |
-| 15/02 | D6 (2 dias, fecha) e D4 (1 dia) | Respostas e propostas |
-| 22/02 | D4 (3 dias) | Respostas e propostas |
-| 01/03 | D4 (3 dias) | Respostas e propostas |
-| 08/03 | D4 (1 dia, fecha) e D5 (2 dias) | Respostas e propostas |
-| 15/03 | D5 (3 dias, fecha) | Respostas e propostas |
-| 22/03 (Sexta-feira Santa) | D7 (2 dias) | Respostas e propostas |
-| 29/03 | D7 (3 dias, fecha) | Respostas e propostas |
-| 05/04 | Gravação da demonstração completa | Propostas formais |
-| 12/04 | Folga para atrasos | Propostas formais |
-| 19/04 (Tiradentes) | Folga para atrasos | Propostas formais |
-| 26/04 | Nada novo | Ponto de checagem em 30/04 |
+| 04/01 | D1 (3 dias) | 1º lote do M1 (`lote_nov`); conferir, enviar e registrar |
+| 11/01 | D1 (2 dias, fecha) e D2 (1 dia) | 2º lote; conferir e enviar; SICAF |
+| 18/01 | D2 (3 dias) | 3º lote; conferir e enviar |
+| 25/01 | D2 (3 dias, fecha) | 4º lote; conferir e enviar; plataformas e advogado |
+| 01/02 | D3 (3 dias, fecha) | 5º lote; conferir e enviar |
+| 08/02 (Carnaval) | D6 (2 dias) | 6º lote; conferir e enviar |
+| 15/02 | D6 (2 dias, fecha) e D4 (1 dia) | 7º lote; conferência, envios e respostas |
+| 22/02 | D4 (3 dias) | 8º lote; conferência, envios e propostas |
+| 01/03 | D4 (3 dias) | 9º lote; conferência, envios e propostas |
+| 08/03 | D4 (1 dia, fecha) e D5 (2 dias) | 10º lote; conferência, envios e propostas |
+| 15/03 | D5 (3 dias, fecha) | 11º lote; conferência, envios e propostas |
+| 22/03 (Sexta-feira Santa) | D7 (2 dias) | 12º lote; conferência, envios e propostas |
+| 29/03 | D7 (3 dias, fecha) | 13º lote; conferência, envios e propostas |
+| 05/04 | Gravação da demonstração completa | 14º lote estimado; contabilizar envios e formalizar propostas |
+| 12/04 | Folga para atrasos | Lote adicional se faltar envio; propostas formais |
+| 19/04 (Tiradentes) | Folga para atrasos | Lote adicional se faltar envio; propostas formais |
+| 26/04 | Nada novo | Completar envios pendentes; ponto de checagem em 30/04 |
 
-Os 6 lotes de janeiro e fevereiro somam 60 cidades. Se o funil pedir, a ordem de D4 a D7 muda conforme os TRs e as respostas, como o Plano Norte já permite.
+A meta de 30/04/2027 é **60 diagnósticos enviados**. Com 5 enviados em 01/12/2026, faltam 55. Com 42% das cidades retornando um achado e supondo um envio por cidade aproveitada, cada lote de 10 rende cerca de 4,2 envios. A estimativa inicial é de 14 lotes de 10 cidades, 8 além dos seis iniciais. Os achados revisados no Radar podem reduzir esse número. Se a conversão em envios for menor, serão necessários mais lotes. Conferir semanalmente o saldo de envios efetivos, deduplicar municípios e continuar os lotes após fevereiro até a meta. Se o funil pedir, a ordem futura pode ser revista pelo fundador conforme os TRs e as respostas.
 
 ## 9. Mudanças por documento
 
@@ -236,11 +236,11 @@ Cada mudança só é aplicada na etapa 2, depois da aprovação.
 
 | Mudança | Precisa de dependência nova? |
 | --- | --- |
-| Importação de dados contábeis em CSV | Não. Leitura e validação com Zod, que já está na stack. |
+| Importação de dados contábeis | Validação com Zod, que já está na stack. O leiaute de entrada será o formato externo selecionado na spec do D1. |
 | Exportação CSV e JSON | Não. |
 | Exportação XLSX | Sim (biblioteca de planilha). **Fora da demonstração**; perguntar quando entrar. |
 | API aberta com OpenAPI | Sim: `@asteasolutions/zod-to-openapi`, já citada no §6.5 mas ainda não instalada. Fora da demonstração. |
-| PDF do Diário de demonstração | Sim, para a API: Playwright, que já está no monorepo (M1), passaria a ser usado em `apps/api`. Alternativa: gerar o PDF no próprio `apps/diag`, sem dependência nova na API. A decisão é do fundador na spec do D4. |
+| PDF do Diário de demonstração | Playwright no worker de pg-boss. A requisição da API enfileira o job e devolve o estado da edição. |
 | PDF/A e assinatura ICP-Brasil | Não é dependência nova na decisão (Java, PDFBox, veraPDF e EU DSS já estão no §3), mas é um serviço novo e exige certificado A1 de teste, que é pago. Fora da demonstração. |
 | Envio ao PNCP | Não. HTTP com o `fetch` do Node. Depende de credenciamento. |
 | Prazos com feriados | Não. Regras em `rules/`, como já previsto. |
@@ -252,9 +252,9 @@ Cada mudança só é aplicada na etapa 2, depois da aprovação.
 - **Demonstração não é produção.** Mostrar o pacote completo cria a expectativa de que tudo está pronto. Resposta: rótulo "demonstração" na tela, proposta com implantação em fases e aceite por entrega (Plano Norte 9.4).
 - **Construção comendo as vendas.** 42 dias de construção é muito para um fundador sozinho. Resposta: limite de 24 horas por semana, lotes do M1 que rodam sem acompanhamento e o ponto de não retorno sem exceção.
 - **Credenciamento no PNCP desconhecido.** Não sabemos se o ambiente de treinamento aceita envio sem o credenciamento de um órgão. **Premissa a conferir no 1º dia do D5.** Se não aceitar, o D5 mostra o pacote validado, nunca um envio que não aconteceu.
-- **INPI por sistema ou por plataforma.** América Dourada pede "registro dos sistemas" em quatro itens. Não sabemos se um registro da plataforma basta. Resposta: registrar a plataforma em dezembro e cada módulo quando ficar pronto. O custo é baixo, R$ 210,00 cada.
+- **INPI por sistema ou por plataforma.** América Dourada pede "registro dos sistemas" em quatro itens. Não sabemos se um registro da plataforma basta. Resposta: registrar a plataforma agora e avaliar a cobertura do certificado em cada TR. Pedido por módulo só diante de exigência expressa.
 - **Atestados.** Sem atestado, pregões como o de América Dourada ficam fora de alcance em 2027. A entrada por dispensa continua sendo o caminho até o meio do ano.
-- **Lote global com itens que não fazemos.** Quando o lote junta DOU, jornal e e-mail e o edital veda consórcio e subcontratação, não participamos.
+- **Lote global com itens que não fazemos.** Quando o lote inclui DOU, jornal, e-mail ou cadastro de fornecedores e o edital veda consórcio ou subcontratação, a Mencer fica fora.
 - **Diário depende de lei municipal.** Sem a lei que institui o Diário eletrônico, o módulo não entra em produção. A demonstração não depende dela.
 - **Dispensa por valor.** O limite de 2026 é R$ 65.492,11 (Plano Norte 8.1); o de 2027 sai por decreto e precisa ser conferido antes de cada proposta. O pacote completo cabe, mas o somatório anual da prefeitura pode impedir.
 - **Mata de São João tem selo Diamante.** Uma prefeitura que já tem nota máxima troca de fornecedor por preço e qualidade, não por transparência. O argumento de venda muda nesses casos.
