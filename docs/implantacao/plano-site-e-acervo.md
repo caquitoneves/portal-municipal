@@ -20,6 +20,8 @@
 
 Evidência para a demonstração deve trazer URL, tela esperada e o percurso para reproduzir. A matriz descreve o que o produto entrega e o que depende da prefeitura. Os códigos dos demais critérios entram após conferência na Cartilha aplicável.
 
+**Matriz completa, com a página da Cartilha de cada critério:** [matriz-pntp-m2a.md](../demo/matriz-pntp-m2a.md) (01/12/2026).
+
 ## Estudo da migração de notícias (estacionado até haver cliente)
 
 | Origem | Primeira opção | O que conferir |
