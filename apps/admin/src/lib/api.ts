@@ -1,5 +1,10 @@
 import {
   adminAppearanceSchema,
+  gazetteAdminSchema,
+  gazettePreviewSchema,
+  gazetteReceiptSchema,
+  type GazetteAct,
+  type GazetteActInput,
   radarDashboardSchema,
   radarReportSchema,
   type RadarEvidence,
@@ -79,6 +84,29 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  gazette: (orgId: string) => request("gazette", gazetteAdminSchema, { orgId }),
+  gazetteSave: (orgId: string, act: GazetteActInput, editing: GazetteAct | null) =>
+    request("gazette/acts" + (editing ? "/" + editing.id : ""), gazetteReceiptSchema, {
+      orgId,
+      method: editing ? "PATCH" : "POST",
+      body: editing ? { act, revision: editing.revision } : act,
+    }),
+  gazetteAction: (orgId: string, act: GazetteAct, action: "submit" | "approve") =>
+    request("gazette/acts/" + act.id + "/action", gazetteReceiptSchema, {
+      orgId,
+      method: "POST",
+      body: { action, revision: act.revision },
+    }),
+  gazettePreview: (orgId: string, actIds: string[]) =>
+    request("gazette/preview", gazettePreviewSchema, { orgId, method: "POST", body: { actIds } }),
+  gazettePublish: (orgId: string, actIds: string[], previewHash: string) =>
+    request("gazette/publish", gazetteReceiptSchema, {
+      orgId,
+      method: "POST",
+      body: { actIds, previewHash, confirm: true },
+    }),
+  gazetteRetry: (orgId: string) =>
+    request("gazette/retry", gazetteReceiptSchema, { orgId, method: "POST" }),
   radar: (orgId: string) => request("radar", radarDashboardSchema, { orgId }),
   verifyRadar: (orgId: string) =>
     request("radar/verify", radarReportSchema, { orgId, method: "POST" }),

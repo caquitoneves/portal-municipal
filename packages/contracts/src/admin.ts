@@ -8,6 +8,7 @@ export const orgRoleSchema = z.enum([
   "implantacao",
   "sic",
   "ouvidor",
+  "diario_responsavel",
 ]);
 export const adminMembershipSchema = z.object({
   orgId: z.uuid(),

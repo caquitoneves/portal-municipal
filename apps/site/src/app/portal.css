@@ -1612,3 +1612,41 @@ h3 {
   background: #ff0;
   color: #000;
 }
+
+/* Diário Oficial */
+.diario-acervo {
+  overflow-wrap: anywhere;
+}
+.diario-acervo section {
+  margin-block: 1.8rem;
+}
+.diario-form {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  margin-block: 1rem;
+}
+.diario-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+.diario-form input,
+.diario-form select,
+.diario-form button {
+  min-inline-size: 0;
+  border: 1px solid currentColor;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.diario-form button {
+  justify-self: start;
+  align-self: end;
+  cursor: pointer;
+  font-weight: 700;
+}
+.diario-ato {
+  white-space: pre-wrap;
+}

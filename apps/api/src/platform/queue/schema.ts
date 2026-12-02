@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 export const queueSchema = "portal_queue";
 export const queueName = "site-revalidation";
 export const noticeQueueName = "attendance-notices";
+export const gazetteQueueName = "gazette-pdf";
 
 export async function prepareRevalidationQueue(ownerUrl: string) {
   const boss = new PgBoss({
@@ -19,6 +20,12 @@ export async function prepareRevalidationQueue(ownerUrl: string) {
       retryDelay: 2,
       retryBackoff: true,
       retryDelayMax: 60,
+    });
+    await boss.createQueue(gazetteQueueName, {
+      expireInSeconds: 90,
+      retryLimit: 4,
+      retryDelay: 3,
+      retryBackoff: true,
     });
     await boss.createQueue(noticeQueueName, {
       retryLimit: 5,

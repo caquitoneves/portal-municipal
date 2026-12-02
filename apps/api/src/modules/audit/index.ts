@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { auditEvents, type AuditSnapshot } from "../../platform/db/schema/audit.ts";
+import { gazetteEditions, gazetteReleases } from "../../platform/db/schema/gazette.ts";
 import { siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
 import { transparencyPublications } from "../../platform/db/schema/transparency.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
@@ -101,8 +102,34 @@ export async function verifyAuditChain(tx: OrgTransaction): Promise<boolean> {
     previous = event.hash;
   }
   return (
-    (await verifyPublications(tx, events)) && (await verifyTransparencyPublications(tx, events))
+    (await verifyPublications(tx, events)) &&
+    (await verifyTransparencyPublications(tx, events)) &&
+    (await verifyGazettePublications(tx, events))
   );
+}
+
+async function verifyGazettePublications(tx: OrgTransaction, events: AuditEvent[]) {
+  const unverified = new Map(
+    events
+      .filter(
+        (event) => event.action === "gazette.publish" || event.action === "gazette.errata.publish",
+      )
+      .map((event) => [event.objectId, event.publishedHash]),
+  );
+  const editions = await tx
+    .select({
+      id: gazetteEditions.id,
+      hash: gazetteEditions.hash,
+      snapshot: gazetteReleases.snapshot,
+    })
+    .from(gazetteEditions)
+    .innerJoin(gazetteReleases, eq(gazetteEditions.id, gazetteReleases.id));
+  for (const edition of editions) {
+    if (unverified.get(edition.id) !== hashPublishedContent([edition.snapshot, edition.hash]))
+      return false;
+    unverified.delete(edition.id);
+  }
+  return unverified.size === 0;
 }
 
 async function verifyTransparencyPublications(

@@ -186,10 +186,12 @@ try {
         tx
           .insert(orgModules)
           .values(
-            ["transparencia", "esic", "acesso-informacao", "ouvidoria"].map((module) => ({
-              orgId: tenant.orgId,
-              module,
-            })),
+            ["transparencia", "esic", "acesso-informacao", "ouvidoria", "diario-oficial"].map(
+              (module) => ({
+                orgId: tenant.orgId,
+                module,
+              }),
+            ),
           )
           .onConflictDoNothing(),
       );

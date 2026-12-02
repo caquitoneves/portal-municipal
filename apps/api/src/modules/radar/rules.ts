@@ -122,6 +122,29 @@ export const rules: Record<RadarItemId, Definition> = {
       "Confira os anexos aplicáveis, anexe a evidência e confirme a conferência.",
     ],
   },
+  "diario-atualidade": {
+    criterion: "Controle interno D4",
+    label: "Atualidade do Diário Oficial",
+    level: "automatic",
+    weight: 10,
+    source: "https://pntp.atricon.org.br/o-programa/",
+    steps: [
+      "Confira as matérias aprovadas e feche a próxima edição do Diário.",
+      "Atualize o Radar.",
+    ],
+  },
+  "diario-acervo": {
+    criterion: "Controle interno D4",
+    label: "Atos acessíveis no Diário Oficial",
+    level: "automatic",
+    weight: 10,
+    source: "https://pntp.atricon.org.br/o-programa/",
+    steps: [
+      "Confira os atos e o PDF da última edição no acervo.",
+      "Se o PDF estiver indisponível, restaure a cópia íntegra.",
+      "Atualize o Radar.",
+    ],
+  },
   "relatorio-rgf": {
     criterion: "11.5",
     label: "RGF com anexos obrigatórios",

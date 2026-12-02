@@ -72,13 +72,14 @@ export const gazetteSnapshotSchema = gazetteReferenceSchema.extend({
   acts: z.array(actSnapshot).min(1),
 });
 export const gazettePreviewSchema = z.object({
-  edition: gazetteSnapshotSchema,
+  edition: gazetteSnapshotSchema.omit({ id: true }),
   previewHash: gazetteHashSchema,
 });
 export const gazettePublishedSchema = gazetteSnapshotSchema.extend({
   hash: gazetteHashSchema,
   publishedAt: z.iso.datetime(),
   erratas: z.array(gazetteReferenceSchema.extend({ id: z.uuid() })),
+  originals: z.array(gazetteReferenceSchema.extend({ id: z.uuid() })),
 });
 export const gazetteArchiveSchema = z.object({
   latest: gazettePublishedSchema.nullable(),
@@ -103,6 +104,10 @@ export const gazetteVerificationSchema = z.object({
   matches: z.boolean().nullable(),
 });
 
+export const gazetteReceiptSchema = z.object({ id: z.uuid() });
+
+export type GazetteAct = z.infer<typeof gazetteActSchema>;
+export type GazettePreview = z.infer<typeof gazettePreviewSchema>;
 export type GazetteActInput = z.infer<typeof gazetteActInputSchema>;
 export type GazetteSnapshot = z.infer<typeof gazetteSnapshotSchema>;
 export type GazettePublished = z.infer<typeof gazettePublishedSchema>;

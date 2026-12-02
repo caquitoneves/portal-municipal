@@ -5,7 +5,10 @@ import {
   type RadarItemId,
   type RadarReport,
 } from "@portal/contracts";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { gazetteReleases } from "../../platform/db/schema/gazette.ts";
+import type { MediaStorage } from "../../platform/storage/local-storage.ts";
+import { digestPdf, pdfKey, publicationRows } from "../gazette/editions.ts";
 import { dateInBahia, remainingDays } from "../../platform/attendance/terms.ts";
 import { orgAppearance } from "../../platform/db/schema/appearance.ts";
 import { manifestations } from "../../platform/db/schema/ombudsman.ts";
@@ -50,6 +53,7 @@ function summarize(
 export async function evaluate(
   tx: OrgTransaction,
   now: Date,
+  readGazettePdf: (key: string) => ReturnType<MediaStorage["read"]>,
 ): Promise<{
   report: RadarReport;
   contact?: string;
@@ -177,6 +181,34 @@ export async function evaluate(
     };
   }
 
+  let gazetteFresh = outside();
+  let gazetteAccessible = outside();
+  if (active.has("diario-oficial")) {
+    const [latest] = await publicationRows(tx)
+      .orderBy(desc(gazetteReleases.year), desc(gazetteReleases.number))
+      .limit(1);
+    gazetteFresh = check(false, "/diario-oficial · nenhuma edição publicada.");
+    gazetteAccessible = gazetteFresh;
+    if (latest) {
+      const edition = latest.snapshot;
+      const route = "/diario-oficial/" + edition.year + "/" + edition.number;
+      const age = remainingDays(edition.date, today);
+      const pdf = await readGazettePdf(pdfKey(edition.id, latest.hash)).catch(() => null);
+      const intact = pdf !== null && digestPdf(pdf) === latest.hash;
+      gazetteFresh = check(
+        age >= 0 && age <= 30,
+        route + " · data da edição: " + edition.date + " · janela interna de 30 dias.",
+      );
+      gazetteAccessible = check(
+        edition.acts.length > 0 && intact,
+        route +
+          " · " +
+          edition.acts.length +
+          " ato(s) indexados · " +
+          (intact ? "PDF íntegro." : "PDF indisponível para conferência."),
+      );
+    }
+  }
   const units = site.filter((row) => row.kind === "org-unit" && row.published !== null).length;
   const results: Record<RadarItemId, Observation> = {
     receitas: freshness("receitas"),
@@ -216,6 +248,8 @@ export async function evaluate(
     },
     "relatorio-rreo": document("relatorio-rreo"),
     "relatorio-rgf": document("relatorio-rgf"),
+    "diario-atualidade": gazetteFresh,
+    "diario-acervo": gazetteAccessible,
   };
   const items: RadarItem[] = radarItemId.options
     .map((id) => ({ id, ...rules[id], attachment: null, ...results[id] }))

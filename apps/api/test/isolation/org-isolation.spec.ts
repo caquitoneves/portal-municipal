@@ -7,6 +7,11 @@ import {
   manifestationDetailSchema,
   radarDashboardSchema,
   radarReportSchema,
+  gazetteAdminSchema,
+  gazetteArchiveSchema,
+  gazettePreviewSchema,
+  gazetteReceiptSchema,
+  gazetteVerificationSchema,
   type SitePayload,
   manifestationListSchema,
   manifestationPublicSchema,
@@ -58,6 +63,9 @@ const schemaTables = {
   global: ["login_attempts", "memberships", "org_domains", "orgs", "sessions", "users"],
   scoped: [
     "audit_events",
+    "gazette_acts",
+    "gazette_editions",
+    "gazette_releases",
     "ombudsman_requests",
     "org_appearance",
     "org_holidays",
@@ -600,6 +608,196 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await web.close();
     }
   });
+
+  it("D4: fecha edições imutáveis com PDF, errata, sequência e isolamento", async () => {
+    const storage = await mkdtemp(join(tmpdir(), "portal-d4-"));
+    const { rows: orgs } = await owner!.query<{ id: string; slug: string }>(
+      "insert into portal.orgs (slug, name) values ('d4-a','Diário fictício A'),('d4-b','Diário fictício B') returning id, slug",
+    );
+    for (const org of orgs) {
+      await owner!.query("insert into portal.org_domains values ($1,$2)", [
+        org.slug + ".localhost",
+        org.id,
+      ]);
+      await app!.withOrg(org.id, (tx) =>
+        tx.insert(orgModules).values({ orgId: org.id, module: "diario-oficial" }),
+      );
+    }
+    const [orgA, orgB] = orgs;
+    const email = "diario-fixture@example.test";
+    const { rows } = await owner!.query<{ id: string }>(
+      "insert into portal.users (email,password_hash) values ($1,$2) returning id",
+      [email, await hash(password)],
+    );
+    for (const { id } of orgs)
+      await owner!.query("insert into portal.memberships values ($1,$2,'admin')", [
+        rows[0]!.id,
+        id,
+      ]);
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+        API_STORAGE_DIR: storage,
+        GAZETTE_DEMO: "1",
+      }),
+    );
+    await web.init();
+    try {
+      const login = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email, password },
+      });
+      expect(login.statusCode).toBe(200);
+      const headers = { origin, cookie: String(login.headers["set-cookie"]).split(";")[0]! };
+      async function post(path: string, payload?: Record<string, unknown>) {
+        return web.inject({
+          method: "POST",
+          url: "/api/admin/" + path,
+          headers,
+          ...(payload ? { payload } : {}),
+        });
+      }
+      async function select(orgId: string) {
+        expect((await post("session/org", { orgId })).statusCode).toBe(200);
+      }
+      async function act(title: string, kind = "ordinance", correctionOf: string | null = null) {
+        const result = await post("gazette/acts", {
+          title,
+          kind,
+          correctionOf,
+          department: "Gabinete fictício",
+          body: "Texto de teste com a expressão feira-livre.",
+        });
+        expect(result.statusCode, result.body).toBe(201);
+        const { id } = gazetteReceiptSchema.parse(result.json());
+        for (const [action, revision] of [
+          ["submit", 1],
+          ["approve", 2],
+        ] as const) {
+          const transition = await post("gazette/acts/" + id + "/action", { action, revision });
+          expect(transition.statusCode, transition.body).toBe(201);
+        }
+        return id;
+      }
+      const read = (org: typeof orgA, suffix = "") =>
+        web.inject({
+          method: "GET",
+          url: "/api/public/gazette/" + org!.slug + ".localhost" + suffix,
+        });
+      async function preview(actIds: string[], number: number) {
+        const result = await post("gazette/preview", { actIds });
+        expect(result.statusCode, result.body).toBe(200);
+        const data = gazettePreviewSchema.parse(result.json());
+        expect(data.edition.number).toBe(number);
+        expect(data.edition.acts.map((entry) => entry.id)).toEqual(actIds);
+        return { data, payload: { actIds, confirm: true, previewHash: data.previewHash } };
+      }
+      async function visible(org: typeof orgA, suffix: string) {
+        return vi.waitFor(
+          async () => {
+            const response = await read(org, suffix);
+            expect(response.statusCode, response.body).toBe(200);
+            return gazetteVerificationSchema.parse(response.json());
+          },
+          { timeout: 20000, interval: 200 },
+        );
+      }
+      await select(orgA!.id);
+      const acts = [];
+      for (const title of ["Portaria da feira", "Portaria do gabinete", "Portaria da secretaria"])
+        acts.push(await act(title));
+      const original = await preview(acts, 1);
+      const year = original.data.edition.year;
+      const base = "/edition/" + year + "/";
+      expect(
+        (await post("gazette/publish", { ...original.payload, confirm: false })).statusCode,
+      ).toBe(400);
+      expect(
+        (await post("gazette/publish", { ...original.payload, previewHash: "f".repeat(64) }))
+          .statusCode,
+      ).toBe(409);
+      const concurrent = await Promise.all([
+        post("gazette/publish", original.payload),
+        post("gazette/publish", original.payload),
+      ]);
+      expect(concurrent.map((item) => item.statusCode).sort()).toEqual([202, 409]);
+      const first = await visible(orgA, base + "1");
+      expect(first.intact).toBe(true);
+      const pdf = await read(orgA, base + "1/pdf");
+      expect(pdf.statusCode).toBe(200);
+      expect(pdf.rawPayload.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(createHash("sha256").update(pdf.rawPayload).digest("hex")).toBe(first.edition.hash);
+      expect((await visible(orgA, base + "1?hash=" + first.edition.hash)).matches).toBe(true);
+      expect((await visible(orgA, base + "1?hash=" + "0".repeat(64))).matches).toBe(false);
+      const items = await web.inject({ method: "GET", url: "/api/admin/radar", headers });
+      expect(
+        radarDashboardSchema
+          .parse(items.json())
+          .current.items.filter(
+            (item) => item.id === "diario-atualidade" || item.id === "diario-acervo",
+          )
+          .map((item) => item.status),
+      ).toEqual(["passed", "passed"]);
+      await expect(
+        admin!.query("update portal.gazette_editions set hash=$1 where id=$2", [
+          "0".repeat(64),
+          first.edition.id,
+        ]),
+      ).rejects.toThrow(/imutáveis/);
+      await expect(
+        admin!.query("delete from portal.gazette_releases where id=$1", [first.edition.id]),
+      ).rejects.toThrow(/imutáveis/);
+      await expect(
+        admin!.query("update portal.gazette_acts set body='editado' where id=$1", [acts[0]]),
+      ).rejects.toThrow(/imutável/);
+      await expect(
+        rawApp!.query("delete from portal.gazette_editions where id=$1", [first.edition.id]),
+      ).rejects.toThrow(/permission denied/);
+      const correction = await act("Errata da feira", "errata", first.edition.id);
+      const errata = await preview([correction], 2);
+      expect((await post("gazette/publish", errata.payload)).statusCode).toBe(202);
+      const second = await visible(orgA, base + "2");
+      expect(second.edition.originals.map((ref) => ref.id)).toEqual([first.edition.id]);
+      const again = await visible(orgA, base + "1");
+      expect(again.edition.erratas.map((ref) => ref.id)).toEqual([second.edition.id]);
+      expect((await read(orgA, base + "1/pdf")).rawPayload.equals(pdf.rawPayload)).toBe(true);
+      const filter = "?date=" + first.edition.date + "&number=1&kind=ordinance&query=feira-livre";
+      const archive = gazetteArchiveSchema.parse((await read(orgA, filter)).json());
+      expect(archive.latest?.number).toBe(2);
+      expect(archive.editions.map((edition) => edition.number)).toEqual([1]);
+      expect(await app!.withOrg(orgA!.id, verifyAuditChain)).toBe(true);
+      await select(orgB!.id);
+      expect((await read(orgB, base + "1")).statusCode).toBe(404);
+      expect(
+        gazetteAdminSchema.parse(
+          (await web.inject({ method: "GET", url: "/api/admin/gazette", headers })).json(),
+        ).acts,
+      ).toEqual([]);
+      expect(
+        (
+          await post("gazette/acts", {
+            title: "Errata cruzada",
+            kind: "errata",
+            correctionOf: first.edition.id,
+            department: "Gabinete",
+            body: "Texto fictício",
+          })
+        ).statusCode,
+      ).toBe(404);
+      const independent = await preview([await act("Portaria de outro órgão")], 1);
+      expect((await post("gazette/publish", independent.payload)).statusCode).toBe(202);
+      const own = await visible(orgB, base + "1");
+      expect(own.edition.acts[0]?.title).toBe("Portaria de outro órgão");
+      expect(own.edition.id).not.toBe(first.edition.id);
+    } finally {
+      await web.close();
+      await rm(storage, { recursive: true, force: true });
+    }
+  }, 90000);
 
   it("D6: calcula o recorte, confirma evidência, reflete o D1 e protege o relatório por órgão", async () => {
     const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
@@ -1666,6 +1864,9 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
   it("barra tabelas novas ou sem FORCE RLS na varredura do catálogo", async () => {
     expect(await inspectTables(admin!)).toEqual([
       expect.objectContaining({ name: "audit_events" }),
+      expect.objectContaining({ name: "gazette_acts", forced: true }),
+      expect.objectContaining({ name: "gazette_editions", forced: true }),
+      expect.objectContaining({ name: "gazette_releases", forced: true }),
       expect.objectContaining({ name: "login_attempts" }),
       expect.objectContaining({ name: "memberships" }),
       expect.objectContaining({ name: "ombudsman_requests", forced: true, scopedPolicy: true }),

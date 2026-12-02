@@ -23,6 +23,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import { z } from "zod";
 import { AdminAccess } from "../../platform/auth/admin-access.ts";
+import { LocalStorage } from "../../platform/storage/local-storage.ts";
 import { AttendanceNotices } from "../../platform/attendance/notices.ts";
 import {
   radarAlerts,
@@ -94,13 +95,16 @@ export class AdminRadarController {
   constructor(
     @Inject(AdminAccess) private readonly admin: AdminAccess,
     @Inject(AttendanceNotices) private readonly notices: AttendanceNotices,
+    @Inject(LocalStorage) private readonly storage: LocalStorage,
   ) {}
 
   @Get()
   @Header("Cache-Control", "no-store")
   dashboard(@Req() req: FastifyRequest) {
-    return this.admin.run(req, roles, async (tx) => {
-      const { report: current, brokenLinks } = await evaluate(tx, new Date(Date.now()));
+    return this.admin.run(req, roles, async (tx, { orgId }) => {
+      const { report: current, brokenLinks } = await evaluate(tx, new Date(Date.now()), (key) =>
+        this.storage.read(orgId, key),
+      );
       const history = (
         await tx
           .select({ report: radarReports.report })
@@ -121,7 +125,9 @@ export class AdminRadarController {
   @Header("Cache-Control", "no-store")
   verify(@Req() req: FastifyRequest) {
     return this.admin.run(req, roles, async (tx, { orgId }) => {
-      const { report, contact } = await evaluate(tx, new Date(Date.now()));
+      const { report, contact } = await evaluate(tx, new Date(Date.now()), (key) =>
+        this.storage.read(orgId, key),
+      );
       await tx
         .insert(radarReports)
         .values({ orgId, month: report.month, report })

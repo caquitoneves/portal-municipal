@@ -23,11 +23,18 @@ import {
 import { AdminSicController, PublicSicController } from "./modules/sic/sic.controller.ts";
 import { AttendanceNotices } from "./platform/attendance/notices.ts";
 import { AdminRadarController } from "./modules/radar/radar.controller.ts";
+import {
+  AdminGazetteController,
+  PublicGazetteController,
+} from "./modules/gazette/gazette.controller.ts";
+import { GazetteWorker } from "./modules/gazette/gazette-worker.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
   controllers: [
     HealthController,
+    AdminGazetteController,
+    PublicGazetteController,
     AdminRadarController,
     PublicSicController,
     AdminSicController,
@@ -52,6 +59,7 @@ export class AppModule {
         DatabaseService,
         RevalidationQueue,
         AttendanceNotices,
+        GazetteWorker,
         AdminAccess,
         LocalStorage,
         PublicOrganizations,

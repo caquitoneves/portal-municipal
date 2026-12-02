@@ -188,6 +188,11 @@ Leis, decretos, portarias, resoluções e outros tipos configuráveis, com:
 
 **D4 em demonstração:** edição fictícia com marca visível “Edição de demonstração”, em PDF comum sem assinatura. A requisição HTTP registra o fechamento e enfileira um job idempotente do pg-boss, devolvendo o estado pendente. O worker recebe o identificador do órgão e da edição, renderiza o HTML com Playwright e grava o PDF no armazenamento local e seu SHA-256 antes de publicar. A API consulta o estado e serve a edição concluída. O Chromium roda no worker, isolado de `apps/diag` e fora da requisição HTTP. PDF/A, validação, assinatura e o serviço Java entram na produção.
 
+**Persistência da demonstração:** `gazette_acts`, `gazette_releases` e `gazette_editions` usam RLS com FORCE. O editor registra e envia matérias, o publicador aprova e o responsável do Diário confirma a montagem. Administração pode executar as três etapas na demo. A API confere o hash da prévia e reserva o próximo número do ano sob lock do órgão. Há uma reserva pendente por órgão e a fila permite recuperá-la com o mesmo número. O acervo recebe a edição quando a transação final confirma o PDF e registra o evento. Triggers bloqueiam alterações e exclusões das reservas, das edições e das matérias vinculadas.
+
+O worker imprime HTML escapado no Chromium em PDF A4 com texto pesquisável e marca de demonstração. O arquivo é gravado por chave que contém o SHA-256, com escrita exclusiva. A trilha encadeada inclui a impressão digital do conteúdo fechado e do SHA-256 do PDF. O acervo resolve o órgão pelo domínio e filtra por data, número, tipo e texto do ato. A verificação pública recalcula o SHA-256 sobre os bytes servidos e compara um hash informado quando houver. As erratas saem em edições posteriores, com links em ambos os sentidos. O Radar confere a última edição na janela interna de 30 dias e verifica a presença dos atos e a integridade do PDF. [Playwright, geração de PDF](https://playwright.dev/docs/api/class-page#page-pdf)
+
+
 **Pré-requisito legal em produção:** lei municipal que institui o Diário eletrônico como meio oficial. O produto oferece um modelo de minuta, que não é parecer jurídico: a procuradoria do município revisa. O módulo só fica ativo depois que a lei é cadastrada.
 
 **Fluxo:**
