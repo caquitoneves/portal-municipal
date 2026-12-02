@@ -14,18 +14,22 @@ export function Interna({
   titulo,
   trilha,
   meta,
+  resumo,
+  acoes,
   busca = true,
   children,
 }: {
   titulo: string;
   trilha: Passo[];
   meta?: ReactNode;
+  resumo?: string;
+  acoes?: readonly Passo[];
   busca?: boolean;
   children: ReactNode;
 }) {
   return (
     <>
-      <div className="faixa-titulo">
+      <div className={resumo ? "faixa-titulo faixa-servico" : "faixa-titulo"}>
         <div className="wrap">
           <nav aria-label="Caminho da página">
             <ol className="trilha">
@@ -44,6 +48,16 @@ export function Interna({
           </nav>
           {meta && <p className="meta">{meta}</p>}
           <h1>{titulo}</h1>
+          {resumo && <p className="servico-resumo">{resumo}</p>}
+          {!!acoes?.length && (
+            <div className="servico-acoes">
+              {acoes.map(({ href, rotulo }) => (
+                <a key={href} className="servico-acao" href={href}>
+                  {rotulo}
+                </a>
+              ))}
+            </div>
+          )}
           {busca && <PortalSearch className="campo busca-interna" />}
         </div>
       </div>

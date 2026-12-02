@@ -9,6 +9,7 @@ import {
   type RadarItem,
   type RadarReport,
 } from "@portal/contracts";
+import { ModuleHeader, ModuleLoading } from "../module-header.tsx";
 import { adminApi, errorMessage } from "../../lib/api.ts";
 import { RadarRisks } from "./risks.tsx";
 
@@ -385,8 +386,20 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
     expiry.mutate(new FormData(form), { onSuccess: () => form.reset() });
   }
   return (
-    <section className="workspace radar-workspace" aria-labelledby="radar-title">
-      <h1 id="radar-title">Radar PNTP</h1>
+    <section className="workspace module-workspace radar-workspace" aria-labelledby="radar-title">
+      <ModuleHeader
+        id="radar-title"
+        title="Radar PNTP"
+        description="Veja onde agir primeiro e simule o impacto das correções."
+      >
+        {current && (
+          <nav aria-label="Atalhos do Radar" className="module-shortcuts">
+            <a href="#radar-simulator-title">Simular nota</a>
+            <a href="#radar-alerts">Vencimentos</a>
+            <a href="#radar-history">Relatórios</a>
+          </nav>
+        )}
+      </ModuleHeader>
       <p className="aviso demo">
         Demonstração. Nota estimada interna do recorte verificado, sem valor de avaliação ou
         certificação pelo Tribunal de Contas.
@@ -401,7 +414,7 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
           {message}
         </p>
       )}
-      {dashboard.isPending && <p role="status">Verificando o órgão…</p>}
+      {dashboard.isPending && <ModuleLoading>Verificando o órgão…</ModuleLoading>}
       {current && (
         <>
           <RadarRisks report={current} brokenLinks={dashboard.data?.brokenLinks ?? []} />

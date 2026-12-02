@@ -9,13 +9,15 @@ export default async function OuvidoriaPage() {
   const { appearance } = await visibleAppearance(await ombudsmanHost());
   const { endereco, horario, telefone, email } = appearance.perfil;
   return (
-    <Interna titulo="Ouvidoria Municipal" trilha={[]} busca={false}>
-      <div className="leitura conteudo-texto">
+    <Interna
+      titulo="Ouvidoria Municipal"
+      trilha={[]}
+      busca={false}
+      resumo="Envie uma reclamação, denúncia, sugestão, elogio ou solicitação sobre os serviços da prefeitura."
+      acoes={[{ href: ombudsmanPath + "/manifestar", rotulo: "Registrar uma manifestação" }]}
+    >
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Use apenas informações fictícias.</p>
-        <p>
-          A Ouvidoria recebe reclamações, denúncias, sugestões, elogios e solicitações sobre os
-          serviços da prefeitura.
-        </p>
         <dl>
           <dt>Unidade responsável</dt>
           <dd>Ouvidoria Municipal</dd>
@@ -46,7 +48,6 @@ export default async function OuvidoriaPage() {
             </>
           )}
         </dl>
-        <a href={ombudsmanPath + "/manifestar"}>Registrar uma manifestação</a>
       </div>
     </Interna>
   );

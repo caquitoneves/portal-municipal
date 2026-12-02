@@ -13,7 +13,7 @@ export default async function ManifestationPage() {
       trilha={[{ href: ombudsmanPath, rotulo: "Ouvidoria" }]}
       busca={false}
     >
-      <div className="leitura conteudo-texto">
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Preencha com dados fictícios.</p>
         <p>
           O nome é opcional para denúncias. O e-mail recebe os avisos de teste, e a resposta fica no

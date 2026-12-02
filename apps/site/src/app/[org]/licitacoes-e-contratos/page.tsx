@@ -103,8 +103,14 @@ export default async function ProcurementPage({
   const exportQuery = filter.success && params.size ? "?" + params.toString() : "";
 
   return (
-    <Interna titulo="Licitações e contratos" trilha={[]} busca={false}>
-      <div className="leitura conteudo-texto diario-acervo">
+    <Interna
+      titulo="Licitações e contratos"
+      trilha={[]}
+      busca={false}
+      resumo="Consulte os processos, baixe avisos e editais e exporte os resultados."
+      acoes={[{ href: "#procurement-search", rotulo: "Consultar contratações" }]}
+    >
+      <div className="leitura conteudo-texto servico-conteudo diario-acervo">
         <p className="selo-demo">{pncpWarning} Os processos exibem código local de simulação.</p>
         <section aria-labelledby="procurement-search">
           <h2 id="procurement-search">Consultar contratações</h2>
@@ -139,7 +145,12 @@ export default async function ProcurementPage({
               Palavra-chave{" "}
               <input name="query" type="search" maxLength={160} defaultValue={query.query ?? ""} />
             </label>
-            <button type="submit">Buscar contratações</button>
+            <div className="servico-filtro-acoes">
+              <button type="submit">Buscar contratações</button>
+              {params.size > 0 && (
+                <a href={procurementPath + "#procurement-search"}>Limpar filtros</a>
+              )}
+            </div>
           </form>
           {!filter.success && <p role="alert">Confira os filtros informados.</p>}
         </section>

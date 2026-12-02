@@ -38,7 +38,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const pedido = sicPublicSchema.parse(await raw.json());
   return (
     <Interna titulo="Acompanhar pedido e-SIC" trilha={[{ href: sicPath, rotulo: "e-SIC" }]}>
-      <div className="leitura conteudo-texto">
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Este pedido contém dados fictícios.</p>
         <p>Guarde o endereço desta página. Quem tiver o link poderá consultar o pedido.</p>
         <dl>

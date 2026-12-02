@@ -36,7 +36,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       trilha={[{ href: ombudsmanPath, rotulo: "Ouvidoria" }]}
       busca={false}
     >
-      <div className="leitura conteudo-texto">
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Esta manifestação contém dados fictícios.</p>
         <p>Guarde o endereço desta página. Quem tiver o link poderá consultar a manifestação.</p>
         <dl>

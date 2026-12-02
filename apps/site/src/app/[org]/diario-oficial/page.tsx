@@ -48,10 +48,16 @@ export default async function GazettePage({
   };
 
   return (
-    <Interna titulo="Diário Oficial Eletrônico" trilha={[]} busca={false}>
-      <div className="leitura conteudo-texto diario-acervo">
+    <Interna
+      titulo="Diário Oficial Eletrônico"
+      trilha={[]}
+      busca={false}
+      resumo="Consulte as edições, verifique a integridade dos PDFs e encontre as erratas vinculadas."
+      acoes={[{ href: "#diario-archive", rotulo: "Buscar no acervo" }]}
+    >
+      <div className="leitura conteudo-texto servico-conteudo diario-acervo">
         <p className="selo-demo">{gazetteWarning}</p>
-        <section aria-labelledby="diario-latest">
+        <section className="servico-destaque" aria-labelledby="diario-latest">
           <h2 id="diario-latest">Edição mais recente</h2>
           {archive.latest ? (
             <LinkEdition edition={archive.latest} />
@@ -100,7 +106,10 @@ export default async function GazettePage({
                 defaultValue={filter.success ? filter.data.query : ""}
               />
             </label>
-            <button type="submit">Buscar edições</button>
+            <div className="servico-filtro-acoes">
+              <button type="submit">Buscar edições</button>
+              {query.size > 0 && <a href={diaryPath + "#diario-archive"}>Limpar filtros</a>}
+            </div>
           </form>
           {!filter.success && <p role="alert">Confira os filtros informados e tente novamente.</p>}
           <h3>Resultados do acervo</h3>

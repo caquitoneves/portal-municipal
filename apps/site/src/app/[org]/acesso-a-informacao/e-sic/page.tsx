@@ -15,7 +15,7 @@ export default async function PedidoPage() {
       titulo="Fazer um pedido de informação"
       trilha={[{ href: "/acesso-a-informacao", rotulo: "SIC" }]}
     >
-      <div className="leitura conteudo-texto">
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Preencha com dados fictícios.</p>
         <p>
           Descreva qual informação deseja receber. Após o envio, guarde o link privado de

@@ -61,6 +61,11 @@ export default async function ConsultaPage({ params, searchParams }: Props) {
       titulo={info.titulo}
       trilha={[{ href: "/transparencia", rotulo: "Transparência" }]}
       meta={info.criterio}
+      resumo={info.descricao}
+      acoes={[
+        { href: "#filtros-transparencia", rotulo: "Ir aos filtros" },
+        { href: "#resultado-transparencia", rotulo: "Ver resultados" },
+      ]}
       busca={false}
     >
       <div className="consulta">
@@ -79,18 +84,27 @@ export default async function ConsultaPage({ params, searchParams }: Props) {
             ))}
           </ul>
         </nav>
-        <p className="secao-descricao">{info.descricao}</p>
         {"erro" in consulta && (
           <p className="aviso-filtro" role="alert">
             {consulta.erro} A consulta abaixo está sem o filtro de credor.
           </p>
         )}
-        <Filtros
-          secao={secao}
-          meta={resposta.meta}
-          busca={"erro" in consulta ? semFiltro : busca}
-        />
-        <Tabela resposta={resposta} />
+        <section aria-labelledby="filtros-transparencia">
+          <h2 id="filtros-transparencia" className="consulta-subtitulo">
+            Filtros da consulta
+          </h2>
+          <Filtros
+            secao={secao}
+            meta={resposta.meta}
+            busca={"erro" in consulta ? semFiltro : busca}
+          />
+        </section>
+        <section aria-labelledby="resultado-transparencia">
+          <h2 id="resultado-transparencia" className="consulta-subtitulo">
+            Resultados da consulta
+          </h2>
+          <Tabela resposta={resposta} />
+        </section>
         <Paginacao
           meta={resposta.meta}
           base={base}

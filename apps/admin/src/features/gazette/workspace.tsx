@@ -9,6 +9,7 @@ import {
   type GazettePreview,
   type GazetteAct,
 } from "@portal/contracts";
+import { ModuleHeader, ModuleLoading } from "../module-header.tsx";
 import { adminApi, errorMessage } from "../../lib/api.ts";
 
 const states = { draft: "Rascunho", submitted: "Em revisão", approved: "Aprovada" };
@@ -80,8 +81,12 @@ export default function GazetteWorkspace({ org }: { org: AdminMembership }) {
   }
 
   return (
-    <section className="workspace" aria-labelledby="gazette-title">
-      <h1 id="gazette-title">Diário Oficial Eletrônico</h1>
+    <section className="workspace module-workspace" aria-labelledby="gazette-title">
+      <ModuleHeader
+        id="gazette-title"
+        title="Diário Oficial Eletrônico"
+        description="Prepare matérias, confira a edição e acompanhe a publicação."
+      />
       <p className="aviso demo">{gazetteWarning}</p>
       {message && (
         <p className="notice success" role="status">
@@ -93,7 +98,7 @@ export default function GazetteWorkspace({ org }: { org: AdminMembership }) {
           {formError || errorMessage(action.error ?? data.error)}
         </p>
       )}
-      {data.isPending && <p role="status">Carregando Diário…</p>}
+      {data.isPending && <ModuleLoading>Carregando Diário…</ModuleLoading>}
       {current && (
         <>
           <section className="radar-section" aria-labelledby="gazette-acts">

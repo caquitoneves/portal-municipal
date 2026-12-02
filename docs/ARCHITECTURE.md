@@ -415,6 +415,8 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 **Como chegar lá:**
 
 - React Server Components por padrão; JavaScript no cliente só em componentes interativos (busca, filtros, barra de acessibilidade);
+- As páginas de serviço da demonstração compartilham a faixa interna, os atalhos de tarefa e a hierarquia das consultas. A faixa é renderizada no servidor e reutiliza as cores e a tipografia do órgão. Os filtros públicos usam formulários GET e compartilham um endereço que pode ser retomado ou exportado.
+- Os módulos administrativos carregam o código ao abrir a rota. O formulário de licitações tem um arquivo JavaScript separado e é solicitado ao clicar em criar ou editar. A espera tem anúncio de status e o título recebe foco ao abrir. As animações de feedback e abertura respeitam a preferência por movimento reduzido. A mudança de alto contraste altera a cor imediatamente.
 - `next/image` com AVIF/WebP, tamanhos responsivos e imagens servidas pela CDN;
 - fontes do sistema, ou uma fonte variável auto-hospedada;
 - O site renderiza por requisição a partir do host e usa o cache de dados do Next.js para conteúdo publicado. A chave inclui host e ID do órgão, que a API confere na leitura. Publicação e retirada inserem um job do pg-boss na mesma transação do conteúdo. O worker envia ao `POST /api/revalidate` autenticado as informações da publicação, e o Next expira as tags `org:<id>` e, conforme o tipo, `org:<id>:page:<slug>` ou `org:<id>:news`. A próxima requisição após a expiração espera por dados novos. A busca consulta a API diretamente. No M2a, medir do clique em publicar até uma nova requisição à home exibir a notícia, incluindo a fila, em menos de 5 s. Testar que uma publicação no órgão A preserva o cache do órgão B.

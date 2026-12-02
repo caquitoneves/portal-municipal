@@ -33,7 +33,7 @@ export default async function ProtocolTracking({ params }: { params: Promise<{ t
       trilha={[{ href: protocolPath, rotulo: "Protocolo on-line" }]}
       busca={false}
     >
-      <div className="leitura conteudo-texto diario-acervo">
+      <div className="leitura conteudo-texto servico-conteudo diario-acervo">
         <p className="selo-demo">Demonstração. Guarde este link privado.</p>
         <dl>
           <dt>Número de protocolo</dt>

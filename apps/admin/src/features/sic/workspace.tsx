@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { AdminMembership, SicAction, SicDetail } from "@portal/contracts";
+import { ModuleHeader, ModuleLoading } from "../module-header.tsx";
 import { adminApi, errorMessage } from "../../lib/api.ts";
 
 const labels = {
@@ -183,8 +184,12 @@ export default function SicWorkspace({ org }: { org: AdminMembership }) {
   });
   const error = action.error ?? selected.error ?? requests.error ?? report.error;
   return (
-    <section className="workspace" aria-labelledby="sic-title">
-      <h1 id="sic-title">Pedidos do SIC</h1>
+    <section className="workspace module-workspace" aria-labelledby="sic-title">
+      <ModuleHeader
+        id="sic-title"
+        title="Pedidos do SIC"
+        description="Acompanhe prazos, responda pedidos de informação e consulte os recursos."
+      />
       <p className="aviso demo">Demonstração. Use apenas dados fictícios.</p>
       {error && (
         <p role="alert" className="notice error">
@@ -219,7 +224,7 @@ export default function SicWorkspace({ org }: { org: AdminMembership }) {
         </>
       ) : (
         <>
-          {requests.isPending && <p role="status">Carregando pedidos…</p>}
+          {requests.isPending && <ModuleLoading>Carregando pedidos…</ModuleLoading>}
           {requests.data?.length === 0 && <p>Nenhum pedido recebido.</p>}
           {!!requests.data?.length && (
             <table className="tabela">

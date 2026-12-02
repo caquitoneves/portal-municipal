@@ -36,7 +36,7 @@ export default async function GazetteEdition({
       trilha={[{ href: diaryPath, rotulo: "Diário Oficial" }]}
       busca={false}
     >
-      <div className="leitura conteudo-texto diario-acervo">
+      <div className="leitura conteudo-texto servico-conteudo diario-acervo">
         <p className="selo-demo">{gazetteWarning}</p>
         <p>
           {edition.organization} · {edition.date.split("-").reverse().join("/")}

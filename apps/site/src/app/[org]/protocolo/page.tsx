@@ -18,10 +18,17 @@ export default async function ProtocolPage({
   const catalog = protocolCatalogSchema.parse(await response.json());
   const { assunto } = await searchParams;
   return (
-    <Interna titulo="Protocolo on-line" trilha={[]} busca={false}>
-      <div className="leitura conteudo-texto diario-acervo">
+    <Interna
+      titulo="Protocolo on-line"
+      trilha={[]}
+      busca={false}
+      resumo="Registre um requerimento, anexe os documentos e guarde seu link privado de acompanhamento."
+      acoes={
+        catalog.length > 0 ? [{ href: "#protocol-open", rotulo: "Abrir requerimento" }] : undefined
+      }
+    >
+      <div className="leitura conteudo-texto servico-conteudo diario-acervo">
         <p className="selo-demo">Demonstração. Envie somente informações e arquivos fictícios.</p>
-        <p>Registre um requerimento e guarde o link privado para acompanhar a tramitação.</p>
         <section aria-labelledby="protocol-catalog">
           <h2 id="protocol-catalog">Assuntos na Carta de Serviços</h2>
           {catalog.length > 0 ? (

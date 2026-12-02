@@ -186,9 +186,12 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   }
 
   return (
-    <section aria-labelledby="transparencia-titulo" className="workspace carga-transparencia">
+    <section
+      aria-labelledby="transparencia-titulo"
+      className="workspace module-workspace carga-transparencia"
+    >
       {dialogoConfirmacao}
-      <div className="cabeca">
+      <div className="cabeca module-hero">
         <div>
           {etapa !== "envio" && (
             <button type="button" className="voltar" onClick={recomecar} disabled={ocupado}>

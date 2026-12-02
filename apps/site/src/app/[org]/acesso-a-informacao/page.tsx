@@ -10,10 +10,15 @@ export default async function SicPage() {
   const { appearance } = await visibleAppearance(host);
   const { endereco, horario, telefone, email } = appearance.perfil;
   return (
-    <Interna titulo="Serviço de Informação ao Cidadão" trilha={[]}>
-      <div className="leitura conteudo-texto">
+    <Interna
+      titulo="Serviço de Informação ao Cidadão"
+      trilha={[]}
+      busca={false}
+      resumo="Peça informações públicas da prefeitura e acompanhe a resposta pelo seu link privado."
+      acoes={[{ href: sicPath, rotulo: "Fazer um pedido de informação" }]}
+    >
+      <div className="leitura conteudo-texto servico-conteudo">
         <p className="selo-demo">Demonstração. Use apenas informações fictícias.</p>
-        <p>O SIC recebe e acompanha pedidos de acesso à informação da prefeitura.</p>
         <dl>
           <dt>Unidade responsável</dt>
           <dd>Serviço de Informação ao Cidadão (SIC)</dd>
@@ -44,7 +49,6 @@ export default async function SicPage() {
             </>
           )}
         </dl>
-        <a href={sicPath}>Fazer um pedido de informação</a>
       </div>
     </Interna>
   );

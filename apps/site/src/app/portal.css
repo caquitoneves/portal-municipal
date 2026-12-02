@@ -1669,3 +1669,182 @@ h3 {
   color: inherit;
   background: transparent;
 }
+
+/* Ações e conteúdo de serviço nas páginas internas */
+.faixa-servico {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.faixa-servico::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: min(30rem, 40%);
+  height: 70%;
+  background: var(--tom4);
+  clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%);
+  opacity: 0.28;
+  pointer-events: none;
+  content: "";
+}
+.servico-resumo {
+  max-width: 42ch;
+  margin: 0.7rem 0 0;
+  color: var(--tom1);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.55;
+}
+.servico-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+.servico-acao,
+.servico-conteudo .diario-form button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--tom1);
+  border-radius: 0.55rem;
+  background: var(--tom1);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+.servico-acao:hover,
+.servico-acao:focus-visible,
+.servico-conteudo .diario-form button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.servico-conteudo {
+  max-width: min(100%, 68rem);
+  padding-block: clamp(1.4rem, 4vw, 3rem);
+}
+.servico-conteudo > section {
+  margin-block: 1.15rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo, white);
+  scroll-margin-top: 1rem;
+}
+.servico-conteudo > section > :first-child {
+  margin-top: 0;
+}
+.servico-conteudo .servico-destaque {
+  border-inline-start: 4px solid var(--tom2);
+  background: var(--tom5);
+}
+.servico-conteudo > dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 0.45rem 1.2rem;
+  margin-block: 1.3rem;
+  padding: clamp(0.9rem, 3vw, 1.35rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  overflow-wrap: anywhere;
+}
+.servico-conteudo > dl > dt {
+  font-weight: 700;
+}
+.servico-conteudo > dl > dd {
+  margin: 0;
+}
+.servico-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.3rem;
+  padding: 0;
+  list-style: none;
+}
+.servico-cartoes li {
+  padding: clamp(0.95rem, 3vw, 1.5rem);
+  border: 1px solid var(--borda);
+  border-top: 4px solid var(--tom2);
+  border-radius: var(--raio);
+  background: var(--tom5);
+}
+.servico-cartoes a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.servico-cartoes p {
+  margin-bottom: 0;
+}
+.servico-conteudo :is(.sic-form, .protocolo-form, .diario-form) :is(input, textarea, select) {
+  min-height: 2.75rem;
+}
+.servico-conteudo .sic-form,
+.servico-conteudo .protocolo-form {
+  max-width: 40rem;
+}
+:root[data-contraste="alto"] :is(.servico-resumo, .servico-conteudo > dl) {
+  color: white;
+}
+:root[data-contraste="alto"] :is(.servico-acao, .servico-conteudo .diario-form button) {
+  background: #ff0;
+  color: #000;
+  border-color: #ff0;
+}
+:root[data-contraste="alto"]
+  :is(.servico-conteudo > section, .servico-conteudo .servico-destaque, .servico-cartoes li) {
+  background: #000;
+  border-color: #fff;
+}
+:root[data-contraste="alto"] .faixa-servico::after {
+  display: none;
+}
+@media (max-width: 36rem) {
+  .servico-conteudo > dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .servico-conteudo > dl > dd {
+    margin-bottom: 0.35rem;
+  }
+}
+@keyframes servico-open {
+  from {
+    transform: translateY(-0.25rem);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .servico-conteudo details[open] > :not(summary) {
+    animation: servico-open 160ms ease-out;
+  }
+  .servico-cartoes li,
+  .servico-acao {
+    transition: border-color 140ms ease;
+  }
+  .servico-cartoes li:hover,
+  .servico-cartoes li:focus-within {
+    border-color: var(--tom2);
+  }
+}
+
+.consulta-subtitulo {
+  margin: 1.25rem 0 0.65rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+}
+.servico-filtro-acoes {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.servico-conteudo > section:target {
+  border-inline-start: 4px solid var(--tom2);
+}

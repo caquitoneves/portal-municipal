@@ -6,6 +6,7 @@ import {
   type ManifestationAction,
   type ManifestationDetail,
 } from "@portal/contracts";
+import { ModuleHeader, ModuleLoading } from "../module-header.tsx";
 import { adminApi, errorMessage } from "../../lib/api.ts";
 
 const labels = { open: "Em atendimento", answered: "Respondida", closed: "Finalizada" };
@@ -155,8 +156,12 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
   });
   const error = action.error ?? selected.error ?? list.error ?? report.error;
   return (
-    <section className="workspace" aria-labelledby="omb-title">
-      <h1 id="omb-title">Manifestações da Ouvidoria</h1>
+    <section className="workspace module-workspace" aria-labelledby="omb-title">
+      <ModuleHeader
+        id="omb-title"
+        title="Manifestações da Ouvidoria"
+        description="Organize as manifestações, registre respostas e acompanhe os prazos."
+      />
       <p className="aviso demo">Demonstração. Use apenas dados fictícios.</p>
       {error && (
         <p className="notice error" role="alert">
@@ -192,7 +197,7 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
         </>
       ) : (
         <>
-          {list.isPending && <p role="status">Carregando manifestações…</p>}
+          {list.isPending && <ModuleLoading>Carregando manifestações…</ModuleLoading>}
           {list.data?.length === 0 && <p>Nenhuma manifestação recebida.</p>}
           {!!list.data?.length && (
             <table className="tabela">

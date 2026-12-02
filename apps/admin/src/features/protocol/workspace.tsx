@@ -9,6 +9,7 @@ import {
   type AdminMembership,
   type ProtocolUpload,
 } from "@portal/contracts";
+import { ModuleHeader, ModuleLoading } from "../module-header.tsx";
 import { adminApi, errorMessage } from "../../lib/api.ts";
 
 const date = (value: string) => value.split("-").reverse().join("/");
@@ -79,8 +80,12 @@ export default function ProtocolWorkspace({ org }: { org: AdminMembership }) {
   const requests = inbox.data?.requests.filter((row) => !sector || row.sectorId === sector) ?? [];
   const current = detail.data;
   return (
-    <section className="workspace" aria-labelledby="protocol-title">
-      <h1 id="protocol-title">Protocolo on-line</h1>
+    <section className="workspace module-workspace" aria-labelledby="protocol-title">
+      <ModuleHeader
+        id="protocol-title"
+        title="Protocolo on-line"
+        description="Consulte a fila por setor e acompanhe os requerimentos até o despacho final."
+      />
       <p className="aviso demo">Demonstração. Use somente dados e documentos fictícios.</p>
       {error && (
         <p className="notice error" role="alert">
@@ -92,7 +97,7 @@ export default function ProtocolWorkspace({ org }: { org: AdminMembership }) {
           {message}
         </p>
       )}
-      {inbox.isPending && <p role="status">Carregando requerimentos…</p>}
+      {inbox.isPending && <ModuleLoading>Carregando requerimentos…</ModuleLoading>}
       {inbox.data && !id && (
         <>
           <div className="field radar-field">

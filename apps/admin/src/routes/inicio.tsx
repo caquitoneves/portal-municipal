@@ -14,6 +14,8 @@ import { Icone } from "../lib/icone.tsx";
 import type { NomeIcone } from "../lib/icones-dados.ts";
 import { modules } from "../features/site/fields.ts";
 import { HelpLink } from "./ajuda.tsx";
+import { ModuleLoading } from "../features/module-header.tsx";
+
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
@@ -425,7 +427,7 @@ export function Inicio({
             </p>
           )}
           {activeOrg ? (
-            <Suspense fallback={<p role="status">Carregando…</p>}>
+            <Suspense fallback={<ModuleLoading />}>
               {protocol || protocolOperator ? (
                 canUseProtocol ? (
                   <ProtocolWorkspace key={activeOrg.orgId} org={activeOrg} />
