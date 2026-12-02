@@ -145,7 +145,7 @@ export class GazetteWorker implements OnApplicationBootstrap, OnApplicationShutd
       await tx.insert(gazetteEditions).values({ orgId, id, hash, publishedAt: new Date() });
       await appendAudit(
         tx,
-        { orgId, userId: release.actorId, ip: release.ip, role: "diario_responsavel" },
+        { orgId, userId: release.actorId, ip: release.ip },
         {
           action: release.snapshot.acts.some((act) => act.correctionOf)
             ? "gazette.errata.publish"

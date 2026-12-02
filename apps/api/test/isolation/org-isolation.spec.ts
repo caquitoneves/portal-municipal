@@ -4,6 +4,9 @@ import { join } from "node:path";
 import {
   publicTransparencyResponseSchema,
   attendanceReceiptSchema,
+  protocolCatalogSchema,
+  protocolInboxSchema,
+  protocolTrackingSchema,
   manifestationDetailSchema,
   radarDashboardSchema,
   radarReportSchema,
@@ -47,6 +50,7 @@ import { criarApp } from "../../src/app.ts";
 import { lerEnv } from "../../src/env.ts";
 import { createDatabaseAccess, type OrgTransaction } from "../../src/platform/db/with-org.ts";
 import { migrateDatabase, provisionDatabase } from "../../src/platform/db/setup.ts";
+import { createEntry, publishEntry, submitEntry } from "../../src/modules/site/site-content.ts";
 import { verifyAuditChain } from "../../src/modules/audit/index.ts";
 import { decodeSigaLoad } from "../../src/modules/transparency/importers/siga-load.ts";
 import { publicPublication } from "../../src/modules/transparency/model.ts";
@@ -74,6 +78,8 @@ const schemaTables = {
     "org_holidays",
     "org_modules",
     "pncp_processes",
+    "protocol_movements",
+    "protocol_requests",
     "radar_alerts",
     "radar_evidence",
     "radar_expiries",
@@ -979,6 +985,226 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await web.close();
     }
   }, 45000);
+
+  it("D7: protocola anexos, tramita, complementa e conclui com isolamento e auditoria", async () => {
+    const { rows: tenants } = await owner!.query<{ id: string; slug: string }>(
+      "insert into portal.orgs (slug,name) values ('d7-a','Protocolo A'),('d7-b','Protocolo B') returning id,slug",
+    );
+    const [orgA, orgB] = tenants;
+    for (const org of tenants) {
+      await owner!.query("insert into portal.org_domains values ($1,$2)", [
+        org.slug + ".localhost",
+        org.id,
+      ]);
+      await app!.withOrg(org.id, (tx) =>
+        tx.insert(orgModules).values({ orgId: org.id, module: "protocolo" }),
+      );
+    }
+    const { rows: accounts } = await owner!.query<{ id: string; email: string }>(
+      "insert into portal.users (email,password_hash) values ('d7-protocolo@example.test',$1),('d7-editor@example.test',$1) returning id,email",
+      [await hash(password)],
+    );
+    const operator = accounts.find((account) => account.email.includes("protocolo"))!;
+    const editor = accounts.find((account) => account.email.includes("editor"))!;
+    for (const org of tenants) {
+      await owner!.query(
+        "insert into portal.memberships values ($1,$2,'protocolo'),($3,$2,'editor')",
+        [operator.id, org.id, editor.id],
+      );
+    }
+    await app!.withOrg(orgA!.id, async (tx) => {
+      const author = {
+        orgId: orgA!.id,
+        userId: editor.id,
+        ip: "127.0.0.1",
+        role: "editor" as const,
+      };
+      const reviewer = { ...author, userId: operator.id, role: "publicador" as const };
+      const service = {
+        kind: "service",
+        title: "Certidão negativa municipal",
+        requirements: "Dados fictícios",
+        steps: "Protocolar e aguardar análise",
+        deadline: "Prazo de referência",
+        channel: "Portal",
+        cost: "Gratuito",
+      } as const;
+      const unit = {
+        kind: "org-unit",
+        title: "Administração",
+        responsible: "Equipe fictícia",
+        address: "Balcão fictício",
+        hours: "Horário comercial",
+        contact: "Atendimento no portal",
+      } as const;
+      for (const [slug, payload] of [
+        ["administracao", unit],
+        ["financas", { ...unit, title: "Finanças" }],
+        ["certidao-negativa", service],
+      ] as const) {
+        const item = await createEntry(tx, author, { slug, payload });
+        const review = await submitEntry(tx, author, item.id, item.revision);
+        await publishEntry(tx, reviewer, item.id, review.revision);
+      }
+    });
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+      }),
+    );
+    await web.init();
+    try {
+      const publicCall = (
+        method: "GET" | "POST",
+        tenant: string,
+        suffix: string,
+        token?: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        web.inject({
+          url: "/api/public/protocol/" + tenant + ".localhost" + suffix,
+          method,
+          ...(token ? { headers: { "x-attendance-token": token } } : {}),
+          ...(payload ? { payload } : {}),
+        });
+      expect(
+        protocolCatalogSchema
+          .parse((await publicCall("GET", orgA!.slug, "/catalog")).json())
+          .map((item) => item.slug),
+      ).toEqual(["certidao-negativa"]);
+      const pdf = {
+        name: "resposta.pdf",
+        mediaType: "application/pdf",
+        data: Buffer.from("%PDF-1.7\n%%EOF").toString("base64"),
+      };
+      const png = {
+        name: "pedido.png",
+        mediaType: "image/png",
+        data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=",
+      };
+      const input = {
+        service: "certidao-negativa",
+        name: "Cidadã fictícia",
+        email: "d7-cidada@example.test",
+        message: "Gostaria de uma certidão de demonstração.",
+        files: [png],
+      };
+      expect(
+        (
+          await publicCall("POST", orgA!.slug, "", undefined, {
+            ...input,
+            files: [{ ...png, data: Buffer.from("invalido").toString("base64") }],
+          })
+        ).statusCode,
+      ).toBe(400);
+      const opened = await publicCall("POST", orgA!.slug, "", undefined, input);
+      expect(opened.statusCode, opened.body).toBe(201);
+      const { token, protocol } = attendanceReceiptSchema.parse(opened.json());
+      expect((await publicCall("GET", orgB!.slug, "/tracking", token)).statusCode).toBe(404);
+      const initialResponse = await publicCall("GET", orgA!.slug, "/tracking", token);
+      const initial = protocolTrackingSchema.parse(initialResponse.json());
+      expect(initial).toMatchObject({ protocol, sector: "Administração", status: "open" });
+      for (const secret of [token, input.name, input.email, png.data])
+        expect(initialResponse.body).not.toContain(secret);
+      expect(initial.history[0]?.files[0]?.name).toBe("pedido.png");
+      const initialFile = await publicCall(
+        "GET",
+        orgA!.slug,
+        "/tracking/" + initial.history[0]!.id + "/0",
+        token,
+      );
+      expect(initialFile.rawPayload).toEqual(Buffer.from(png.data, "base64"));
+
+      const login = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        headers: { origin },
+        payload: { email: operator.email, password },
+      });
+      expect(login.statusCode).toBe(200);
+      const headers = { origin, cookie: String(login.headers["set-cookie"]).split(";")[0]! };
+      const adminCall = (method: "GET" | "POST", path: string, payload?: Record<string, unknown>) =>
+        web.inject({ method, url: "/api/admin/" + path, headers, ...(payload ? { payload } : {}) });
+      expect((await adminCall("POST", "session/org", { orgId: orgA!.id })).statusCode).toBe(200);
+      const inbox = protocolInboxSchema.parse((await adminCall("GET", "protocol")).json());
+      const row = inbox.requests.find((item) => item.protocol === protocol)!;
+      const finance = inbox.sectors.find((item) => item.title === "Finanças")!;
+      const path = "protocol/" + row.id + "/actions";
+      const forward = {
+        revision: row.revision,
+        action: "forward",
+        destination: finance.id,
+        message: "Encaminhado para análise de Finanças.",
+        files: [],
+      };
+      const concurrent = await Promise.all([
+        adminCall("POST", path, forward),
+        adminCall("POST", path, forward),
+      ]);
+      expect(concurrent.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+      const request = await adminCall("POST", path, {
+        revision: 2,
+        action: "request",
+        message: "Anexe comprovante fictício.",
+        files: [],
+      });
+      expect(request.statusCode, request.body).toBe(200);
+      expect(
+        (
+          await publicCall("POST", orgA!.slug, "/tracking", token, {
+            revision: 2,
+            message: "Comprovante fictício.",
+            files: [],
+          })
+        ).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await publicCall("POST", orgA!.slug, "/tracking", token, {
+            revision: 3,
+            message: "Comprovante fictício.",
+            files: [png],
+          })
+        ).statusCode,
+      ).toBe(200);
+      const grant = await adminCall("POST", path, {
+        revision: 4,
+        action: "grant",
+        message: "Requerimento deferido na demonstração.",
+        files: [pdf],
+      });
+      expect(grant.statusCode, grant.body).toBe(200);
+      const final = protocolTrackingSchema.parse(
+        (await publicCall("GET", orgA!.slug, "/tracking", token)).json(),
+      );
+      expect(final).toMatchObject({ status: "granted", revision: 5, sector: "Finanças" });
+      expect(final.history.map((event) => event.kind)).toEqual([
+        "opened",
+        "forward",
+        "request",
+        "complement",
+        "grant",
+      ]);
+      const attachment = "/tracking/" + final.history[4]!.id + "/0";
+      expect((await publicCall("GET", orgA!.slug, attachment, token)).rawPayload).toEqual(
+        Buffer.from(pdf.data, "base64"),
+      );
+      expect((await publicCall("GET", orgB!.slug, attachment, token)).statusCode).toBe(404);
+      expect(await app!.withOrg(orgA!.id, verifyAuditChain)).toBe(true);
+      await expect(
+        rawApp!.query("delete from portal.protocol_movements where id=$1", [final.history[4]!.id]),
+      ).rejects.toThrow(/permission denied/);
+      expect((await adminCall("POST", "session/org", { orgId: orgB!.id })).statusCode).toBe(200);
+      expect(
+        protocolInboxSchema.parse((await adminCall("GET", "protocol")).json()).requests,
+      ).toEqual([]);
+      expect((await adminCall("GET", "protocol/" + row.id)).statusCode).toBe(404);
+    } finally {
+      await web.close();
+    }
+  });
 
   it("D6: calcula o recorte, confirma evidência, reflete o D1 e protege o relatório por órgão", async () => {
     const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
@@ -2064,6 +2290,8 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       },
       expect.objectContaining({ name: "orgs" }),
       expect.objectContaining({ name: "pncp_processes", forced: true }),
+      expect.objectContaining({ name: "protocol_movements", forced: true }),
+      expect.objectContaining({ name: "protocol_requests", forced: true }),
       expect.objectContaining({ name: "radar_alerts", forced: true }),
       expect.objectContaining({ name: "radar_evidence", forced: true }),
       expect.objectContaining({ name: "radar_expiries", forced: true }),

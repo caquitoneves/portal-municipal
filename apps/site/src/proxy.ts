@@ -22,8 +22,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       request.nextUrl.pathname.startsWith("/ouvidoria/acompanhar/");
     headers.set("x-portal-sic-private", sicForm ? "1" : "0");
     headers.set("x-portal-ombudsman-private", ouvidoriaForm ? "1" : "0");
+    const protocolPrivate = request.nextUrl.pathname.startsWith("/protocolo/acompanhar/");
+    headers.set("x-portal-protocol-private", protocolPrivate ? "1" : "0");
     const response = NextResponse.rewrite(url, { request: { headers } });
-    if (sicForm || ouvidoriaForm) {
+    if (sicForm || ouvidoriaForm || protocolPrivate) {
       response.headers.set("Referrer-Policy", "no-referrer");
       response.headers.set("Cache-Control", "private, no-store");
     }

@@ -115,7 +115,7 @@ export class PncpWorker implements OnApplicationBootstrap, OnApplicationShutdown
         .where(eq(pncpProcesses.id, id));
       await appendAudit(
         tx,
-        { orgId, userId: actor, ip, role: "publicador" },
+        { orgId, userId: actor, ip },
         {
           action: "pncp.simulate",
           objectId: id,

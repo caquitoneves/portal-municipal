@@ -30,11 +30,17 @@ import {
 import { GazetteWorker } from "./modules/gazette/gazette-worker.ts";
 import { AdminPncpController, PublicPncpController } from "./modules/pncp/pncp.controller.ts";
 import { PncpWorker } from "./modules/pncp/worker.ts";
+import {
+  PublicProtocolController,
+  AdminProtocolController,
+} from "./modules/protocol/protocol.controller.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
   controllers: [
     HealthController,
+    PublicProtocolController,
+    AdminProtocolController,
     AdminPncpController,
     PublicPncpController,
     AdminGazetteController,

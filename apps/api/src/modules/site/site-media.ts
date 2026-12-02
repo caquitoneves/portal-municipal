@@ -6,7 +6,7 @@ import { siteAssets, siteEntries } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import type { MediaStorage } from "../../platform/storage/local-storage.ts";
 
-function matchesMediaType(buffer: Buffer, type: SiteMediaType): boolean {
+export function matchesMediaType(buffer: Buffer, type: SiteMediaType): boolean {
   if (type === "image/png")
     return buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   if (type === "image/jpeg")

@@ -10,6 +10,7 @@ import {
   isNews,
 } from "../../../components/content.tsx";
 import { Interna } from "../../../components/interna.tsx";
+import { visibleAppearance } from "../../../appearance.ts";
 import { portalContext } from "../../../portal-context.ts";
 import { Directory, DirectoryEntry, directorySection } from "../../../components/directory.tsx";
 import { publishedEntries, publishedEntry, searchPortal } from "../../../site-api.ts";
@@ -100,7 +101,15 @@ export default async function PortalPage({ params, searchParams }: Props) {
     }
     const entry = await publishedEntry(host, profile.orgId, directory.kind, slug);
     if (!entry || entry.payload.kind !== directory.kind) notFound();
-    return <DirectoryEntry entry={entry} />;
+    return (
+      <DirectoryEntry
+        entry={entry}
+        withProtocol={
+          directory.kind === "service" &&
+          (await visibleAppearance(host)).modulos.includes("protocolo")
+        }
+      />
+    );
   }
   const kind = section === "paginas" ? "page" : "news";
 

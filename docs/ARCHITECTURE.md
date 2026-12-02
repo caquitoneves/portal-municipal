@@ -383,7 +383,11 @@ Tabela de eventos somente de inclusão: o papel `portal_app` não tem `UPDATE` n
 
 ### 6.12 `protocol` (protocolo on-line)
 
-O D7 reaproveita do D2 a numeração, o fluxo de atendimento e os anexos. O cidadão abre um requerimento fictício em `/protocolo`, recebe número, acompanha as etapas e consulta a conclusão. O painel permite encaminhar entre setores, despachar e encerrar, com trilha de auditoria no órgão. A consulta pública exibe só informações de tramitação adequadas à publicação. Assinatura digital, processo eletrônico completo e integrações ficam para produção.
+O catálogo em `/protocolo` usa os assuntos publicados na Carta de Serviços. As unidades da estrutura organizacional compõem a fila por setor. Protocolo e Administração operam a fila do órgão. O operador pode encaminhar com despacho, pedir complementação ou deferir e concluir. A complementação devolve o requerimento à tramitação. A data de referência é de 15 dias corridos na demonstração, calculada com o calendário compartilhado do D2/D3. Os avisos usam a mesma fila do Mailpit e informam o número do protocolo.
+
+O link privado usa uma chave separada do número de protocolo, armazenada como hash. A página e os downloads exigem a chave do mesmo órgão e usam `no-store` e `no-referrer`. O acompanhamento também usa `noindex`. A projeção da API mostra o histórico e o despacho sem os campos de cadastro. Os anexos ficam no PostgreSQL local, com assinatura de arquivo validada e download autenticado pela sessão ou pelo link. O recorte aceita até dois arquivos de 320 KiB por movimentação, em PDF, PNG, JPEG ou WebP.
+
+As tabelas `protocol_requests` e `protocol_movements` têm RLS com FORCE e referências compostas por órgão para os setores. O controle de revisão e o lock da linha evitam conflitos entre comandos concorrentes. As movimentações são de inclusão e integram a trilha encadeada na mesma transação, com impressão digital das informações e dos anexos. Abertura e complementação são identificadas como ações públicas na trilha. Assinatura digital, processo eletrônico completo e integrações ficam para produção.
 
 ## 7. Site público: desempenho e acessibilidade
 
@@ -535,7 +539,7 @@ Cada marco termina com demonstração gravada e critério de aceitação verific
 | **D6** Radar PNTP (4 dias) | Verificações locais de D1–D3, nota interna, evidências, prazos e relatórios mensais | A correção no D1 e a confirmação documental atualizam a nota, com isolamento entre órgãos |
 | **D4** Diário Oficial (8 dias) | Matérias, aprovação, fechamento em PDF comum no worker e verificação pública por SHA-256 | Uma edição rotulada com três matérias é publicada e permanece imutável no banco |
 | **D5** Envio ao PNCP (5 dias) | Pacote validado de dispensa ou pregão, fila local e acervo com anexos | A demonstração registra recibo simulado, exibe “Pronto para envio” e mantém o vínculo oficial pendente |
-| **D7** Protocolo on-line (5 dias) | Abertura, anexos, tramitação, despacho e consulta | Requerimento percorre dois setores e a consulta pública exibe as etapas |
+| **D7** Protocolo on-line (5 dias) | Carta de Serviços, abertura, anexos, fila, complementação e despacho | Requerimento passa por dois setores, recebe complemento e permite baixar o despacho pelo link privado |
 
 
 ## 13. Riscos técnicos conhecidos

@@ -193,6 +193,7 @@ try {
               "ouvidoria",
               "diario-oficial",
               "licitacoes-e-contratos",
+              "protocolo",
             ].map((module) => ({
               orgId: tenant.orgId,
               module,

@@ -1,0 +1,9 @@
+# D7 — Protocolo on-line de demonstração
+
+Cinco dias após o D5. As 15 horas semanais de vendas permanecem protegidas.
+
+- O catálogo em `/protocolo` usa serviços publicados da Carta de Serviços. O cidadão escolhe o assunto, informa nome e e-mail, descreve o pedido e pode enviar até dois PDFs ou imagens por movimentação. O formulário é rotulado para dados fictícios. O número identifica o requerimento e uma chave independente abre o acompanhamento.
+- A consulta pelo link privado mostra situação, setor atual, data de referência, manifestações públicas, despacho final e anexos autorizados. A chave fica armazenada como hash. As páginas privadas usam no-store, noindex e no-referrer. Os avisos locais pelo Mailpit levam o número do protocolo, sem dados de identificação, anexos ou chave.
+- O papel Protocolo e a Administração usam `/protocolo` no painel, com fila filtrável por unidade publicada da estrutura organizacional. A abertura inicia no setor Administração. O operador encaminha com despacho, pede complementação ou encerra com deferimento e resposta. O cidadão pode complementar via link privado e retoma a tramitação. O prazo de referência é de 15 dias corridos na demonstração, com ajuste de vencimento no calendário compartilhado.
+- Cada evento é gravado por ordem na mesma transação que atualiza o requerimento e inclui uma impressão digital na trilha encadeada. As movimentações são somente de inclusão e protegidas por RLS. Anexos ficam no PostgreSQL local, com até 320 KiB por arquivo e download protegido. O recorte de tipo é PDF, PNG, JPEG e WebP. Assinatura, processo eletrônico e aviso externo ficam para produção.
+- O aceite cobre o percurso entre dois setores, a complementação, a resposta final com arquivo, o isolamento e a cadeia com PostgreSQL real. Conferir Mailpit e axe em desktop e celular.

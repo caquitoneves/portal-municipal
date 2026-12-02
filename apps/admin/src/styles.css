@@ -873,3 +873,8 @@ button:disabled {
   border-radius: var(--admin-radius);
   padding: 0.8rem;
 }
+
+.protocolo-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -14,7 +14,7 @@ export const auditEvents = portal.table("audit_events", {
   orgId: uuid("org_id").notNull(),
   sequence: integer("sequence").notNull(),
   objectId: uuid("object_id").notNull(),
-  actorId: uuid("actor_id").notNull(),
+  actorId: uuid("actor_id"),
   action: text("action").notNull(),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   ip: text("ip").notNull(),

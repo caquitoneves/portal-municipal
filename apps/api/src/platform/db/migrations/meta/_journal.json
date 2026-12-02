@@ -134,6 +134,13 @@
       "when": 1795996800018,
       "tag": "0018_pncp_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795996800019,
+      "tag": "0019_protocol_demo",
+      "breakpoints": true
     }
   ]
 }

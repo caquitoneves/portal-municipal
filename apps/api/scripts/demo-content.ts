@@ -144,6 +144,30 @@ const units = [
 ] as const;
 const services = [
   [
+    "alvara-de-funcionamento",
+    "Alvará de funcionamento",
+    "Dados fictícios da atividade e endereço.",
+    "Abra o requerimento no Protocolo e acompanhe a análise.",
+    "Prazo de referência no Protocolo",
+    "Protocolo on-line",
+  ],
+  [
+    "revisao-iptu",
+    "Revisão de IPTU",
+    "Inscrição e comprovante fictícios.",
+    "Descreva o motivo da revisão e acompanhe a análise.",
+    "Prazo de referência no Protocolo",
+    "Protocolo on-line",
+  ],
+  [
+    "requerimento-geral",
+    "Requerimento geral",
+    "Nome e e-mail de demonstração.",
+    "Registre sua solicitação e acompanhe pelo link privado.",
+    "Prazo de referência no Protocolo",
+    "Protocolo on-line",
+  ],
+  [
     "segunda-via-iptu",
     "2ª via do IPTU",
     "Número da inscrição imobiliária e documento do titular.",

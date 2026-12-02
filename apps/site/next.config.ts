@@ -19,6 +19,7 @@ const config: NextConfig = {
       ignore: [
         /\/acesso-a-informacao\/e-sic(?:\/|$)/,
         /\/ouvidoria\/(?:manifestar|acompanhar)(?:\/|$)/,
+        /\/protocolo\/acompanhar(?:\/|$)/,
       ],
     },
     serverFunctions: false,

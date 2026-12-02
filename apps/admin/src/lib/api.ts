@@ -1,5 +1,8 @@
 import {
   adminAppearanceSchema,
+  protocolDetailSchema,
+  protocolInboxSchema,
+  type ProtocolAction,
   pncpAdminSchema,
   pncpRecordSchema,
   type PncpForm,
@@ -88,6 +91,15 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  protocolInbox: (orgId: string) => request("protocol", protocolInboxSchema, { orgId }),
+  protocolDetail: (orgId: string, id: string) =>
+    request("protocol/" + id, protocolDetailSchema, { orgId }),
+  protocolAction: (orgId: string, id: string, body: ProtocolAction) =>
+    request(
+      "protocol/" + id + "/actions",
+      { parse: () => undefined },
+      { orgId, method: "POST", body },
+    ),
   procurements: (orgId: string) => request("pncp", pncpAdminSchema, { orgId }),
   procurementSave: (orgId: string, form: PncpForm, existing: PncpRecord | null) =>
     request("pncp" + (existing ? "/" + existing.id : ""), pncpRecordSchema, {

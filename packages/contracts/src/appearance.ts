@@ -40,6 +40,7 @@ export const modulosBarra = [
   { modulo: "licitacoes-e-contratos", rotulo: "Licitações e contratos" },
   { modulo: "legislacao", rotulo: "Legislação" },
   { modulo: "ouvidoria", rotulo: "Ouvidoria" },
+  { modulo: "protocolo", rotulo: "Protocolo" },
   { modulo: "esic", rotulo: "e-SIC" },
 ] as const;
 export type ModuloBarra = (typeof modulosBarra)[number]["modulo"];

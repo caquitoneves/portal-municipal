@@ -10,3 +10,4 @@ export * from "./ombudsman.ts";
 export * from "./radar.ts";
 export * from "./gazette.ts";
 export * from "./pncp.ts";
+export * from "./protocol.ts";

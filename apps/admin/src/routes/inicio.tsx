@@ -19,6 +19,7 @@ const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
 const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
+const ProtocolWorkspace = lazy(() => import("../features/protocol/workspace.tsx"));
 const PncpWorkspace = lazy(() => import("../features/pncp/workspace.tsx"));
 const GazetteWorkspace = lazy(() => import("../features/gazette/workspace.tsx"));
 const RadarWorkspace = lazy(() => import("../features/radar/workspace.tsx"));
@@ -29,6 +30,7 @@ const roles: Record<OrgRole, string> = {
   sic: "SIC",
   ouvidor: "Ouvidoria",
   diario_responsavel: "Responsável do Diário",
+  protocolo: "Protocolo",
   admin: "Administração",
   editor: "Edição",
   publicador: "Publicação",
@@ -150,6 +152,7 @@ export function Inicio({
   radar = false,
   gazette = false,
   pncp = false,
+  protocol = false,
 }: {
   appearance?: boolean;
   transparency?: boolean;
@@ -158,6 +161,7 @@ export function Inicio({
   radar?: boolean;
   gazette?: boolean;
   pncp?: boolean;
+  protocol?: boolean;
 } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -240,14 +244,24 @@ export function Inicio({
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
   const inicio =
-    !kind && !appearance && !transparency && !sic && !ombudsman && !radar && !gazette && !pncp;
+    !kind &&
+    !appearance &&
+    !transparency &&
+    !sic &&
+    !ombudsman &&
+    !radar &&
+    !gazette &&
+    !pncp &&
+    !protocol;
   const pncpOperator = activeOrg && ["admin", "editor", "publicador"].includes(activeOrg.role);
   const gazetteOperator =
     activeOrg && ["admin", "editor", "publicador", "diario_responsavel"].includes(activeOrg.role);
   const radarOperator = activeOrg?.role === "admin";
   const sicOperator = activeOrg?.role === "sic";
   const ombudsmanOperator = activeOrg?.role === "ouvidor";
-  const attendanceOperator = sicOperator || ombudsmanOperator;
+  const protocolOperator = activeOrg?.role === "protocolo";
+  const canUseProtocol = protocolOperator || activeOrg?.role === "admin";
+  const attendanceOperator = sicOperator || ombudsmanOperator || protocolOperator;
 
   return (
     <div className="painel-v8" style={estilo}>
@@ -345,6 +359,16 @@ export function Inicio({
                   </Link>
                 </li>
               )}
+              {canUseProtocol && (
+                <li>
+                  <Link
+                    to="/protocolo"
+                    aria-current={protocol || (inicio && protocolOperator) ? "page" : undefined}
+                  >
+                    <Icone nome="receipt" /> Protocolo
+                  </Link>
+                </li>
+              )}
               {pncpOperator && (
                 <li>
                   <Link to="/licitacoes" aria-current={pncp ? "page" : undefined}>
@@ -402,7 +426,13 @@ export function Inicio({
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {pncp ? (
+              {protocol || protocolOperator ? (
+                canUseProtocol ? (
+                  <ProtocolWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : (
+                  <p role="alert">Selecione um órgão em que você tenha acesso ao Protocolo.</p>
+                )
+              ) : pncp ? (
                 pncpOperator ? (
                   <PncpWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (

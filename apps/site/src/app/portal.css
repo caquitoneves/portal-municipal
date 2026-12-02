@@ -1656,3 +1656,16 @@ h3 {
   padding-block: 0.9rem;
   margin-block: 0.8rem;
 }
+
+.protocolo-form {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 38rem;
+}
+.protocolo-form textarea {
+  border: 1px solid currentColor;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}

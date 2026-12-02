@@ -1,4 +1,4 @@
-import type { PublicSiteEntry, SiteKind } from "@portal/contracts";
+import { protocolServices, type PublicSiteEntry, type SiteKind } from "@portal/contracts";
 import { entryHref } from "./content.tsx";
 import { Icone } from "./icone.tsx";
 import { Interna } from "./interna.tsx";
@@ -52,7 +52,13 @@ export function Directory({
   );
 }
 
-export function DirectoryEntry({ entry }: { entry: PublicSiteEntry }) {
+export function DirectoryEntry({
+  entry,
+  withProtocol = false,
+}: {
+  entry: PublicSiteEntry;
+  withProtocol?: boolean;
+}) {
   const { payload } = entry;
   const service = payload.kind === "service";
   const fields = service
@@ -87,6 +93,13 @@ export function DirectoryEntry({ entry }: { entry: PublicSiteEntry }) {
             </div>
           ))}
         </dl>
+        {service && withProtocol && protocolServices.some((slug) => slug === entry.slug) && (
+          <p>
+            <a href={"/protocolo?assunto=" + encodeURIComponent(entry.slug)}>
+              Abrir requerimento deste serviço
+            </a>
+          </p>
+        )}
       </article>
     </Interna>
   );

@@ -3,6 +3,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { auditEvents, type AuditSnapshot } from "../../platform/db/schema/audit.ts";
 import { gazetteEditions, gazetteReleases } from "../../platform/db/schema/gazette.ts";
+import { movementFingerprintParts, protocolMovements } from "../../platform/db/schema/protocol.ts";
 import { pncpProcesses } from "../../platform/db/schema/pncp.ts";
 import { siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
 import { transparencyPublications } from "../../platform/db/schema/transparency.ts";
@@ -57,7 +58,7 @@ function hashEvent(data: EventData): string {
 
 export async function appendAudit(
   tx: OrgTransaction,
-  context: AdminContext,
+  context: Pick<AdminContext, "orgId" | "ip"> & { userId: string | null },
   change: AuditChange,
 ): Promise<void> {
   await lockAudit(tx);
@@ -106,8 +107,29 @@ export async function verifyAuditChain(tx: OrgTransaction): Promise<boolean> {
     (await verifyPublications(tx, events)) &&
     (await verifyTransparencyPublications(tx, events)) &&
     (await verifyGazettePublications(tx, events)) &&
-    (await verifyProcurementPublications(tx, events))
+    (await verifyProcurementPublications(tx, events)) &&
+    (await verifyProtocolMovements(tx, events))
   );
+}
+
+async function verifyProtocolMovements(tx: OrgTransaction, events: AuditEvent[]) {
+  const proofs = new Map(
+    events
+      .filter((event) => event.action.startsWith("protocol."))
+      .map((event) => [event.objectId, event]),
+  );
+  for (const movement of await tx.select().from(protocolMovements)) {
+    const proof = proofs.get(movement.id);
+    if (
+      !proof ||
+      proof.action !== "protocol." + movement.kind ||
+      proof.publishedVersion !== movement.sequence ||
+      proof.publishedHash !== hashPublishedContent(movementFingerprintParts(movement))
+    )
+      return false;
+    proofs.delete(movement.id);
+  }
+  return proofs.size === 0;
 }
 
 async function verifyProcurementPublications(tx: OrgTransaction, events: AuditEvent[]) {

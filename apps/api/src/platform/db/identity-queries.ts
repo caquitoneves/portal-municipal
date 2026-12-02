@@ -2,7 +2,14 @@ import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 export type OrgRole =
-  "admin" | "editor" | "publicador" | "implantacao" | "sic" | "ouvidor" | "diario_responsavel";
+  | "admin"
+  | "editor"
+  | "publicador"
+  | "implantacao"
+  | "sic"
+  | "ouvidor"
+  | "diario_responsavel"
+  | "protocolo";
 
 export function identityQueries(db: Pick<NodePgDatabase, "execute">) {
   return {

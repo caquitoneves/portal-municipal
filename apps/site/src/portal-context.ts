@@ -16,6 +16,7 @@ export const portalContext = cache(async (slug: string) => {
     isHome: incoming.get("x-portal-home") === "1",
     sicPrivate:
       incoming.get("x-portal-sic-private") === "1" ||
-      incoming.get("x-portal-ombudsman-private") === "1",
+      incoming.get("x-portal-ombudsman-private") === "1" ||
+      incoming.get("x-portal-protocol-private") === "1",
   };
 });

@@ -181,6 +181,7 @@ export const papeisDemo = [
     nome: "Responsável do Diário",
   },
   { papel: "sic", email: "sic-recurso-demo@portal.example", nome: "SIC – recursos" },
+  { papel: "protocolo", email: "protocolo-demo@portal.example", nome: "Protocolo" },
 ] as const;
 
 export async function seedPapeis(owner: pg.Client, orgIds: string[]) {
