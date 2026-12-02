@@ -246,8 +246,8 @@ export default function AppearanceWorkspace({ org }: { org: AdminMembership }) {
       }),
   });
   return (
-    <section className="workspace" aria-labelledby="appearance-title">
-      <div className="cabeca">
+    <section className="workspace module-workspace" aria-labelledby="appearance-title">
+      <div className="cabeca module-hero">
         <div>
           <h1 id="appearance-title">Aparência do site</h1>
           <p>

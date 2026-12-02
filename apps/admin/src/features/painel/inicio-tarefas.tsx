@@ -123,8 +123,8 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
         : "Nada aguardando revisão no momento.";
 
   return (
-    <section aria-labelledby="titulo-inicio">
-      <div className="cabeca">
+    <section aria-labelledby="titulo-inicio" className="workspace module-workspace">
+      <div className="cabeca module-hero">
         <div>
           <h1 id="titulo-inicio">Início</h1>
           <p>{resumo}</p>

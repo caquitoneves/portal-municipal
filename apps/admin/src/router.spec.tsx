@@ -28,18 +28,28 @@ describe("painel", () => {
   it("exibe os artigos versionados na central de ajuda", async () => {
     const index = criarRouter(createMemoryHistory({ initialEntries: ["/ajuda"] }));
     await index.load();
-    const navigation = renderToString(<RouterProvider router={index} />);
-    expect(navigation).toContain("Central de ajuda");
-    expect(navigation.match(/href="\/ajuda\//g)).toHaveLength(6);
+    const client = criarQueryClient();
+    client.setQueryData(sessionKey, null);
+    const navigation = renderToString(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={index} />
+      </QueryClientProvider>,
+    );
+    expect(navigation).toContain("Central de Ajuda");
+    expect(navigation.match(/href="\/ajuda\//g)).toHaveLength(12);
 
     const details = criarRouter(createMemoryHistory({ initialEntries: ["/ajuda/publicacao"] }));
     await details.load();
-    const article = renderToString(<RouterProvider router={details} />);
+    const article = renderToString(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={details} />
+      </QueryClientProvider>,
+    );
     expect(article).toContain("Páginas, notícias e publicação");
     expect(article).toContain("Retirar do ar");
   });
 
-  it("a rota /transparencia mostra o item no trilho e a ajuda da carga", async () => {
+  it("a rota /transparencia mostra o item no trilho e o acesso à Central de Ajuda", async () => {
     const router = criarRouter(createMemoryHistory({ initialEntries: ["/transparencia"] }));
     await router.load();
     const client = criarQueryClient();
@@ -56,7 +66,8 @@ describe("painel", () => {
       </QueryClientProvider>,
     );
     expect(html).toMatch(/<a(?=[^>]*href="\/transparencia")(?=[^>]*aria-current="page")[^>]*>/);
-    expect(html).toContain('href="/ajuda/transparencia"');
+    expect(html).toContain('href="/ajuda"');
+    expect(html).toContain('aria-controls="menu-painel"');
   });
 
   it("o Vite encaminha /api para a API na mesma origem (cookie SameSite=Strict)", () => {

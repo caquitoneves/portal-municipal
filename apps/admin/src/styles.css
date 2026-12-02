@@ -896,17 +896,6 @@ button:disabled {
   border-radius: var(--admin-radius);
   background: white;
 }
-.module-hero::after {
-  position: absolute;
-  inset: auto -2rem -4rem auto;
-  width: min(20rem, 62%);
-  height: 10rem;
-  background: var(--admin-bg);
-  clip-path: polygon(32% 0, 100% 0, 100% 100%, 0 100%);
-  content: "";
-  z-index: -1;
-  pointer-events: none;
-}
 .module-hero p {
   margin: 0.55rem 0 0;
   color: var(--admin-muted);

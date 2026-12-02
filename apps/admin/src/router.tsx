@@ -7,7 +7,6 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { Inicio } from "./routes/inicio.tsx";
-import { Ajuda } from "./routes/ajuda.tsx";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -75,12 +74,12 @@ const radarRoute = createRoute({
 const helpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda",
-  component: Ajuda,
+  component: () => <Inicio help />,
 });
 const helpArticleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda/$article",
-  component: Ajuda,
+  component: () => <Inicio help />,
 });
 const routeTree = rootRoute.addChildren([
   inicioRoute,

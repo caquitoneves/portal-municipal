@@ -330,9 +330,9 @@ export default function Workspace({
   const paginaAtual = paginar(matching, pagina);
 
   return (
-    <section aria-labelledby="workspace-title" className="workspace">
+    <section aria-labelledby="workspace-title" className="workspace module-workspace">
       {dialogoConfirmacao}
-      <div className="cabeca">
+      <div className="cabeca module-hero">
         <div>
           {mode !== "list" && (
             <button type="button" className="voltar" onClick={() => open("list")}>
