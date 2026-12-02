@@ -21,6 +21,13 @@ export function normalizeHost(value: string | null): string | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function portalOrigin(host: string, authority: string | null): string {
+  const local = host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1";
+  if (!local) return "https://" + host;
+  const port = /:([0-9]{1,5})$/.exec(authority ?? "")?.[1];
+  return "http://" + host + (port && Number(port) > 0 && Number(port) <= 65535 ? ":" + port : "");
+}
+
 export async function resolveHost(host: string) {
   const response = await fetch(
     new URL("/api/public/orgs/by-host/" + encodeURIComponent(host), apiBase),

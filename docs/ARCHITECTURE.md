@@ -426,11 +426,13 @@ O laboratório barra a entrega; o campo é o que vale para o cidadão e entra no
 **Acessibilidade:**
 
 - atalhos de teclado do eMAG (1 conteúdo, 2 menu, 3 busca, 4 rodapé) visíveis ao receber foco e controle de acessibilidade em destaque, com alto contraste, tamanho de fonte e link para a página de acessibilidade;
-- o controle de acessibilidade está disponível na primeira renderização e abre o VLibras sob demanda. O widget oficial também carrega em segundo plano após a renderização inicial. Testar com teclado, NVDA e rede lenta;
+- o controle de acessibilidade está disponível na primeira renderização. O navegador solicita o script oficial do VLibras ao acionar Abrir VLibras e anuncia o carregamento. Testar com teclado, NVDA e rede lenta;
 - HTML semântico, foco visível, links de pular conteúdo, contraste AA no tema de cada órgão (o painel recusa cores que não passam);
 - PDFs do Diário com tags e documentos anexados com aviso de formato e tamanho.
 
 **Ferramenta não comprova conformidade:** axe e Lighthouse pegam parte dos problemas. Antes de cada marco, há teste manual do roteiro só com teclado e com leitor de tela (NVDA no Windows, TalkBack no Android), registrado num checklist WCAG 2.2 AA e eMAG.
+
+**SEO por órgão.** O App Router gera `robots.txt` e `sitemap.xml` a partir do domínio cadastrado que recebeu a requisição. O sitemap inclui páginas institucionais, conteúdo publicado e rotas principais de módulos ativos. O metadado canônico usa o caminho público sem parâmetros, HTTPS para domínios municipais e o endereço HTTP com porta na demonstração local. Acompanhamentos privados ficam fora do sitemap e mantêm `noindex`.
 
 **Estrutura fixa:** todo portal tem as mesmas rotas para os itens do PNTP (`/transparencia/...`, `/acesso-a-informacao/...`, `/diario-oficial`, `/legislacao`, `/servicos`, `/ouvidoria`, `/e-sic`). O avaliador aprende o caminho uma vez e acha em todos os nossos clientes.
 

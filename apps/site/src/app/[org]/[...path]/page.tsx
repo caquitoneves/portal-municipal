@@ -159,7 +159,7 @@ export default async function PortalPage({ params, searchParams }: Props) {
           <h2>Tradução em Libras</h2>
           <p>
             Para oferecer a tradução do conteúdo em Libras, este site usa o VLibras, ferramenta
-            gratuita do Governo Federal. Quando você abre uma página, o seu navegador busca a
+            gratuita do Governo Federal. Ao escolher Abrir VLibras, o seu navegador busca a
             ferramenta no servidor do VLibras (vlibras.gov.br), que a entrega por meio do jsDelivr,
             um serviço de distribuição de arquivos usado pelo próprio governo. Nessa consulta, esses
             serviços recebem o endereço de internet do seu aparelho, como em qualquer site. A

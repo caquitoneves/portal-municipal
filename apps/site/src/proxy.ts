@@ -12,6 +12,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     url.pathname = "/" + org.slug + (isHome ? "" : url.pathname);
     const headers = new Headers(request.headers);
     headers.set("x-portal-resolved-host", host);
+    headers.set("x-portal-pathname", request.nextUrl.pathname);
     headers.set("x-portal-home", isHome ? "1" : "0");
     headers.set("x-portal-resolved-org", encodeURIComponent(JSON.stringify(org)));
     const sicForm =
@@ -46,5 +47,7 @@ function missing() {
 }
 
 export const config = {
-  matcher: ["/((?!api(?:/|$)|_next(?:/|$)|fotos(?:/|$)|favicon.ico).*)"],
+  matcher: [
+    "/((?!api(?:/|$)|_next(?:/|$)|fotos(?:/|$)|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$).*)",
+  ],
 };

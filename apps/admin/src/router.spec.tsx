@@ -70,6 +70,21 @@ describe("painel", () => {
     expect(html).toContain('aria-controls="menu-painel"');
   });
 
+  it.each([
+    ["/transparencia", "Transparência"],
+    ["/radar", "Radar PNTP"],
+    ["/diario", "Diário Oficial Eletrônico"],
+    ["/sic", "e-SIC"],
+    ["/ouvidoria", "Ouvidoria"],
+    ["/licitacoes", "Licitações e PNCP"],
+    ["/protocolo", "Protocolo on-line"],
+    ["/conteudo/news", "Notícias"],
+  ])("define um título próprio em %s", async (path, title) => {
+    const router = criarRouter(createMemoryHistory({ initialEntries: [path] }));
+    await router.load();
+    expect(router.state.matches.at(-1)?.meta).toEqual([{ title: title + " · Portal Municipal" }]);
+  });
+
   it("o Vite encaminha /api para a API na mesma origem (cookie SameSite=Strict)", () => {
     expect(config.server?.proxy?.["/api"]).toMatchObject({ target: API_DEV });
   });

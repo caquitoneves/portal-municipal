@@ -49,7 +49,9 @@ Anote em "Observado" o que apareceu de fato. Uma frase diferente da esperada vir
 
 - **Foco ao abrir o VLibras: resolvido (`6f3738d`).** O widget oficial fica num shadow DOM aberto. O painel espera o primeiro controle da janela e leva o foco para ele (passo 8).
 - **Foco ao fechar o VLibras: limitação de terceiro.** Depois do botão "Fechar" da janela do VLibras, o foco cai num elemento do próprio widget que o NVDA anuncia só como `seção`, sem nome. Esse comportamento é do código do Governo Federal.
-- **Título das telas do painel: pendente.** O título da janela é sempre `Painel · Portal Municipal`, em qualquer tela. O critério WCAG 2.2 2.4.2 pede um título por tela ("Início", "Notícias" etc.). A correção é pequena, mas é do painel e fica fora da prioridade até janeiro.
+- **Títulos do painel conferidos.** Cada tela tem um título próprio. O Chromium confirmou Transparência, Radar PNTP, Diário Oficial Eletrônico, e-SIC, Ouvidoria, Licitações e PNCP e Protocolo on-line (WCAG 2.2, 2.4.2).
+- **Primeiro uso do VLibras sob demanda.** O Chromium abriu o painel pelo teclado sem baixar o widget. Ao acionar Abrir VLibras em rede lenta (380 ms, 880 kbit/s), o foco chegou a Menu de opções em 6,3 s, incluindo o primeiro carregamento. Evidências em `out/rodada-congelamento/navegador.json`.
+- **TalkBack em aparelho físico.** A conferência fica para a publicação do primeiro cliente.
 
 ## Histórico
 

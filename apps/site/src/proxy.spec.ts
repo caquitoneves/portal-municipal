@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "./proxy.ts";
-import { normalizeHost } from "./site-api.ts";
+import { normalizeHost, portalOrigin } from "./site-api.ts";
 
 const profile = {
   orgId: "745ae72f-4430-481d-bd65-beb960e49841",
@@ -24,6 +24,15 @@ describe("proxy", () => {
     expect(normalizeHost(null)).toBeNull();
   });
 
+  it("usa HTTPS no domínio municipal e preserva a porta na demonstração local", () => {
+    expect(portalOrigin("municipio.gov.br", "municipio.gov.br:3000")).toBe(
+      "https://municipio.gov.br",
+    );
+    expect(portalOrigin("demo.localhost", "demo.localhost:3069")).toBe(
+      "http://demo.localhost:3069",
+    );
+  });
+
   it("reescreve pelo órgão retornado pela API e substitui cabeçalhos internos enviados pelo cliente", async () => {
     const fetcher = vi.fn(async () => Response.json(profile));
     vi.stubGlobal("fetch", fetcher);
@@ -31,6 +40,7 @@ describe("proxy", () => {
       request("portal.exemplo.gov.br:3000", "/noticias?q=1", {
         "x-portal-resolved-host": "outro.localhost",
         "x-portal-resolved-org": "forjado",
+        "x-portal-pathname": "/forjado",
       }),
     );
     expect(fetcher.mock.calls).toHaveLength(1);
@@ -42,6 +52,7 @@ describe("proxy", () => {
     expect(response.headers.get("x-middleware-request-x-portal-resolved-host")).toBe(
       "portal.exemplo.gov.br",
     );
+    expect(response.headers.get("x-middleware-request-x-portal-pathname")).toBe("/noticias");
     const encoded = response.headers.get("x-middleware-request-x-portal-resolved-org")!;
     expect(JSON.parse(decodeURIComponent(encoded))).toEqual(profile);
   });

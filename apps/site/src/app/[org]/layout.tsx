@@ -22,10 +22,11 @@ const builtInPaths = new Set([
 ]);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { profile } = await portalContext((await params).org);
+  const { origin, pathname, profile, sicPrivate } = await portalContext((await params).org);
   return {
     title: { default: profile.name, template: "%s | " + profile.name },
     description: "Serviços, notícias e informações institucionais de " + profile.name + ".",
+    ...(!sicPrivate && { alternates: { canonical: origin + pathname } }),
   };
 }
 
@@ -249,10 +250,6 @@ export default async function PortalLayout({ children, params }: Props & { child
         </div>
       </footer>
       <Acessibilidade libras={!sicPrivate} />
-      {/* Trecho oficial do VLibras Widget (documentação 7.0.0):
-          https://vlibras.gov.br/doc/widget/installation/webpageintegration.html
-          Carrega sem bloquear a página; se o servidor não responder, o site segue normal. */}
-      {!sicPrivate && <script src="https://vlibras.gov.br/app/vlibras-plugin.js" async />}
     </div>
   );
 }
