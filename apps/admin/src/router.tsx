@@ -52,6 +52,11 @@ const ombudsmanRoute = createRoute({
   path: "/ouvidoria",
   component: () => <Inicio ombudsman />,
 });
+const pncpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/licitacoes",
+  component: () => <Inicio pncp />,
+});
 const gazetteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/diario",
@@ -81,6 +86,7 @@ const routeTree = rootRoute.addChildren([
   ombudsmanRoute,
   radarRoute,
   gazetteRoute,
+  pncpRoute,
   helpRoute,
   helpArticleRoute,
 ]);

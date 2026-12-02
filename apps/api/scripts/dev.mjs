@@ -13,7 +13,7 @@ const opcoes = { stdio: "inherit", shell: process.platform === "win32" };
 const inicial = spawnSync("pnpm", tsc, opcoes);
 if (inicial.status !== 0) process.exit(inicial.status ?? 1);
 
-const envApi = { SIC_MAILPIT: "1", GAZETTE_DEMO: "1", ...process.env };
+const envApi = { SIC_MAILPIT: "1", GAZETTE_DEMO: "1", PNCP_DEMO: "1", ...process.env };
 const composeEnv = new URL("../../../infra/.env", import.meta.url);
 if (existsSync(composeEnv)) {
   const { PORTAL_APP_PASSWORD, SITE_REVALIDATION_TOKEN } = parseEnv(

@@ -47,6 +47,8 @@ export default async function PortalLayout({ children, params }: Props & { child
       if (modulo === "esic") return [{ modulo, href: "/acesso-a-informacao/e-sic", rotulo }];
       if (modulo === "acesso-informacao") return [{ modulo, href: "/acesso-a-informacao", rotulo }];
     }
+    if (modulo === "licitacoes-e-contratos" && modulos.includes(modulo))
+      return [{ modulo, href: "/licitacoes-e-contratos", rotulo }];
     if (modulo === "diario-oficial" && modulos.includes(modulo))
       return [{ modulo, href: "/diario-oficial", rotulo }];
     if (modulo === "ouvidoria" && modulos.includes(modulo))

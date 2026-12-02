@@ -7,6 +7,9 @@ import {
   manifestationDetailSchema,
   radarDashboardSchema,
   radarReportSchema,
+  pncpAdminSchema,
+  pncpPublicSchema,
+  pncpRecordSchema,
   gazetteAdminSchema,
   gazetteArchiveSchema,
   gazettePreviewSchema,
@@ -70,6 +73,7 @@ const schemaTables = {
     "org_appearance",
     "org_holidays",
     "org_modules",
+    "pncp_processes",
     "radar_alerts",
     "radar_evidence",
     "radar_expiries",
@@ -798,6 +802,183 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       await rm(storage, { recursive: true, force: true });
     }
   }, 90000);
+
+  it("D5: valida e simula o pacote na fila, publica o acervo e isola os órgãos", async () => {
+    const { rows: tenants } = await owner!.query<{ id: string; slug: string }>(
+      "insert into portal.orgs (slug,name) values ('d5-a','Licitações A'),('d5-b','Licitações B') returning id,slug",
+    );
+    const [orgA, orgB] = tenants;
+    for (const org of tenants) {
+      await owner!.query("insert into portal.org_domains values ($1,$2)", [
+        org.slug + ".localhost",
+        org.id,
+      ]);
+      await app!.withOrg(org.id, (tx) =>
+        tx.insert(orgModules).values({ orgId: org.id, module: "licitacoes-e-contratos" }),
+      );
+    }
+    const { rows: accounts } = await owner!.query<{ id: string; email: string }>(
+      "insert into portal.users (email,password_hash) values ('d5-admin@example.test',$1),('d5-editor@example.test',$1) returning id,email",
+      [await hash(password)],
+    );
+    for (const account of accounts) {
+      for (const org of tenants) {
+        await owner!.query("insert into portal.memberships values ($1,$2,$3)", [
+          account.id,
+          org.id,
+          account.email.includes("admin") ? "admin" : "editor",
+        ]);
+      }
+    }
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+        PNCP_DEMO: "1",
+      }),
+    );
+    await web.init();
+    try {
+      const login = async (email: string) => {
+        const result = await web.inject({
+          method: "POST",
+          url: "/api/admin/session/login",
+          headers: { origin },
+          payload: { email, password },
+        });
+        expect(result.statusCode, result.body).toBe(200);
+        return { origin, cookie: String(result.headers["set-cookie"]).split(";")[0]! };
+      };
+      const adminHeaders = await login("d5-admin@example.test");
+      const editorHeaders = await login("d5-editor@example.test");
+      const run = (
+        method: "GET" | "POST" | "PATCH",
+        path: string,
+        payload?: Record<string, unknown>,
+        headers = adminHeaders,
+      ) =>
+        web.inject({ method, url: "/api/admin/" + path, headers, ...(payload ? { payload } : {}) });
+      expect((await run("POST", "session/org", { orgId: orgA!.id })).statusCode).toBe(200);
+      expect(
+        (await run("POST", "session/org", { orgId: orgA!.id }, editorHeaders)).statusCode,
+      ).toBe(200);
+      const date = (plus: number) =>
+        new Date(Date.now() + 86400000 * plus).toISOString().slice(0, 10);
+      const blob = {
+        name: "demonstracao.pdf",
+        data: Buffer.from("%PDF-1.7\n%%EOF").toString("base64"),
+      };
+      const input = {
+        cnpj: "DEMODEMODEMO56",
+        buyingUnit: "1010",
+        number: "D5-01",
+        year: Number(date(0).slice(0, 4)),
+        process: "01/D5",
+        subject: "Aquisição fictícia de papel reciclado",
+        opening: date(3) + "T08:00:00",
+        closing: date(18) + "T12:00:00",
+        modality: "dispensa",
+        sourceId: null,
+        notice: blob,
+        items: [
+          {
+            type: "M",
+            description: "Papel reciclado",
+            quantity: "2.5",
+            unit: "Pacote",
+            estimate: "40.1259",
+            judgment: 1,
+          },
+        ],
+      };
+      const create = await run("POST", "pncp", input, editorHeaders);
+      expect(create.statusCode, create.body).toBe(201);
+      const draft = pncpRecordSchema.parse(create.json());
+      const resource = "pncp/" + draft.id;
+      const verify = async (revision: number) => {
+        const result = await run("POST", resource + "/validate", { revision }, editorHeaders);
+        expect(result.statusCode, result.body).toBe(200);
+        return pncpRecordSchema.parse(result.json());
+      };
+      const missing = await verify(draft.revision);
+      expect(missing.status).toBe("draft");
+      expect(missing.issues.map((issue) => issue.field)).toContain("reference");
+      expect(
+        (
+          await run("POST", resource + "/queue", {
+            revision: missing.revision,
+            packageHash: "0".repeat(64),
+          })
+        ).statusCode,
+      ).toBe(409);
+      const update = await run(
+        "PATCH",
+        resource,
+        { revision: missing.revision, process: { ...input, reference: blob } },
+        editorHeaders,
+      );
+      expect(update.statusCode, update.body).toBe(200);
+      const ready = await verify(pncpRecordSchema.parse(update.json()).revision);
+      expect(ready.status).toBe("validated");
+      expect(ready.package?.compra).toMatchObject({ amparoLegalId: 19, modalidadeId: 8 });
+      const body = { revision: ready.revision, packageHash: ready.packageHash };
+      expect((await run("POST", resource + "/queue", body, editorHeaders)).statusCode).toBe(403);
+      expect(
+        (await run("POST", resource + "/queue", { ...body, packageHash: "f".repeat(64) }))
+          .statusCode,
+      ).toBe(409);
+      const concurrent = await Promise.all([
+        run("POST", resource + "/queue", body),
+        run("POST", resource + "/queue", body),
+      ]);
+      expect(concurrent.map((result) => result.statusCode).sort()).toEqual([202, 409]);
+      const getPublic = (slug: string, tail = "") =>
+        web.inject({ method: "GET", url: "/api/public/pncp/" + slug + ".localhost" + tail });
+      const before = await vi.waitFor(
+        async () => {
+          const listing = pncpPublicSchema.parse(
+            (
+              await getPublic(orgA!.slug, "?modality=dispensa&status=upcoming&query=aquisicao")
+            ).json(),
+          );
+          expect(listing.processes).toHaveLength(1);
+          return listing.processes[0]!;
+        },
+        { timeout: 15000, interval: 200 },
+      );
+      expect(before.receipt.code).toMatch(/^SIM-PNCP-/);
+      expect(before.receipt.packageHash).toBe(ready.packageHash);
+      expect(before.items[0]?.valorTotal).toBe(100.3148);
+      const notice = await getPublic(orgA!.slug, "/" + draft.id + "/notice");
+      expect(notice.statusCode, notice.body).toBe(200);
+      expect(notice.rawPayload).toEqual(Buffer.from(blob.data, "base64"));
+      expect((await getPublic(orgA!.slug, "/export/csv?query=aquisicao")).body).toContain(
+        before.receipt.code,
+      );
+      expect(
+        (await getPublic(orgA!.slug, "/export/json?query=sem-resultado")).json().processes,
+      ).toEqual([]);
+      const dashboard = radarDashboardSchema.parse((await run("GET", "radar")).json());
+      expect(dashboard.current.items.find((item) => item.id === "licitacoes-prazos")?.status).toBe(
+        "passed",
+      );
+      expect(
+        dashboard.current.items.find((item) => item.id === "licitacoes-documentos")?.status,
+      ).toBe("passed");
+      expect(dashboard.current.items.find((item) => item.id === "licitacoes-pncp")?.status).toBe(
+        "missing",
+      );
+      expect(await app!.withOrg(orgA!.id, verifyAuditChain)).toBe(true);
+      expect((await run("POST", "session/org", { orgId: orgB!.id })).statusCode).toBe(200);
+      expect(pncpAdminSchema.parse((await run("GET", "pncp")).json()).processes).toEqual([]);
+      expect(pncpPublicSchema.parse((await getPublic(orgB!.slug)).json()).processes).toEqual([]);
+      expect((await getPublic(orgB!.slug, "/" + draft.id + "/notice")).statusCode).toBe(404);
+      expect((await run("POST", resource + "/queue", body)).statusCode).toBe(404);
+    } finally {
+      await web.close();
+    }
+  }, 45000);
 
   it("D6: calcula o recorte, confirma evidência, reflete o D1 e protege o relatório por órgão", async () => {
     const { rows: organizations } = await owner!.query<{ id: string; slug: string }>(
@@ -1882,6 +2063,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         scopedPolicy: true,
       },
       expect.objectContaining({ name: "orgs" }),
+      expect.objectContaining({ name: "pncp_processes", forced: true }),
       expect.objectContaining({ name: "radar_alerts", forced: true }),
       expect.objectContaining({ name: "radar_evidence", forced: true }),
       expect.objectContaining({ name: "radar_expiries", forced: true }),

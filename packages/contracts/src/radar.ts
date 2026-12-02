@@ -15,6 +15,9 @@ export const radarItemId = z.enum([
   "relatorio-rgf",
   "diario-atualidade",
   "diario-acervo",
+  "licitacoes-prazos",
+  "licitacoes-documentos",
+  "licitacoes-pncp",
 ]);
 // Estimativas operacionais para a demonstração, em minutos por verificação.
 export const radarEffort = {
@@ -31,6 +34,9 @@ export const radarEffort = {
   "relatorio-rgf": { level: "Médio", minutes: 45 },
   "diario-atualidade": { level: "Médio", minutes: 45 },
   "diario-acervo": { level: "Médio", minutes: 60 },
+  "licitacoes-prazos": { level: "Médio", minutes: 60 },
+  "licitacoes-documentos": { level: "Baixo", minutes: 20 },
+  "licitacoes-pncp": { level: "Alto", minutes: 120 },
 } satisfies Record<
   z.infer<typeof radarItemId>,
   { level: "Baixo" | "Médio" | "Alto"; minutes: number }

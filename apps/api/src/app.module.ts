@@ -28,11 +28,15 @@ import {
   PublicGazetteController,
 } from "./modules/gazette/gazette.controller.ts";
 import { GazetteWorker } from "./modules/gazette/gazette-worker.ts";
+import { AdminPncpController, PublicPncpController } from "./modules/pncp/pncp.controller.ts";
+import { PncpWorker } from "./modules/pncp/worker.ts";
 import { HealthController } from "./health/health.controller.ts";
 
 @Module({
   controllers: [
     HealthController,
+    AdminPncpController,
+    PublicPncpController,
     AdminGazetteController,
     PublicGazetteController,
     AdminRadarController,
@@ -60,6 +64,7 @@ export class AppModule {
         RevalidationQueue,
         AttendanceNotices,
         GazetteWorker,
+        PncpWorker,
         AdminAccess,
         LocalStorage,
         PublicOrganizations,

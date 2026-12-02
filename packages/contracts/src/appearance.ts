@@ -37,6 +37,7 @@ export const modulosBarra = [
   { modulo: "transparencia", rotulo: "Transparência" },
   { modulo: "acesso-informacao", rotulo: "Acesso à Informação" },
   { modulo: "diario-oficial", rotulo: "Diário Oficial" },
+  { modulo: "licitacoes-e-contratos", rotulo: "Licitações e contratos" },
   { modulo: "legislacao", rotulo: "Legislação" },
   { modulo: "ouvidoria", rotulo: "Ouvidoria" },
   { modulo: "esic", rotulo: "e-SIC" },

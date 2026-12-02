@@ -36,6 +36,26 @@ export function deadline(from: string, days: number, municipal: readonly string[
     target += dayMs;
   return iso(target);
 }
+/** Dias úteis após a data inicial, incluindo a data final quando houver expediente. */
+export function countBusinessDays(
+  from: string,
+  through: string,
+  municipal: readonly string[] = [],
+) {
+  let open = 0;
+  const end = Date.parse(through);
+  for (let time = Date.parse(from) + dayMs; time <= end; time += dayMs) {
+    const day = iso(time);
+    if (
+      ![0, 6].includes(new Date(time).getUTCDay()) &&
+      !national.has(day.slice(5)) &&
+      !municipal.includes(day)
+    )
+      open++;
+  }
+  return open;
+}
+
 export const remainingDays = (today: string, due: string) =>
   (Date.parse(due) - Date.parse(today)) / dayMs;
 

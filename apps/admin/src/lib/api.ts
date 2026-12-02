@@ -1,5 +1,9 @@
 import {
   adminAppearanceSchema,
+  pncpAdminSchema,
+  pncpRecordSchema,
+  type PncpForm,
+  type PncpRecord,
   gazetteAdminSchema,
   gazettePreviewSchema,
   gazetteReceiptSchema,
@@ -84,6 +88,25 @@ const entries = "site/entries";
 export type Transition = "submit" | "publish" | "unpublish";
 
 export const adminApi = {
+  procurements: (orgId: string) => request("pncp", pncpAdminSchema, { orgId }),
+  procurementSave: (orgId: string, form: PncpForm, existing: PncpRecord | null) =>
+    request("pncp" + (existing ? "/" + existing.id : ""), pncpRecordSchema, {
+      orgId,
+      method: existing ? "PATCH" : "POST",
+      body: existing ? { revision: existing.revision, process: form } : form,
+    }),
+  procurementValidate: (orgId: string, process: PncpRecord) =>
+    request("pncp/" + process.id + "/validate", pncpRecordSchema, {
+      orgId,
+      method: "POST",
+      body: { revision: process.revision },
+    }),
+  procurementQueue: (orgId: string, process: PncpRecord) =>
+    request("pncp/" + process.id + "/queue", pncpRecordSchema, {
+      orgId,
+      method: "POST",
+      body: { revision: process.revision, packageHash: process.packageHash },
+    }),
   gazette: (orgId: string) => request("gazette", gazetteAdminSchema, { orgId }),
   gazetteSave: (orgId: string, act: GazetteActInput, editing: GazetteAct | null) =>
     request("gazette/acts" + (editing ? "/" + editing.id : ""), gazetteReceiptSchema, {

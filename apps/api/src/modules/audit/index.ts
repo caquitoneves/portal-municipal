@@ -3,6 +3,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import type { AdminContext } from "../../platform/auth/admin-access.ts";
 import { auditEvents, type AuditSnapshot } from "../../platform/db/schema/audit.ts";
 import { gazetteEditions, gazetteReleases } from "../../platform/db/schema/gazette.ts";
+import { pncpProcesses } from "../../platform/db/schema/pncp.ts";
 import { siteEntries, siteVersions } from "../../platform/db/schema/site.ts";
 import { transparencyPublications } from "../../platform/db/schema/transparency.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
@@ -104,8 +105,38 @@ export async function verifyAuditChain(tx: OrgTransaction): Promise<boolean> {
   return (
     (await verifyPublications(tx, events)) &&
     (await verifyTransparencyPublications(tx, events)) &&
-    (await verifyGazettePublications(tx, events))
+    (await verifyGazettePublications(tx, events)) &&
+    (await verifyProcurementPublications(tx, events))
   );
+}
+
+async function verifyProcurementPublications(tx: OrgTransaction, events: AuditEvent[]) {
+  const proofs = new Map(
+    events
+      .filter((event) => event.action === "pncp.simulate")
+      .map((event) => [event.objectId, [event.publishedVersion, event.publishedHash]]),
+  );
+  const rows = await tx
+    .select({
+      id: pncpProcesses.id,
+      revision: pncpProcesses.revision,
+      package: pncpProcesses.package,
+      receipt: pncpProcesses.receipt,
+      sourceId: pncpProcesses.sourceId,
+    })
+    .from(pncpProcesses)
+    .where(eq(pncpProcesses.status, "simulated"));
+  for (const row of rows) {
+    const proof = proofs.get(row.id);
+    if (
+      !proof ||
+      proof[0] !== row.revision ||
+      proof[1] !== hashPublishedContent([row.package, row.receipt, row.sourceId])
+    )
+      return false;
+    proofs.delete(row.id);
+  }
+  return proofs.size === 0;
 }
 
 async function verifyGazettePublications(tx: OrgTransaction, events: AuditEvent[]) {

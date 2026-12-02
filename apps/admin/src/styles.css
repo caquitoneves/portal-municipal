@@ -849,3 +849,27 @@ button:disabled {
 .radar-simulate-item span {
   color: var(--admin-muted);
 }
+
+.pncp-form {
+  max-width: 42rem;
+}
+.pncp-item {
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  padding: 0.8rem;
+  margin-block: 0.6rem;
+}
+.pncp-item .field {
+  margin-bottom: 0.6rem;
+}
+.pncp-item label {
+  display: grid;
+  gap: 0.2rem;
+}
+.pncp-json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--admin-bg);
+  border-radius: var(--admin-radius);
+  padding: 0.8rem;
+}

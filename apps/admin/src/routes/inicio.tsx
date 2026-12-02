@@ -19,6 +19,7 @@ const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.
 const PainelInicio = lazy(() => import("../features/painel/inicio-tarefas.tsx"));
 const TransparencyWorkspace = lazy(() => import("../features/transparency/workspace.tsx"));
 
+const PncpWorkspace = lazy(() => import("../features/pncp/workspace.tsx"));
 const GazetteWorkspace = lazy(() => import("../features/gazette/workspace.tsx"));
 const RadarWorkspace = lazy(() => import("../features/radar/workspace.tsx"));
 const SicWorkspace = lazy(() => import("../features/sic/workspace.tsx"));
@@ -148,6 +149,7 @@ export function Inicio({
   ombudsman = false,
   radar = false,
   gazette = false,
+  pncp = false,
 }: {
   appearance?: boolean;
   transparency?: boolean;
@@ -155,6 +157,7 @@ export function Inicio({
   ombudsman?: boolean;
   radar?: boolean;
   gazette?: boolean;
+  pncp?: boolean;
 } = {}) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -236,7 +239,9 @@ export function Inicio({
   if (!session.data) return <Login onLogin={accept} />;
   const busy = pending || mutating > 0;
   const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
-  const inicio = !kind && !appearance && !transparency && !sic && !ombudsman && !radar && !gazette;
+  const inicio =
+    !kind && !appearance && !transparency && !sic && !ombudsman && !radar && !gazette && !pncp;
+  const pncpOperator = activeOrg && ["admin", "editor", "publicador"].includes(activeOrg.role);
   const gazetteOperator =
     activeOrg && ["admin", "editor", "publicador", "diario_responsavel"].includes(activeOrg.role);
   const radarOperator = activeOrg?.role === "admin";
@@ -340,6 +345,13 @@ export function Inicio({
                   </Link>
                 </li>
               )}
+              {pncpOperator && (
+                <li>
+                  <Link to="/licitacoes" aria-current={pncp ? "page" : undefined}>
+                    <Icone nome="receipt" /> Licitações
+                  </Link>
+                </li>
+              )}
               {gazetteOperator && (
                 <li>
                   <Link to="/diario" aria-current={gazette ? "page" : undefined}>
@@ -390,7 +402,13 @@ export function Inicio({
           )}
           {activeOrg ? (
             <Suspense fallback={<p role="status">Carregando…</p>}>
-              {gazette ? (
+              {pncp ? (
+                pncpOperator ? (
+                  <PncpWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : (
+                  <p role="alert">Selecione um órgão em que você tenha acesso às licitações.</p>
+                )
+              ) : gazette ? (
                 gazetteOperator ? (
                   <GazetteWorkspace key={activeOrg.orgId} org={activeOrg} />
                 ) : (

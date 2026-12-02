@@ -19,6 +19,7 @@ import { siteEntries } from "../../platform/db/schema/site.ts";
 import type { OrgTransaction } from "../../platform/db/with-org.ts";
 import { consultar, exportarCsv, exportarJson } from "../transparency/consulta.ts";
 import { readPublishedScopes } from "../transparency/publication.ts";
+import { procurementFindings } from "../pncp/radar.ts";
 import { brokenEditorialLinks } from "./broken-links.ts";
 import { alert, cycle, lrfDeadlines, rules } from "./rules.ts";
 
@@ -209,6 +210,7 @@ export async function evaluate(
       );
     }
   }
+  const procurement = await procurementFindings(tx, now, active.has("licitacoes-e-contratos"));
   const units = site.filter((row) => row.kind === "org-unit" && row.published !== null).length;
   const results: Record<RadarItemId, Observation> = {
     receitas: freshness("receitas"),
@@ -250,6 +252,9 @@ export async function evaluate(
     "relatorio-rgf": document("relatorio-rgf"),
     "diario-atualidade": gazetteFresh,
     "diario-acervo": gazetteAccessible,
+    "licitacoes-prazos": procurement.deadline,
+    "licitacoes-documentos": procurement.documents,
+    "licitacoes-pncp": procurement.link,
   };
   const items: RadarItem[] = radarItemId.options
     .map((id) => ({ id, ...rules[id], attachment: null, ...results[id] }))

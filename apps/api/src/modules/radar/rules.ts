@@ -122,6 +122,39 @@ export const rules: Record<RadarItemId, Definition> = {
       "Confira os anexos aplicáveis, anexe a evidência e confirme a conferência.",
     ],
   },
+  "licitacoes-prazos": {
+    criterion: "Controle interno D5",
+    label: "Antecedência da publicação de contratações",
+    level: "automatic",
+    weight: 10,
+    source: "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm#art55",
+    steps: [
+      "Confira a data da publicação e o prazo de propostas. Na demo, a referência é de 8 dias úteis para bens e 10 para serviços comuns no pregão. Para o aviso de dispensa, confira a referência de 3 dias úteis.",
+      "Revise os prazos pelo calendário do órgão.",
+    ],
+  },
+  "licitacoes-documentos": {
+    criterion: "Controle interno D5",
+    label: "Aviso ou edital e Termo de Referência",
+    level: "automatic",
+    weight: 10,
+    source: "https://pncp.gov.br/manual/pt-br/latest/contratacao/inserir_contratacao.html",
+    steps: [
+      "Abra Licitações e confira os dois PDFs do processo.",
+      "Valide a contratação após corrigir os anexos.",
+    ],
+  },
+  "licitacoes-pncp": {
+    criterion: "Controle interno D5",
+    label: "Vínculo oficial da contratação com o PNCP",
+    level: "automatic",
+    weight: 10,
+    source: "https://pncp.gov.br/manual/pt-br/latest/contratacao/inserir_contratacao.html",
+    steps: [
+      "Use o código local para acompanhar a demonstração.",
+      "A confirmação do vínculo oficial depende do recibo devolvido pelo PNCP após uma transmissão real.",
+    ],
+  },
   "diario-atualidade": {
     criterion: "Controle interno D4",
     label: "Atualidade do Diário Oficial",
