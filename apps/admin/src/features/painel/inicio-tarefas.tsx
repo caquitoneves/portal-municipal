@@ -1,7 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { AdminMembership, AdminSiteEntry, SiteKind } from "@portal/contracts";
-import { adminApi } from "../../lib/api.ts";
+import { ModuleLoading } from "../module-header.tsx";
+import { adminApi, errorMessage } from "../../lib/api.ts";
 import { Icone } from "../../lib/icone.tsx";
 import { ordenarPorAtencao, podeEditar, proximaAcao, temPapelDePublicar } from "../site/acoes.ts";
 import { displayDate } from "../site/fields.ts";
@@ -17,7 +18,7 @@ const tipos: { kind: SiteKind; nome: string }[] = [
 type Item = AdminSiteEntry & { tipo: SiteKind; nomeTipo: string };
 
 function Acao({ item, org, userId }: { item: Item; org: AdminMembership; userId: string }) {
-  const acao = proximaAcao(item, org.role, userId);
+  const acao = proximaAcao(item, org.roles ?? org.role, userId);
   if (acao.tipo === "aguardando") return <span className="aguardando">{acao.rotulo}</span>;
   return (
     <Link
@@ -50,8 +51,8 @@ function Secao({
   comData?: boolean;
 }) {
   return (
-    <section className="secao" aria-labelledby={id}>
-      <h2 id={id}>
+    <section id={id} tabIndex={-1} className="secao" aria-labelledby={id + "-title"}>
+      <h2 id={id + "-title"}>
         {titulo} <span className="contagem">({itens.length})</span>
       </h2>
       {itens.length ? (
@@ -92,7 +93,7 @@ function Secao({
   );
 }
 
-/** Tela inicial do painel: o que fazer agora, sem caixas nem destaques decorativos. */
+/** Fila editorial do órgão e atalhos para as tarefas mais frequentes. */
 export default function PainelInicio({ org, userId }: { org: AdminMembership; userId: string }) {
   const consultas = useQueries({
     queries: tipos.map(({ kind }) => ({
@@ -101,6 +102,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
     })),
   });
   const carregando = consultas.some((c) => c.isPending);
+  const erro = consultas.find((consulta) => consulta.isError)?.error;
   const todos: Item[] = ordenarPorAtencao(
     consultas.flatMap((c, i) =>
       (c.data ?? []).map((entry) => ({ ...entry, tipo: tipos[i]!.kind, nomeTipo: tipos[i]!.nome })),
@@ -111,8 +113,8 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
   const publicados = todos
     .filter((item) => item.publishedAt)
     .sort((a, b) => b.publishedAt!.localeCompare(a.publishedAt!));
-  const edita = podeEditar(org.role);
-  const publica = temPapelDePublicar(org.role);
+  const edita = podeEditar(org.roles ?? org.role);
+  const publica = temPapelDePublicar(org.roles ?? org.role);
   const ultima = publicados[0];
   const resumo =
     publica && revisao.length
@@ -120,55 +122,103 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
         " aguardando a sua revisão."
       : edita
         ? "Tudo o que você salva fica como rascunho até alguém publicar no site."
-        : "Nada aguardando revisão no momento.";
+        : "Acompanhe as publicações e a fila de revisão.";
 
   return (
-    <section aria-labelledby="titulo-inicio" className="workspace module-workspace">
-      <div className="cabeca module-hero">
-        <div>
+    <section
+      aria-labelledby="titulo-inicio"
+      className="workspace module-workspace inicio-workspace"
+    >
+      <header className="inicio-hero">
+        <div className="inicio-intro">
           <h1 id="titulo-inicio">Início</h1>
-          <p>{resumo}</p>
+          <p>
+            {carregando
+              ? "Consultando a fila editorial…"
+              : erro
+                ? "A fila editorial está indisponível."
+                : resumo}
+          </p>
+          {edita && (
+            <div className="cabeca-acoes">
+              <Link
+                className="botao principal"
+                to="/conteudo/$kind"
+                params={{ kind: "news" }}
+                search={{ novo: 1 }}
+              >
+                <Icone nome="plus" /> Nova notícia
+              </Link>
+              <Link
+                className="botao secundario"
+                to="/conteudo/$kind"
+                params={{ kind: "page" }}
+                search={{}}
+              >
+                Editar página
+              </Link>
+              <Link
+                className="botao secundario"
+                to="/conteudo/$kind"
+                params={{ kind: "service" }}
+                search={{}}
+              >
+                Atualizar serviço
+              </Link>
+            </div>
+          )}
         </div>
-        {edita && (
-          <div className="cabeca-acoes">
-            <Link
-              className="botao secundario"
-              to="/conteudo/$kind"
-              params={{ kind: "page" }}
-              search={{}}
-            >
-              Editar página
-            </Link>
-            <Link
-              className="botao secundario"
-              to="/conteudo/$kind"
-              params={{ kind: "service" }}
-              search={{}}
-            >
-              Atualizar serviço
-            </Link>
-            <Link
-              className="botao principal"
-              to="/conteudo/$kind"
-              params={{ kind: "news" }}
-              search={{ novo: 1 }}
-            >
-              <Icone nome="plus" />
-              Nova notícia
-            </Link>
-          </div>
+        {!carregando && !erro && (
+          <aside className="inicio-publicacao" aria-labelledby="ultima-publicacao">
+            <h2 id="ultima-publicacao">Última publicação</h2>
+            {ultima?.publishedAt ? (
+              <>
+                <p>{ultima.payload.title}</p>
+                <time dateTime={ultima.publishedAt}>
+                  {ultima.nomeTipo} · {displayDate.format(new Date(ultima.publishedAt))}
+                </time>
+              </>
+            ) : (
+              <p>Nenhum conteúdo publicado.</p>
+            )}
+          </aside>
         )}
-      </div>
-      <p className="situacao-site">
-        <strong>Site no ar.</strong>{" "}
-        {ultima
-          ? `Última publicação em ${displayDate.format(new Date(ultima.publishedAt!))}: “${ultima.payload.title}”.`
-          : "Nada publicado ainda."}
-      </p>
-      {carregando ? (
-        <p role="status">Carregando…</p>
-      ) : (
+      </header>
+      {carregando && <ModuleLoading>Carregando a fila editorial…</ModuleLoading>}
+      {erro && (
+        <div className="notice error">
+          <p role="alert">{errorMessage(erro)}</p>
+          <button
+            className="botao secundario"
+            onClick={() => {
+              for (const consulta of consultas) if (consulta.isError) void consulta.refetch();
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {!carregando && !erro && (
         <>
+          <nav aria-label="Resumo da fila editorial" className="inicio-resumo">
+            <a
+              href="#fila-revisao"
+              className={publica && revisao.length ? "inicio-prioridade" : undefined}
+            >
+              <span>{publica ? "Aguardando revisão" : "Enviados para revisão"}</span>
+              <strong>{revisao.length}</strong>
+            </a>
+            {edita && (
+              <a href="#fila-rascunhos">
+                <span>Rascunhos</span>
+                <strong>{rascunhos.length}</strong>
+              </a>
+            )}
+            <a href="#publicacoes-recentes">
+              <span>Publicados</span>
+              <strong>{publicados.length}</strong>
+            </a>
+          </nav>
           <Secao
             titulo={publica ? "Aguardando revisão" : "Enviados para revisão"}
             id="fila-revisao"

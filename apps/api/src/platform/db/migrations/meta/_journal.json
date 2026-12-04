@@ -141,6 +141,41 @@
       "when": 1795996800019,
       "tag": "0019_protocol_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795996800020,
+      "tag": "0020_account_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795996800021,
+      "tag": "0021_membership_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795996800022,
+      "tag": "0022_team_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795996800023,
+      "tag": "0023_manual_provisioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795996800024,
+      "tag": "0024_service_search",
+      "breakpoints": true
     }
   ]
 }

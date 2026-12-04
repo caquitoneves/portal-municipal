@@ -1,6 +1,6 @@
 # Carga de transparência
 
-Abra Transparência e escolha os arquivos da remessa que o sistema contábil gera para o TCM-BA (SIGA). O painel lê o cabeçalho de cada arquivo e sugere as unidades gestoras.
+Abra Transparência, clique em Nova carga e escolha os arquivos da remessa que o sistema contábil gera para o TCM-BA (SIGA). O painel lê o cabeçalho de cada arquivo e sugere as unidades gestoras.
 
 ## Declarar unidades e competências
 
@@ -24,4 +24,4 @@ Quem tem papel de edição envia os arquivos e confere a prévia. A carga fica n
 
 Quem tem papel de publicação abre a carga nessa lista, confere os totais e usa Publicar no site. A administração pode fazer as duas etapas.
 
-Se outra carga publicar as mesmas competências antes, a carga que esperava aparece como Superada e não pode mais ser publicada, para não trocar dados novos por antigos. Envie os arquivos de novo: o painel confere outra vez com o que está no site.
+Se outra carga publicar as mesmas competências antes, a carga anterior aparece em Cargas superadas no histórico. Use Ver motivo para conferir o que aconteceu. Prepare uma nova carga para que o painel valide os dados em relação ao que está no site.

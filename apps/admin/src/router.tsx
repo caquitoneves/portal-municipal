@@ -7,6 +7,7 @@ import {
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { Convite } from "./routes/convite.tsx";
 import { Inicio } from "./routes/inicio.tsx";
 
 function screenTitle(title: string) {
@@ -107,19 +108,45 @@ const radarRoute = createRoute({
   head: () => screenTitle("Radar PNTP"),
   component: () => <Inicio radar />,
 });
+const accountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/conta",
+  head: () => screenTitle("Configurações da conta"),
+  component: () => <Inicio account />,
+});
+const helpSearch = (search: Record<string, unknown>): { q?: string } => ({
+  q: typeof search.q === "string" ? search.q.slice(0, 120) : undefined,
+});
+
 const helpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda",
+  validateSearch: helpSearch,
   head: () => screenTitle("Central de Ajuda"),
   component: () => <Inicio help />,
 });
 const helpArticleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ajuda/$article",
+  validateSearch: helpSearch,
   head: () => screenTitle("Guia da Central de Ajuda"),
   component: () => <Inicio help />,
 });
+const teamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/equipe",
+  head: () => screenTitle("Equipe"),
+  component: () => <Inicio team />,
+});
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/convite",
+  head: () => screenTitle("Convite para o painel"),
+  component: Convite,
+});
 const routeTree = rootRoute.addChildren([
+  inviteRoute,
+  teamRoute,
   inicioRoute,
   contentRoute,
   appearanceRoute,
@@ -130,6 +157,7 @@ const routeTree = rootRoute.addChildren([
   gazetteRoute,
   pncpRoute,
   protocolRoute,
+  accountRoute,
   helpRoute,
   helpArticleRoute,
 ]);

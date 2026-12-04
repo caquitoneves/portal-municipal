@@ -2,7 +2,8 @@ import { ForbiddenException, Inject, Injectable, UnauthorizedException } from "@
 import type { FastifyRequest } from "fastify";
 import { API_ENV, type Env } from "../../env.ts";
 import { DatabaseService } from "../db/database.service.ts";
-import { identityQueries, type OrgRole } from "../db/identity-queries.ts";
+import type { OrgRole } from "@portal/contracts";
+import { identityQueries } from "../db/identity-queries.ts";
 import type { OrgTransaction } from "../db/with-org.ts";
 import { digest, requireAdminOrigin, sessionToken } from "./session.ts";
 
@@ -34,7 +35,7 @@ export class AdminAccess {
     if (!session) throw new UnauthorizedException("Sessão inválida ou expirada.");
     const orgId = session.selectedOrgId;
     const expectedOrg = request.headers["x-portal-org"];
-    if (!orgId || !session.role || !roles.includes(session.role)) {
+    if (!orgId || !roles.some((role) => session.roles.includes(role))) {
       throw new ForbiddenException("Selecione um órgão em que você tenha o papel necessário.");
     }
     if (expectedOrg !== undefined && expectedOrg !== orgId) {
@@ -43,10 +44,11 @@ export class AdminAccess {
     return access.withOrg(orgId, async (tx) => {
       const current = await identityQueries(tx).readSession(tokenHash);
       if (!current) throw new UnauthorizedException("Sessão inválida ou expirada.");
-      if (current.selectedOrgId !== orgId || !current.role || !roles.includes(current.role)) {
+      const role = roles.find((candidate) => current.roles.includes(candidate));
+      if (current.selectedOrgId !== orgId || !role) {
         throw new ForbiddenException("O vínculo ou papel ativo mudou.");
       }
-      return operation(tx, { orgId, userId: current.userId, role: current.role, ip: request.ip });
+      return operation(tx, { orgId, userId: current.userId, role, ip: request.ip });
     });
   }
 }

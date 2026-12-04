@@ -73,6 +73,7 @@ const schemaTables = {
     "gazette_acts",
     "gazette_editions",
     "gazette_releases",
+    "membership_invite",
     "ombudsman_requests",
     "org_appearance",
     "org_holidays",
@@ -2275,6 +2276,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect.objectContaining({ name: "gazette_editions", forced: true }),
       expect.objectContaining({ name: "gazette_releases", forced: true }),
       expect.objectContaining({ name: "login_attempts" }),
+      expect.objectContaining({ name: "membership_invite" }),
       expect.objectContaining({ name: "memberships" }),
       expect.objectContaining({ name: "ombudsman_requests", forced: true, scopedPolicy: true }),
       expect.objectContaining({ name: "org_appearance" }),
@@ -2382,10 +2384,267 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         "portal.list_session_orgs",
         "portal.select_session_org",
         "portal.revoke_session",
+        "portal.read_account_profile",
+        "portal.update_account_profile",
       ]),
     );
     expect(rows.filter(({ fixedPath }) => !fixedPath)).toEqual([]);
   });
+
+  it("gerencia convites e equipe com isolamento, aceite único e proteção da última Administração", async () => {
+    const {
+      rows: [org, another],
+    } = await owner!.query<{ id: string }>(
+      "insert into portal.orgs (slug,name) values ('team-access-a','Equipe A'),('team-access-b','Equipe B') returning id",
+    );
+    const pass = "senha da equipe fictícia";
+    const passwordHash = await hash(pass);
+    const emails = {
+      admin: "team-admin-a@example.test",
+      other: "team-admin-b@example.test",
+      invited: "team-nova-conta@example.test",
+      deputy: "team-segunda-admin@example.test",
+    };
+    const {
+      rows: [adminA, adminB],
+    } = await owner!.query<{ id: string }>(
+      "insert into portal.users (email, password_hash) values ($1,$3),($2,$3) returning id",
+      [emails.admin, emails.other, passwordHash],
+    );
+    await owner!.query(
+      "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'admin_org'),($3,$4,'admin_org')",
+      [adminA!.id, org!.id, adminB!.id, another!.id],
+    );
+    const origin = "http://127.0.0.1:5173";
+    const web = await criarApp(
+      lerEnv({
+        DATABASE_URL: roleUrl(server!.getConnectionUri(), "portal_app"),
+        ADMIN_ORIGIN: origin,
+        SIC_MAILPIT: "1",
+      }),
+    );
+    await web.init();
+    const sent: { email: string; link: URL }[] = [];
+    const nativeFetch = globalThis.fetch;
+    const mail = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
+      if (String(input) !== "http://127.0.0.1:8025/api/v1/send") return nativeFetch(input, options);
+      const payload = JSON.parse(String(options?.body)) as {
+        To: { Email: string }[];
+        Text: string;
+      };
+      sent.push({
+        email: payload.To[0]!.Email,
+        link: new URL(payload.Text.trim().split("\n").at(-1)!),
+      });
+      return new Response(null, { status: 200 });
+    });
+    const endpoint = "/api/admin/team";
+    async function login(email: string, password = pass) {
+      const response = await web.inject({
+        method: "POST",
+        url: "/api/admin/session/login",
+        payload: { email, password },
+        headers: { origin },
+      });
+      expect(response.statusCode).toBe(200);
+      return {
+        cookie: String(response.headers["set-cookie"]).split(";")[0]!,
+        session: response.json(),
+      };
+    }
+    function team(
+      cookie: string,
+      orgId: string,
+      method: "GET" | "POST" | "PATCH" | "DELETE",
+      path = "",
+      payload?: object,
+    ) {
+      return web.inject({
+        method,
+        url: endpoint + path,
+        headers: { origin, cookie, "x-portal-org": orgId },
+        payload,
+      });
+    }
+    function inviteLink() {
+      const [orgId, token] = sent.at(-1)!.link.hash.slice(1).split(".");
+      return { orgId, token };
+    }
+    function invite(path: "accept" | "inspect", payload: object, cookie?: string) {
+      return web.inject({
+        method: "POST",
+        url: endpoint + "/invite/" + path,
+        headers: { origin, ...(cookie ? { cookie } : {}) },
+        payload,
+      });
+    }
+    try {
+      const first = await login(emails.admin);
+      const second = await login(emails.other);
+      expect((await team(first.cookie, another!.id, "GET")).statusCode).toBe(403);
+      expect(
+        (
+          await team(first.cookie, org!.id, "POST", "/invites", {
+            email: emails.invited,
+            roles: ["implantacao"],
+          })
+        ).statusCode,
+      ).toBe(400);
+      const issued = await team(first.cookie, org!.id, "POST", "/invites", {
+        email: emails.invited.toUpperCase(),
+        roles: ["editor", "sic"],
+      });
+      expect(issued.statusCode, issued.body).toBe(201);
+      expect(sent.at(-1)?.email).toBe(emails.invited);
+      expect(issued.json()).toEqual({ id: expect.any(String) });
+      const firstLink = inviteLink();
+      const list = await team(first.cookie, org!.id, "GET", "/invites");
+      expect(list.statusCode, list.body).toBe(200);
+      expect(list.json()).toEqual([
+        {
+          id: issued.json().id,
+          email: emails.invited,
+          roles: ["editor", "sic"],
+          expiresAt: expect.any(String),
+        },
+      ]);
+      expect(
+        (await team(second.cookie, another!.id, "POST", "/invites/" + issued.json().id + "/resend"))
+          .statusCode,
+      ).toBe(404);
+      expect(
+        (
+          await team(first.cookie, org!.id, "POST", "/invites", {
+            email: emails.invited,
+            roles: ["editor"],
+          })
+        ).statusCode,
+      ).toBe(409);
+      const resend = await team(
+        first.cookie,
+        org!.id,
+        "POST",
+        "/invites/" + issued.json().id + "/resend",
+      );
+      expect(resend.statusCode, resend.body).toBe(200);
+      const link = inviteLink();
+      expect(link.orgId).toBe(org!.id);
+      expect(link.token).not.toBe(firstLink.token);
+      expect((await invite("inspect", firstLink)).statusCode).toBe(404);
+      expect((await invite("inspect", { ...link, orgId: another!.id })).statusCode).toBe(404);
+      const preview = await invite("inspect", link);
+      expect(preview.json()).toEqual({
+        email: emails.invited,
+        orgName: "Equipe A",
+        existingAccount: false,
+        signedIn: false,
+      });
+      const accepted = await invite("accept", { ...link, password: pass });
+      expect(accepted.statusCode, accepted.body).toBe(204);
+      expect((await invite("accept", { ...link, password: pass })).statusCode).toBe(404);
+      const member = await login(emails.invited);
+      expect(member.session).toMatchObject({ selectedOrgId: org!.id, roles: ["editor", "sic"] });
+      expect((await team(member.cookie, org!.id, "GET")).statusCode).toBe(403);
+
+      const membershipEdit = await team(
+        first.cookie,
+        org!.id,
+        "PATCH",
+        "/members/" + member.session.userId,
+        { roles: ["publicador", "sic"] },
+      );
+      expect(membershipEdit.statusCode, membershipEdit.body).toBe(204);
+      const memberView = await web.inject({
+        method: "GET",
+        url: "/api/admin/session",
+        headers: { cookie: member.cookie },
+      });
+      expect(memberView.json()).toMatchObject({ roles: ["publicador", "sic"] });
+      expect(
+        (await team(first.cookie, org!.id, "DELETE", "/members/" + adminA!.id)).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await team(first.cookie, org!.id, "PATCH", "/members/" + adminA!.id, {
+            roles: ["editor"],
+          })
+        ).statusCode,
+      ).toBe(409);
+
+      expect(
+        (
+          await team(second.cookie, another!.id, "POST", "/invites", {
+            email: emails.invited,
+            roles: ["ouvidor"],
+          })
+        ).statusCode,
+      ).toBe(201);
+      const otherLink = inviteLink();
+      expect((await invite("accept", otherLink, second.cookie)).statusCode).toBe(403);
+      expect((await invite("accept", otherLink, member.cookie)).statusCode).toBe(204);
+      const revoked = await team(
+        first.cookie,
+        org!.id,
+        "DELETE",
+        "/members/" + member.session.userId,
+      );
+      expect(revoked.statusCode).toBe(204);
+      const after = await web.inject({
+        method: "GET",
+        url: "/api/admin/session",
+        headers: { cookie: member.cookie },
+      });
+      expect(after.json()).toMatchObject({
+        selectedOrgId: null,
+        orgs: [{ orgId: another!.id, role: "ouvidor" }],
+      });
+
+      const cancelled = await team(first.cookie, org!.id, "POST", "/invites", {
+        email: "team-revogado@example.test",
+        roles: ["editor"],
+      });
+      const cancelledLink = inviteLink();
+      expect(
+        (await team(first.cookie, org!.id, "DELETE", "/invites/" + cancelled.json().id)).statusCode,
+      ).toBe(204);
+      expect((await invite("accept", { ...cancelledLink, password: pass })).statusCode).toBe(404);
+
+      expect(
+        (
+          await team(first.cookie, org!.id, "POST", "/invites", {
+            email: emails.deputy,
+            roles: ["admin_org"],
+          })
+        ).statusCode,
+      ).toBe(201);
+      expect((await invite("accept", { ...inviteLink(), password: pass })).statusCode).toBe(204);
+      const expired = await team(first.cookie, org!.id, "POST", "/invites", {
+        email: "team-expirado@example.test",
+        roles: ["editor"],
+      });
+      expect(expired.statusCode).toBe(201);
+      const expiredLink = inviteLink();
+      await admin!.query(
+        "update portal.membership_invite set created_at = now() - interval '8 days', expires_at = now() - interval '1 day' where id = $1",
+        [expired.json().id],
+      );
+      expect((await invite("inspect", expiredLink)).statusCode).toBe(404);
+      expect((await invite("accept", { ...expiredLink, password: pass })).statusCode).toBe(404);
+
+      const deputy = await login(emails.deputy);
+      const concurrent = await Promise.all([
+        team(first.cookie, org!.id, "DELETE", "/members/" + adminA!.id),
+        team(deputy.cookie, org!.id, "DELETE", "/members/" + deputy.session.userId),
+      ]);
+      expect(concurrent.map((response) => response.statusCode).sort()).toEqual([204, 409]);
+      await app!.withOrg(org!.id, async (tx) => {
+        expect(await verifyAuditChain(tx)).toBe(true);
+      });
+    } finally {
+      mail.mockRestore();
+      await web.close();
+    }
+  }, 30_000);
 
   it("autentica por cookie, limita a seleção à membership e revoga a sessão", async () => {
     const pass = "senha de fixture do M2a";
@@ -2460,10 +2719,48 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       const setCookie = String(response.headers["set-cookie"]);
       expect(setCookie).toMatch(/HttpOnly; SameSite=Strict; Secure/);
       const cookie = setCookie.split(";")[0]!;
+      const accountUrl = endpoint + "/profile";
+      const anonymousProfile = await web.inject({ method: "GET", url: accountUrl });
+      expect(anonymousProfile.statusCode).toBe(401);
+      const profile = await web.inject({ method: "GET", url: accountUrl, headers: { cookie } });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.headers["cache-control"]).toBe("no-store");
+      expect(profile.json()).toEqual({ email: "fixture@example.test", displayName: null });
+      const forbiddenProfile = await web.inject({
+        method: "PATCH",
+        url: accountUrl,
+        headers: { cookie, origin: "https://outra.example.test" },
+        payload: { displayName: "Nome inválido" },
+      });
+      expect(forbiddenProfile.statusCode).toBe(403);
+      const wrongScope = await web.inject({
+        method: "PATCH",
+        url: accountUrl,
+        headers: { cookie, origin },
+        payload: { displayName: "Nome inválido", userId: id },
+      });
+      expect(wrongScope.statusCode).toBe(400);
+      const updatedProfile = await web.inject({
+        method: "PATCH",
+        url: accountUrl,
+        headers: { cookie, origin },
+        payload: { displayName: "  Servidora de Teste  " },
+      });
+      expect(updatedProfile.statusCode).toBe(200);
+      expect(updatedProfile.json()).toEqual({
+        email: "fixture@example.test",
+        displayName: "Servidora de Teste",
+      });
+      const restoredProfile = await web.inject({
+        method: "GET",
+        url: accountUrl,
+        headers: { cookie },
+      });
+      expect(restoredProfile.json()).toEqual(updatedProfile.json());
       expect(response.json()).toEqual({
         userId: id,
-        selectedOrgId: null,
-        role: null,
+        selectedOrgId: a,
+        role: "editor",
         orgs: [{ orgId: a, slug: "demo-a", name: "Órgão A", role: "editor" }],
       });
       expect(
@@ -2482,9 +2779,110 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(selected.statusCode).toBe(200);
       expect(selected.json()).toMatchObject({ selectedOrgId: a, role: "editor" });
 
+      await owner!.query(
+        "update portal.memberships set roles = array['editor', 'publicador'] where user_id = $1 and org_id = $2",
+        [id, a],
+      );
+      const combined = await web.inject({ method: "GET", url: endpoint, headers: { cookie } });
+      expect(combined.json()).toMatchObject({
+        selectedOrgId: a,
+        role: "editor",
+        roles: ["editor", "publicador"],
+        orgs: [{ orgId: a, role: "editor", roles: ["editor", "publicador"] }],
+      });
+      const noTeam = await web.inject({
+        method: "GET",
+        url: "/api/admin/team",
+        headers: { cookie },
+      });
+      expect(noTeam.statusCode).toBe(403);
+      await owner!.query(
+        "update portal.memberships set roles = array['editor', 'admin_org'] where user_id = $1 and org_id = $2",
+        [id, a],
+      );
+      const team = await web.inject({
+        method: "GET",
+        url: "/api/admin/team",
+        headers: { cookie, "x-portal-org": a },
+      });
+      expect(team.statusCode).toBe(200);
+      expect(team.headers["cache-control"]).toBe("no-store");
+      expect(team.json()).toEqual(
+        expect.arrayContaining([
+          {
+            userId: id,
+            email: "fixture@example.test",
+            displayName: "Servidora de Teste",
+            active: true,
+            roles: ["editor", "admin_org"],
+          },
+        ]),
+      );
+      const otherTeam = await web.inject({
+        method: "GET",
+        url: "/api/admin/team",
+        headers: { cookie, "x-portal-org": b },
+      });
+      expect(otherTeam.statusCode).toBe(403);
+      const { rows: invitationAccess } = await admin!.query(
+        "select has_table_privilege('portal_app', 'portal.membership_invite', 'SELECT') as can_select, has_table_privilege('portal_app', 'portal.membership_invite', 'INSERT') as can_insert",
+      );
+      expect(invitationAccess).toEqual([{ can_select: false, can_insert: false }]);
+
       await owner!.query("delete from portal.memberships where user_id=$1 and org_id=$2", [id, a]);
       const current = await web.inject({ method: "GET", url: endpoint, headers: { cookie } });
       expect(current.json()).toMatchObject({ selectedOrgId: null, role: null, orgs: [] });
+      expect((await select(a)).statusCode).toBe(403);
+      expect(
+        (await web.inject({ method: "GET", url: accountUrl, headers: { cookie } })).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await web.inject({
+            method: "PATCH",
+            url: accountUrl,
+            headers: { cookie, origin },
+            payload: { displayName: "Conta sem vínculo" },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await web.inject({
+            method: "GET",
+            url: "/api/admin/site/entries/page",
+            headers: { cookie, "x-portal-org": a },
+          })
+        ).statusCode,
+      ).toBe(403);
+      const awaiting = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: login,
+        headers: { origin },
+      });
+      expect(awaiting.statusCode).toBe(200);
+      expect(awaiting.json()).toEqual({ userId: id, selectedOrgId: null, role: null, orgs: [] });
+      await owner!.query(
+        "insert into portal.memberships (user_id,org_id,role) values ($1,$2,'editor'), ($1,$3,'publicador')",
+        [id, a, b],
+      );
+      const multiple = await web.inject({
+        method: "POST",
+        url: endpoint + "/login",
+        payload: login,
+        headers: { origin },
+      });
+      expect(multiple.statusCode).toBe(200);
+      expect(multiple.json()).toEqual({
+        userId: id,
+        selectedOrgId: null,
+        role: null,
+        orgs: [
+          { orgId: a, slug: "demo-a", name: "Órgão A", role: "editor" },
+          { orgId: b, slug: "demo-b", name: "Órgão B", role: "publicador" },
+        ],
+      });
 
       const logout = await web.inject({
         method: "POST",
@@ -2633,7 +3031,7 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
       expect(
         (await web.inject({ method: "GET", url: entries + "/page", headers: { cookie: editor } }))
           .statusCode,
-      ).toBe(403);
+      ).toBe(200);
       expect((await switchToA(editor)).statusCode).toBe(200);
       expect((await switchToA(publisher)).statusCode).toBe(200);
       expect((await switchToA(publicador)).statusCode).toBe(200);
@@ -2887,6 +3285,40 @@ describe("RLS com PostgreSQL 16 e portal_app", () => {
         ]),
       );
       expect((await search(publicB, "noticia")).json()).toEqual([]);
+
+      const service = adminSiteEntrySchema.parse(
+        (
+          await create({
+            slug: "segunda-via-iptu",
+            payload: {
+              kind: "service",
+              title: "2ª via do IPTU",
+              requirements: "Inscrição imobiliária",
+              steps: "Consulte a guia",
+              deadline: "No atendimento",
+              channel: "Balcão",
+              cost: "Gratuito",
+            },
+          })
+        ).json(),
+      );
+      expect((await search(publicA, "segunda via")).json()).toEqual([]);
+      expect((await transition(service.id, "submit", service.revision, editor)).statusCode).toBe(
+        200,
+      );
+      expect((await search(publicA, "segunda via")).json()).toEqual([]);
+      expect(
+        (await transition(service.id, "publish", service.revision + 1, publisher)).statusCode,
+      ).toBe(200);
+      const searchResult = [expect.objectContaining({ id: service.id, kind: "service" })];
+      expect((await search(publicA, "segunda via")).json()).toEqual(searchResult);
+      expect((await search(publicA, "inscricao imobiliaria")).json()).toEqual(searchResult);
+      expect((await search(publicB, "segunda via")).json()).toEqual([]);
+      expect(
+        (await transition(service.id, "unpublish", service.revision + 2, publicador)).statusCode,
+      ).toBe(200);
+      expect((await search(publicA, "segunda via")).json()).toEqual([]);
+
       const media = await get(publicA + "/media/" + assetId);
       expect(media.headers["content-type"]).toBe("image/png");
       expect(media.rawPayload).toEqual(Buffer.from(image, "base64"));

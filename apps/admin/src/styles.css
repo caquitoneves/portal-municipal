@@ -745,20 +745,6 @@ button:disabled {
 }
 
 /* Radar PNTP */
-.radar-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: 1rem;
-  padding-block: 1rem;
-}
-.radar-overview dt {
-  font-weight: 600;
-}
-.radar-overview dd {
-  margin: 0.25rem 0 0;
-  font-size: 1.65rem;
-  font-weight: 700;
-}
 .radar-section {
   margin-block: 1.75rem;
 }
@@ -947,15 +933,6 @@ button:disabled {
   font-size: 1.08rem;
   line-height: 1.34;
   font-weight: 700;
-}
-.module-workspace .radar-overview > div {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-bg);
-}
-.module-workspace .radar-overview > div:first-child {
-  border-inline-start: 4px solid var(--admin-green);
 }
 .module-workspace :is(.radar-section, .tabela) {
   min-width: 0;

@@ -128,6 +128,7 @@ export function escoposDeclarados(
   return { escopos };
 }
 
-export const podeCarregar = (papel: string) => ["admin", "editor", "implantacao"].includes(papel);
+export const podeCarregar = (papel: string) =>
+  ["admin", "editor", "implantacao", "transparencia"].includes(papel);
 export const podePublicar = (papel: string) =>
   ["admin", "publicador", "implantacao"].includes(papel);

@@ -4,10 +4,12 @@ import { Icone } from "./icone.tsx";
 export function PortalSearch({
   className = "campo",
   dica,
+  query,
 }: {
   className?: string;
   /** id do texto de ajuda abaixo do campo, lido junto com o rótulo. */
   dica?: string;
+  query?: string;
 }) {
   return (
     <form className={className} role="search" action="/busca">
@@ -19,6 +21,7 @@ export function PortalSearch({
         id="busca"
         name="q"
         type="search"
+        defaultValue={query}
         placeholder="Digite o serviço desejado"
         aria-describedby={dica}
         maxLength={100}

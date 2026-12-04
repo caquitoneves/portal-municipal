@@ -61,8 +61,10 @@ async function evidenceFrom(data: FormData): Promise<RadarEvidence> {
 function Items({
   report,
   manage,
+  live = false,
 }: {
   report: RadarReport;
+  live?: boolean;
   manage?: {
     busy: boolean;
     attach: (id: RadarItem["id"], data: FormData) => void;
@@ -72,6 +74,7 @@ function Items({
   const [level, setLevel] = useState<keyof typeof levels | "all">("all");
   const [selected, setSelected] = useState(new Set<RadarItem["id"]>());
   const [quickWins, setQuickWins] = useState(false);
+  const [pendingOnly, setPendingOnly] = useState(false);
   const simulated = estimatedRadarScore(report.items, selected);
   const pending = report.items.filter(canSimulateRadarItem);
   const impacts = new Map(
@@ -86,7 +89,9 @@ function Items({
     }),
   );
   const selectedCount = pending.filter((item) => selected.has(item.id)).length;
-  const items = report.items.filter((item) => level === "all" || item.level === level);
+  const items = (pendingOnly ? pending : report.items).filter(
+    (item) => level === "all" || item.level === level,
+  );
   if (manage && quickWins) {
     const ranks = new Map(
       pending.map((item) => {
@@ -109,10 +114,10 @@ function Items({
 
   return (
     <section
-      aria-label={manage ? "Itens da verificação atual" : "Itens do relatório mensal"}
+      aria-label={live ? "Itens da verificação atual" : "Itens do relatório mensal"}
       className="radar-section"
     >
-      <h2>Itens de verificação</h2>
+      <h2 id={live ? "radar-itens" : undefined}>Itens de verificação</h2>
       {manage && (
         <section className="radar-simulator" aria-labelledby="radar-simulator-title">
           <h3 id="radar-simulator-title">Simulador de nota · E se?</h3>
@@ -170,12 +175,25 @@ function Items({
           {pending.length === 0 && <p>Nenhuma pendência disponível para simular.</p>}
         </section>
       )}
+      {live && (
+        <div className="field radar-field">
+          <label htmlFor="radar-filter-status">Exibir itens</label>
+          <select
+            id="radar-filter-status"
+            value={pendingOnly ? "pending" : "all"}
+            onChange={(event) => setPendingOnly(event.target.value === "pending")}
+          >
+            <option value="all">Todos os itens</option>
+            <option value="pending">Pendências ({pending.length})</option>
+          </select>
+        </div>
+      )}
       <div className="field radar-field">
-        <label htmlFor={manage ? "radar-live-level" : "radar-report-level"}>
+        <label htmlFor={live ? "radar-live-level" : "radar-report-level"}>
           Nível de verificação
         </label>
         <select
-          id={manage ? "radar-live-level" : "radar-report-level"}
+          id={live ? "radar-live-level" : "radar-report-level"}
           value={level}
           onChange={(event) => setLevel(event.target.value as typeof level)}
         >
@@ -200,6 +218,7 @@ function Items({
           </select>
         </div>
       )}
+      {items.length === 0 && <p>Nenhum item para os filtros selecionados.</p>}
       {items.map((item) => {
         const effort = radarEffort[item.id];
         const impact = impacts.get(item.id);
@@ -336,6 +355,7 @@ function Items({
 }
 
 export default function RadarWorkspace({ org }: { org: AdminMembership }) {
+  const canManage = (org.roles ?? [org.role]).includes("admin");
   const client = useQueryClient();
   const key = ["radar", org.orgId] as const;
   const [selected, setSelected] = useState("");
@@ -391,19 +411,17 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
         id="radar-title"
         title="Radar PNTP"
         description="Veja onde agir primeiro e simule o impacto das correções."
+        demo="Demonstração. A nota é uma estimativa dos itens verificados. A avaliação oficial é feita pelos Tribunais de Contas."
       >
         {current && (
           <nav aria-label="Atalhos do Radar" className="module-shortcuts">
-            <a href="#radar-simulator-title">Simular nota</a>
+            {canManage && <a href="#radar-simulator-title">Simular nota</a>}
+            <a href="#radar-itens">Itens de verificação</a>
             <a href="#radar-alerts">Vencimentos</a>
             <a href="#radar-history">Relatórios</a>
           </nav>
         )}
       </ModuleHeader>
-      <p className="aviso demo">
-        Demonstração. Nota estimada interna do recorte verificado, sem valor de avaliação ou
-        certificação pelo Tribunal de Contas.
-      </p>
       {error && (
         <p role="alert" className="notice error">
           {errorMessage(error)}
@@ -417,44 +435,73 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
       {dashboard.isPending && <ModuleLoading>Verificando o órgão…</ModuleLoading>}
       {current && (
         <>
-          <RadarRisks report={current} brokenLinks={dashboard.data?.brokenLinks ?? []} />
-          <dl className="radar-overview">
-            <div>
-              <dt>Nota estimada</dt>
-              <dd>{percent(current.score)}</dd>
-            </div>
-            <div>
-              <dt>Peso verificado</dt>
-              <dd>
-                {current.verifiedWeight} de {current.eligibleWeight}
-              </dd>
-            </div>
-            <div>
-              <dt>Referência oficial da Bahia · {current.cycle}</dt>
-              <dd>{reference ? percent(reference.score) : "Indisponível"}</dd>
-            </div>
-          </dl>
-          <p>
-            {reference
-              ? "Referência calculada sobre " +
-                reference.sample +
-                " prefeituras avaliadas na Bahia. O índice oficial cobre um conjunto maior de critérios."
-              : "A nota usa somente itens com resultado verificado."}{" "}
-            Cada peso da demonstração é interno. Última leitura em{" "}
-            {when.format(new Date(current.checkedAt))}.
-          </p>
-          <button className="botao principal" disabled={busy} onClick={() => verify.mutate()}>
-            {verify.isPending ? "Verificando…" : "Verificar e salvar relatório mensal"}
-          </button>
+          <div className="radar-visao">
+            <RadarRisks report={current} brokenLinks={dashboard.data?.brokenLinks ?? []} />
+            <section className="radar-leitura" aria-labelledby="radar-leitura-title">
+              <h2 id="radar-leitura-title">Visão geral da verificação</h2>
+              <dl className="radar-metricas">
+                <div className="radar-nota">
+                  <dt>Nota estimada no recorte</dt>
+                  <dd>{percent(current.score)}</dd>
+                </div>
+                <div className="radar-cobertura">
+                  <dt>Cobertura da verificação</dt>
+                  <dd>
+                    {current.verifiedWeight} de {current.eligibleWeight}
+                    {current.eligibleWeight > 0 && (
+                      <meter
+                        min={0}
+                        max={current.eligibleWeight}
+                        value={current.verifiedWeight}
+                        aria-label="Peso dos itens verificados"
+                      />
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <p className="radar-referencia-oficial">
+                {reference ? (
+                  <>
+                    <strong>
+                      Referência estadual · Bahia {current.cycle}: {percent(reference.score)}
+                    </strong>
+                    <span>
+                      A média oficial de {reference.sample} prefeituras considera um conjunto maior
+                      de critérios.
+                    </span>
+                  </>
+                ) : (
+                  "Cada peso é interno ao recorte da demonstração."
+                )}
+              </p>
+              <div className="radar-atualizar">
+                {canManage && (
+                  <button
+                    className="botao principal"
+                    disabled={busy}
+                    onClick={() => verify.mutate()}
+                  >
+                    {verify.isPending ? "Verificando…" : "Verificar e salvar relatório mensal"}
+                  </button>
+                )}
+                <small>Última leitura em {when.format(new Date(current.checkedAt))}</small>
+              </div>
+            </section>
+          </div>
 
           <Items
             key={org.orgId + ":" + current.cycle}
             report={current}
-            manage={{
-              busy,
-              attach: (id, data) => attach.mutate({ id, data }),
-              confirm: (id) => confirm.mutate(id),
-            }}
+            live
+            manage={
+              canManage
+                ? {
+                    busy,
+                    attach: (id, data) => attach.mutate({ id, data }),
+                    confirm: (id) => confirm.mutate(id),
+                  }
+                : undefined
+            }
           />
 
           <section className="radar-section" aria-labelledby="radar-alerts">
@@ -488,19 +535,21 @@ export default function RadarWorkspace({ org }: { org: AdminMembership }) {
                 ))}
               </tbody>
             </table>
-            <form className="radar-form" onSubmit={registerExpiry}>
-              <div className="field">
-                <label htmlFor="radar-doc-title">Documento com validade</label>
-                <input id="radar-doc-title" name="title" required minLength={3} maxLength={150} />
-              </div>
-              <div className="field">
-                <label htmlFor="radar-doc-date">Data de vencimento</label>
-                <input id="radar-doc-date" name="due" type="date" required />
-              </div>
-              <button className="botao principal" disabled={busy}>
-                Cadastrar vencimento
-              </button>
-            </form>
+            {canManage && (
+              <form className="radar-form" onSubmit={registerExpiry}>
+                <div className="field">
+                  <label htmlFor="radar-doc-title">Documento com validade</label>
+                  <input id="radar-doc-title" name="title" required minLength={3} maxLength={150} />
+                </div>
+                <div className="field">
+                  <label htmlFor="radar-doc-date">Data de vencimento</label>
+                  <input id="radar-doc-date" name="due" type="date" required />
+                </div>
+                <button className="botao principal" disabled={busy}>
+                  Cadastrar vencimento
+                </button>
+              </form>
+            )}
           </section>
 
           <section className="radar-section" aria-labelledby="radar-history">

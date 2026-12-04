@@ -47,6 +47,7 @@ const novaLinha = (unidade = ""): LinhaEscopo => ({ chave: proximaChave++, unida
 export default function TransparencyWorkspace({ org }: { org: AdminMembership }) {
   const client = useQueryClient();
   const { confirmar, elemento: dialogoConfirmacao } = useConfirmar();
+  const [novaCarga, setNovaCarga] = useState(false);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [linhas, setLinhas] = useState<LinhaEscopo[]>(() => [novaLinha()]);
   const [previa, setPrevia] = useState<TransparencyLoadPreview>();
@@ -58,8 +59,9 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   const [lendo, setLendo] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const campoArquivos = useId();
-  const carregar = podeCarregar(org.role);
-  const publicar = podePublicar(org.role);
+  const roles = org.roles ?? [org.role];
+  const carregar = roles.some(podeCarregar);
+  const publicar = roles.some(podePublicar);
 
   const naoAutorizado = (falha: unknown) => {
     if (isExpired(falha)) void client.invalidateQueries({ queryKey: sessionKey });
@@ -126,13 +128,33 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
   });
   const ocupado = lendo || conferir.isPending || confirmarPublicacao.isPending || abrir.isPending;
 
-  // Leva o foco ao título de cada nova etapa, para leitor de tela e teclado.
-  const etapa = resultado ? "resultado" : recusa ? "recusa" : previa ? "previa" : "envio";
+  const etapa = resultado
+    ? "resultado"
+    : recusa
+      ? "recusa"
+      : previa
+        ? "previa"
+        : novaCarga
+          ? "envio"
+          : "inicio";
+  const etapaAnterior = useRef(etapa);
   useEffect(() => {
-    if (etapa !== "envio") titulo.current?.focus();
+    if (etapaAnterior.current === etapa) return;
+    etapaAnterior.current = etapa;
+    titulo.current?.focus();
   }, [etapa]);
 
+  const aguardando = lista.data?.filter((carga) => carga.status === "staged");
+  const publicadas = lista.data?.filter((carga) => carga.status === "published").slice(0, 5);
+  const superadas = lista.data?.filter((carga) => carga.status === "rejected") ?? [];
+
+  function abrirCarga(carga: TransparencyLoadSummary) {
+    setErro("");
+    abrir.mutate(carga);
+  }
+
   function recomecar() {
+    setNovaCarga(false);
     setArquivos([]);
     setLinhas([novaLinha()]);
     setPrevia(undefined);
@@ -191,13 +213,17 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
       className="workspace module-workspace carga-transparencia"
     >
       {dialogoConfirmacao}
-      <div className="cabeca module-hero">
+      {etapa !== "inicio" && (
+        <nav className="conteudo-caminho" aria-label="Caminho da carga">
+          <span>Gestão municipal</span>
+          <span aria-hidden="true">/</span>
+          <button type="button" onClick={recomecar} disabled={ocupado}>
+            Transparência
+          </button>
+        </nav>
+      )}
+      <header className="gestao-cabecalho">
         <div>
-          {etapa !== "envio" && (
-            <button type="button" className="voltar" onClick={recomecar} disabled={ocupado}>
-              ← Cargas de transparência
-            </button>
-          )}
           <h1 id="transparencia-titulo" ref={titulo} tabIndex={-1}>
             {etapa === "resultado"
               ? "Carga publicada"
@@ -205,44 +231,99 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
                 ? "Carga recusada"
                 : etapa === "previa"
                   ? "Prévia da carga"
-                  : "Transparência"}
+                  : etapa === "envio"
+                    ? "Nova carga SIGA"
+                    : "Transparência"}
           </h1>
+          {etapa === "inicio" && <p>Gerencie a publicação de receitas e despesas do município.</p>}
           {etapa === "envio" && (
             <p>
-              Os arquivos que o sistema contábil gera para o TCM-BA (SIGA) passam por uma prévia
-              antes de ir para o site. Quem edita envia e confere; quem publica abre a prévia e
-              confirma.
+              Selecione os arquivos do SIGA e as competências da remessa. O sistema valida os dados
+              e gera a prévia para conferência.
             </p>
           )}
+          <p className="gestao-demo">Demonstração. Use apenas arquivos fictícios.</p>
         </div>
-      </div>
-      <p className="aviso demo" role="note">
-        Demonstração: use apenas arquivos fictícios.
-      </p>
+        {etapa === "inicio" && carregar && (
+          <button
+            type="button"
+            className="botao principal"
+            disabled={ocupado}
+            onClick={() => {
+              setErro("");
+              setNovaCarga(true);
+            }}
+          >
+            <Icone nome="plus" /> Nova carga
+          </button>
+        )}
+      </header>
       {erro && (
         <p className="notice error" role="alert">
           {erro}
         </p>
       )}
 
-      {etapa === "envio" && (
-        <ListaCargas
-          titulo="Aguardando publicação"
-          vazio="Nenhuma carga aguardando publicação."
-          cargas={lista.data?.filter((carga) => carga.status !== "published")}
-          carregando={lista.isPending}
-          erro={lista.error ? errorMessage(lista.error) : ""}
-          onTentar={() => void lista.refetch()}
-          ocupado={ocupado}
-          onAbrir={(carga) => {
-            setErro("");
-            abrir.mutate(carga);
-          }}
-        />
+      {etapa === "inicio" && (
+        <>
+          {lista.error && (
+            <div className="notice error" role="alert">
+              {errorMessage(lista.error)}{" "}
+              <button
+                type="button"
+                className="botao secundario"
+                onClick={() => void lista.refetch()}
+              >
+                Tentar novamente
+              </button>
+            </div>
+          )}
+          {lista.isPending && <p role="status">Carregando cargas…</p>}
+          {lista.data && (
+            <div className="carga-paineis">
+              <ListaCargas
+                titulo="Aguardando publicação"
+                descricao={
+                  publicar
+                    ? "Abra a prévia para conferir os totais e confirmar a publicação no site."
+                    : "Estas cargas já foram conferidas e aguardam a confirmação de quem publica."
+                }
+                vazio="Nenhuma carga aguardando publicação."
+                cargas={aguardando ?? []}
+                ocupado={ocupado}
+                onAbrir={abrirCarga}
+              />
+              <section className="carga-painel" aria-labelledby="carga-historico">
+                <h2 id="carga-historico">Histórico de cargas</h2>
+                <ListaCargas
+                  titulo="Publicadas recentemente"
+                  vazio="Nenhuma carga publicada ainda."
+                  cargas={publicadas ?? []}
+                  ocupado={ocupado}
+                  noHistorico
+                />
+                {superadas.length > 0 && (
+                  <details className="cargas-superadas">
+                    <summary>Cargas superadas ({superadas.length})</summary>
+                    <ListaCargas
+                      titulo="Cargas que precisam ser reenviadas"
+                      descricao="Abra o motivo para saber o que conferir antes de preparar uma nova carga."
+                      vazio=""
+                      cargas={superadas}
+                      ocupado={ocupado}
+                      onAbrir={abrirCarga}
+                      noHistorico
+                    />
+                  </details>
+                )}
+              </section>
+            </div>
+          )}
+        </>
       )}
 
-      {etapa === "envio" &&
-        (carregar ? (
+      {etapa === "envio" && carregar && (
+        <div className="carga-painel">
           <form
             className="carga-form"
             onSubmit={(evento) => {
@@ -367,23 +448,7 @@ export default function TransparencyWorkspace({ org }: { org: AdminMembership })
               {conferir.isPending ? "Conferindo…" : lendo ? "Lendo arquivos…" : "Conferir carga"}
             </button>
           </form>
-        ) : (
-          <p className="notice" role="status">
-            As cargas são enviadas por quem tem papel de edição ou administração. Abra uma carga
-            aguardando publicação para conferir os totais e publicar.
-          </p>
-        ))}
-
-      {etapa === "envio" && (
-        <ListaCargas
-          titulo="Publicadas recentemente"
-          vazio="Nenhuma carga publicada ainda."
-          cargas={lista.data?.filter((carga) => carga.status === "published").slice(0, 5)}
-          carregando={lista.isPending}
-          erro=""
-          onTentar={() => void lista.refetch()}
-          ocupado={ocupado}
-        />
+        </div>
       )}
 
       {etapa === "recusa" && recusa && (
@@ -576,39 +641,33 @@ function Previa({
 
 function ListaCargas({
   titulo,
+  descricao,
   vazio,
   cargas,
-  carregando,
-  erro,
-  onTentar,
   ocupado,
   onAbrir,
+  noHistorico = false,
 }: {
   titulo: string;
+  descricao?: string;
   vazio: string;
-  cargas: TransparencyLoadSummary[] | undefined;
-  carregando: boolean;
-  erro: string;
-  onTentar: () => void;
+  cargas: TransparencyLoadSummary[];
+  noHistorico?: boolean;
   ocupado: boolean;
   onAbrir?: (carga: TransparencyLoadSummary) => void;
 }) {
   const id = useId();
   const quando = onAbrir ? "Enviada em" : "Publicada em";
   return (
-    <section className="carga-lista" aria-labelledby={id}>
-      <h2 id={id}>{titulo}</h2>
-      {carregando && <p role="status">Carregando cargas…</p>}
-      {erro && (
-        <div className="notice error" role="alert">
-          {erro}{" "}
-          <button type="button" className="botao pequeno texto" onClick={onTentar}>
-            Tentar novamente
-          </button>
-        </div>
-      )}
-      {cargas && !cargas.length && <p className="muted">{vazio}</p>}
-      {cargas && cargas.length > 0 && (
+    <section
+      className={noHistorico ? "carga-lista" : "carga-lista carga-painel"}
+      aria-labelledby={id}
+    >
+      {noHistorico ? <h3 id={id}>{titulo}</h3> : <h2 id={id}>{titulo}</h2>}
+      {descricao && <p className="muted">{descricao}</p>}
+      {!cargas.length ? (
+        <p className="muted carga-vazio">{vazio}</p>
+      ) : (
         <table className="tabela">
           <caption className="sr-only">
             {titulo}: {contagem(cargas.length, "carga", "cargas")}, mais recentes primeiro

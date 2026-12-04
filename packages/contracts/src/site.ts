@@ -28,7 +28,7 @@ export const siteSlugSchema = z
 export const siteSearchResultsSchema = z.array(
   z.object({
     id: z.uuid(),
-    kind: z.enum(["page", "news"]),
+    kind: z.enum(["page", "news", "service"]),
     slug: siteSlugSchema,
     title: z.string(),
   }),

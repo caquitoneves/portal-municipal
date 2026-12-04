@@ -18,8 +18,28 @@
 | 1:30–2:30 | Janela de edição: no Início, **Nova notícia**. Escreva título e parágrafo fictícios, salve e **Enviar para revisão**. | Etapas Rascunho → Em revisão → No site. A conta de edição não vê "Publicar" e fica com "Aguardando publicador". |
 | 2:30–3:30 | Janela de publicação: a notícia está em **Aguardando revisão** no Início. Clique em **Revisar e publicar**, depois em **Publicar no site**, e confirme. Atualize a home. | O painel pede confirmação antes de publicar. A notícia aparece na home em cerca de 3 s. |
 | 3:30–4:15 | Na notícia, abra **Versões** e, com a conta de administração, **Auditoria**. Consulte a home do segundo órgão. | A publicação fica registrada. O segundo domínio mantém notícias e identidade próprias. |
-| 4:15–5:00 | Janela de publicação: **Tirar do site** e confirme. Atualize a home. Abra **Ajuda desta tela**. | A notícia sai do portal e o histórico fica no painel. A ajuda explica cada etapa. |
+| 4:15–5:00 | Janela de publicação: **Tirar do site** e confirme. Atualize a home. Abra **Central de Ajuda**. | A notícia sai do portal e o histórico fica no painel. A Central de Ajuda reúne o guia do fluxo editorial. |
 
 Percursos conferidos automaticamente em 01/12/2026 com as contas de edição e publicação: criar, enviar, publicar e tirar do site. A notícia chegou à home 3,1 s após a confirmação. O registro fica em `out/m2a-fechamento/resultado-verificacao.json`, e as capturas em `out/m2a-fechamento/capturas/`.
 
 A gravação de 59 segundos em `out/2.8-validacao/` é anterior à V8 e precisa ser refeita com este roteiro.
+
+## Percurso Transparência + Radar PNTP
+
+**Público:** Controle Interno e equipe responsável pela transparência. **Duração:** 5–7 minutos. Use a Prefeitura Municipal de Demonstração e contas separadas de Administração, Edição e Publicação. O roteiro editorial acima pode ser apresentado separadamente.
+
+| Etapa | O que mostrar | Como conferir |
+| --- | --- | --- |
+| 1. Identificar a pendência | No painel de Administração, abra o Radar e execute **Verificar e salvar relatório mensal**. Mostre o item automático de atualidade da receita ou da despesa, a competência mais recente e o passo de correção sugerido. | Antes da apresentação, confirme que existe ao menos um item de atualidade pendente. A comparação usa a nota estimada interna do recorte. |
+| 2. Conferir a remessa | Com a conta de Edição, abra **Transparência**, clique em **Nova carga**, carregue os arquivos SIGA da amostra, declare a unidade e a competência e clique em **Conferir carga**. | Confira na prévia as competências e os totais previstos, arrecadados, empenhados e liquidados. |
+| 3. Publicar | Com a conta de Publicação, abra a prévia da carga, revise os totais e confirme **Publicar no site**. | Aguarde **Carga publicada**. A carga pertence ao órgão em uso e a publicação integra a trilha de auditoria. |
+| 4. Conferir como cidadão | No portal público, abra Receitas e Despesas, filtre pelo exercício e mês da carga e baixe CSV e JSON. | Mostre o rótulo de dados fictícios e confira a competência e os valores sem usar uma sessão administrativa. |
+| 5. Verificar de novo | Volte ao Radar, execute a verificação e abra os mesmos itens. | Confira a competência da carga, o estado atualizado e a variação na nota estimada interna. O resultado oficial do ciclo PNTP exibido como referência continua igual. |
+
+Este percurso demonstra **atualidade** nos critérios 3.1 e 4.1 e a exportação do recorte. Para falar de **série histórica**, abra também exercícios anteriores já publicados e mostre qual período está efetivamente coberto. Uma remessa atual não comprova a série completa. Consulte a [matriz de evidências](matriz-pntp-m2a.md).
+
+**Antes de repetir:** use a amostra somente em ambiente fictício. Uma competência já publicada pode deixar os itens de atualidade atendidos desde a abertura. Nesse caso, mostre as evidências do ensaio anterior ou prepare outro ambiente de demonstração com dados antigos. O mesmo mês no Radar guarda a última verificação salva.
+
+**Ensaio de 03/12/2026.** Unidade fictícia 9001, competência 11/2026. A prévia mostrou R$ 105 mil previstos, R$ 84 mil arrecadados, R$ 10 mil empenhados e R$ 7 mil liquidados. A conta de Publicação efetivou a carga. Receitas e Despesas ficaram disponíveis no portal, com CSV e JSON conferidos no mesmo recorte. Após nova verificação, as duas pendências de atualidade passaram para **Atendido no recorte**. A estimativa interna do Radar passou de 69,2% para 100% (+30,8 pontos percentuais). A competência ficou publicada no órgão fictício usado no ensaio.
+
+Amostra reutilizável, verificações e capturas ficam em `out/d1-d6-ensaio-2026-12-03/`. Para usar a amostra, extraia `remessa-siga-ficticia-2026-11.zip` e selecione os 12 arquivos TXT na tela de carga.

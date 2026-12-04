@@ -27,6 +27,15 @@ const scriptAbas = `(function(){var l=document.getElementById("abas-servicos");i
 
 type Bloco = { nome: string; icone: NomeServico; href: string };
 
+// Destinos dos atalhos antigos da demonstração. Portais configurados preservam seus próprios links.
+const servicoPorBusca = new Map([
+  ["IPTU", "segunda-via-iptu"],
+  ["consulta", "agendar-consulta"],
+  ["nota fiscal", "nota-fiscal"],
+  ["matrícula", "matricula-escolar"],
+  ["certidão", "certidao-negativa"],
+]);
+
 function Grade({ blocos, id }: { blocos: Bloco[]; id: string }) {
   const impar = blocos.length % 2 === 1;
   return (
@@ -59,7 +68,7 @@ function Grade({ blocos, id }: { blocos: Bloco[]; id: string }) {
 
 export default async function OrgHome({ params }: { params: Promise<{ org: string }> }) {
   const { host, profile } = await portalContext((await params).org);
-  const [{ appearance, configured }, news, services] = await Promise.all([
+  const [{ appearance, configured, modulos }, news, services] = await Promise.all([
     visibleAppearance(host),
     publishedEntries(host, profile.orgId, "news"),
     publishedEntries(host, profile.orgId, "service"),
@@ -71,7 +80,16 @@ export default async function OrgHome({ params }: { params: Promise<{ org: strin
     .slice(0, 9)
     .map((entry) => ({ nome: entry.payload.title, icone: "file-text", href: entryHref(entry) }));
   const atalhos = propria
-    ? appearance.atalhos.map((a) => ({ nome: a.rotulo, icone: a.icone, href: a.href }))
+    ? appearance.atalhos.map((a) => {
+        let href = a.href;
+        if (demo && href.startsWith("/busca?")) {
+          const termo = new URLSearchParams(href.slice("/busca?".length)).get("q") ?? "";
+          const servico = services.find((entry) => entry.slug === servicoPorBusca.get(termo));
+          if (servico) href = entryHref(servico);
+          if (termo === "ouvidoria" && modulos.includes("ouvidoria")) href = "/ouvidoria";
+        }
+        return { nome: a.rotulo, icone: a.icone, href };
+      })
     : deServicos.slice(0, 6);
   const temas = (publico: Appearance["temas"][number]["publico"]) =>
     appearance.temas

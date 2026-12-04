@@ -1,12 +1,16 @@
 import type { AdminSiteEntry, OrgRole } from "@portal/contracts";
 
-export const podeEditar = (role: OrgRole) =>
-  role === "admin" || role === "editor" || role === "implantacao";
-export const temPapelDePublicar = (role: OrgRole) =>
-  role === "admin" || role === "publicador" || role === "implantacao";
+type EditorialRoles = OrgRole | readonly OrgRole[];
+const asArray = (roles: EditorialRoles) => (typeof roles === "string" ? [roles] : roles);
+export const podeEditar = (roles: EditorialRoles) =>
+  asArray(roles).some((role) => role === "admin" || role === "editor" || role === "implantacao");
+export const temPapelDePublicar = (roles: EditorialRoles) =>
+  asArray(roles).some(
+    (role) => role === "admin" || role === "publicador" || role === "implantacao",
+  );
 
 /** Ninguém publica o que ele mesmo enviou para revisão (a API também recusa). */
-export function podePublicar(entry: AdminSiteEntry, role: OrgRole, userId: string) {
+export function podePublicar(entry: AdminSiteEntry, role: EditorialRoles, userId: string) {
   return entry.state === "review" && temPapelDePublicar(role) && entry.submittedBy !== userId;
 }
 
@@ -17,7 +21,7 @@ export type Acao =
   | { tipo: "ver"; rotulo: "Ver" };
 
 /** A próxima ação que a pessoa pode tomar sobre o conteúdo, conforme o papel. */
-export function proximaAcao(entry: AdminSiteEntry, role: OrgRole, userId: string): Acao {
+export function proximaAcao(entry: AdminSiteEntry, role: EditorialRoles, userId: string): Acao {
   if (entry.state === "review")
     return podePublicar(entry, role, userId)
       ? { tipo: "revisar", rotulo: "Revisar e publicar" }

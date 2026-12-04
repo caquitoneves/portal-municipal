@@ -37,6 +37,7 @@ import { evaluate } from "./evaluate.ts";
 import { cycle, reference, rules } from "./rules.ts";
 
 const roles = ["admin"] as const;
+const viewers = ["admin", "controle_interno"] as const;
 const scope = (id: z.infer<typeof radarItemId>) =>
   and(eq(radarEvidence.cycle, cycle), eq(radarEvidence.item, id));
 
@@ -101,7 +102,7 @@ export class AdminRadarController {
   @Get()
   @Header("Cache-Control", "no-store")
   dashboard(@Req() req: FastifyRequest) {
-    return this.admin.run(req, roles, async (tx, { orgId }) => {
+    return this.admin.run(req, viewers, async (tx, { orgId }) => {
       const { report: current, brokenLinks } = await evaluate(tx, new Date(Date.now()), (key) =>
         this.storage.read(orgId, key),
       );
@@ -205,7 +206,7 @@ export class AdminRadarController {
   @Header("X-Content-Type-Options", "nosniff")
   file(@Req() req: FastifyRequest, @Param("id") raw: string) {
     const id = documental(raw);
-    return this.admin.run(req, roles, async (tx) => {
+    return this.admin.run(req, viewers, async (tx) => {
       const [entry] = await tx
         .select({ data: radarEvidence.fileBase64 })
         .from(radarEvidence)
@@ -240,7 +241,7 @@ export class AdminRadarController {
   ) {
     const month = parse(radarMonthSchema, raw);
     if (format) parse(z.enum(["csv", "json"]), format);
-    return this.admin.run(req, roles, async (tx) => {
+    return this.admin.run(req, viewers, async (tx) => {
       const report = await monthly(tx, month);
       if (!format) return report;
       const isCsv = format === "csv";

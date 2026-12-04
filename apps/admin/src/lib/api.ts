@@ -26,7 +26,12 @@ import {
   type SicAction,
   type Appearance,
   type brasaoMediaTypeSchema,
+  accountProfileSchema,
   adminSessionSchema,
+  orgTeamSchema,
+  teamInviteListSchema,
+  teamInvitePreviewSchema,
+  type TeamRole,
   adminSiteEntriesSchema,
   adminSiteEntrySchema,
   auditTrailSchema,
@@ -59,7 +64,7 @@ type Parser<T> = { parse(input: unknown): T };
 async function request<T>(
   path: string,
   schema: Parser<T>,
-  options?: { orgId?: string; method?: "POST" | "PATCH"; body?: unknown },
+  options?: { orgId?: string; method?: "POST" | "PATCH" | "DELETE"; body?: unknown },
 ): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
   if (options?.orgId) headers.set("X-Portal-Org", options.orgId);
@@ -196,8 +201,35 @@ export const adminApi = {
       body: { type, base64, campo },
     }),
   session: () => request("session", adminSessionSchema),
+  accountProfile: () => request("session/profile", accountProfileSchema),
+  updateAccountProfile: (displayName: string) =>
+    request("session/profile", accountProfileSchema, { method: "PATCH", body: { displayName } }),
   login: (email: string, password: string) =>
     request("session/login", adminSessionSchema, { method: "POST", body: { email, password } }),
+  orgTeam: (orgId: string) => request("team", orgTeamSchema, { orgId }),
+  teamInvites: (orgId: string) => request("team/invites", teamInviteListSchema, { orgId }),
+  issueTeamInvite: (orgId: string, body: { email: string; roles: TeamRole[] }) =>
+    request("team/invites", { parse: () => undefined }, { orgId, method: "POST", body }),
+  resendTeamInvite: (orgId: string, id: string) =>
+    request(
+      "team/invites/" + id + "/resend",
+      { parse: () => undefined },
+      { orgId, method: "POST" },
+    ),
+  revokeTeamInvite: (orgId: string, id: string) =>
+    request("team/invites/" + id, { parse: () => undefined }, { orgId, method: "DELETE" }),
+  changeTeamRoles: (orgId: string, id: string, roles: TeamRole[]) =>
+    request(
+      "team/members/" + id,
+      { parse: () => undefined },
+      { orgId, method: "PATCH", body: { roles } },
+    ),
+  revokeTeamMember: (orgId: string, id: string) =>
+    request("team/members/" + id, { parse: () => undefined }, { orgId, method: "DELETE" }),
+  inspectTeamInvite: (body: { orgId: string; token: string }) =>
+    request("team/invite/inspect", teamInvitePreviewSchema, { method: "POST", body }),
+  acceptTeamInvite: (body: { orgId: string; token: string; password?: string }) =>
+    request("team/invite/accept", { parse: () => undefined }, { method: "POST", body }),
   chooseOrg: (orgId: string) =>
     request("session/org", adminSessionSchema, { method: "POST", body: { orgId } }),
   logout: () => request("session/logout", { parse: () => undefined }, { method: "POST" }),

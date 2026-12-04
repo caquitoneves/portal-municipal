@@ -38,8 +38,9 @@ export default function PncpWorkspace({ org }: { org: AdminMembership }) {
       setProblem("");
     },
   });
-  const editor = org.role === "editor" || org.role === "admin";
-  const publisher = org.role === "publicador" || org.role === "admin";
+  const roles = org.roles ?? [org.role];
+  const editor = roles.includes("editor") || roles.includes("admin");
+  const publisher = roles.includes("publicador") || roles.includes("admin");
   function refresh(text: string) {
     setMessage(text);
     return client.invalidateQueries({ queryKey: key });
@@ -51,8 +52,14 @@ export default function PncpWorkspace({ org }: { org: AdminMembership }) {
         id="pncp-title"
         title="Licitações e PNCP"
         description="Prepare contratações, revise o pacote técnico e acompanhe a simulação."
-      />
-      <p className="aviso demo">{pncpWarning}</p>
+        demo={pncpWarning}
+      >
+        {list.data && editor && !editing && (
+          <button type="button" className="botao principal" onClick={() => setEditing("new")}>
+            Novo processo
+          </button>
+        )}
+      </ModuleHeader>
       {(problem || list.error || mutation.error) && (
         <p role="alert" className="notice error">
           {problem || errorMessage(list.error ?? mutation.error)}
@@ -66,11 +73,6 @@ export default function PncpWorkspace({ org }: { org: AdminMembership }) {
       {list.isPending && <ModuleLoading>Carregando licitações…</ModuleLoading>}
       {list.data && (
         <>
-          {editor && !editing && (
-            <button className="botao principal" onClick={() => setEditing("new")}>
-              Novo processo
-            </button>
-          )}
           {editing && (
             <Suspense fallback={<ModuleLoading>Carregando formulário…</ModuleLoading>}>
               <ProcessForm

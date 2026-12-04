@@ -85,8 +85,8 @@ export default function ProtocolWorkspace({ org }: { org: AdminMembership }) {
         id="protocol-title"
         title="Protocolo on-line"
         description="Consulte a fila por setor e acompanhe os requerimentos até o despacho final."
+        demo="Demonstração. Use somente dados e documentos fictícios."
       />
-      <p className="aviso demo">Demonstração. Use somente dados e documentos fictícios.</p>
       {error && (
         <p className="notice error" role="alert">
           {errorMessage(error)}
@@ -118,19 +118,25 @@ export default function ProtocolWorkspace({ org }: { org: AdminMembership }) {
           <section className="radar-section" aria-labelledby="protocol-inbox">
             <h2 id="protocol-inbox">Requerimentos</h2>
             {requests.length ? (
-              <ul>
+              <ul className="gestao-fila">
                 {requests.map((row) => (
                   <li className="radar-item" key={row.id}>
-                    <p>
-                      <button type="button" className="botao texto" onClick={() => open(row.id)}>
+                    <div className="gestao-requerimento">
+                      <div>
+                        <strong>{row.subject}</strong>
+                        <p>
+                          {row.sector} · {protocolStatusLabels[row.status]}
+                        </p>
+                        <p>Prazo de referência: {date(row.due)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="botao secundario"
+                        onClick={() => open(row.id)}
+                      >
                         {row.protocol}
-                      </button>{" "}
-                      · {row.subject}
-                    </p>
-                    <p>
-                      {row.sector} · {protocolStatusLabels[row.status]} · prazo de referência{" "}
-                      {date(row.due)}
-                    </p>
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

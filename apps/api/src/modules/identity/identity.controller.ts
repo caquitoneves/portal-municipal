@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
+import { accountProfileUpdateSchema } from "@portal/contracts";
 import {
   BadRequestException,
   Body,
@@ -10,6 +11,7 @@ import {
   HttpCode,
   HttpException,
   Inject,
+  Patch,
   Post,
   Req,
   Res,
@@ -58,7 +60,21 @@ export class IdentityController {
     const identity = (await this.database.access()).identity;
     const session = await identity.readSession(tokenHash);
     if (!session) throw new UnauthorizedException("Sessão inválida ou expirada.");
-    return { ...session, orgs: await identity.listSessionOrgs(tokenHash) };
+    const { roles, ...identityView } = session;
+    const memberships = await identity.listSessionOrgs(tokenHash);
+    return {
+      ...identityView,
+      ...(roles.length > 1 && { roles }),
+      orgs: memberships.map(({ roles: orgRoles, ...membership }) => ({
+        ...membership,
+        ...(orgRoles.length > 1 && { roles: orgRoles }),
+      })),
+    };
+  }
+
+  private async requireLinkedAccount(tokenHash: string): Promise<void> {
+    const session = await this.sessionView(tokenHash);
+    if (!session.orgs.length) throw new ForbiddenException("Sua conta aguarda liberação.");
   }
 
   @Post("login")
@@ -90,8 +106,12 @@ export class IdentityController {
     const old = sessionToken(request);
     if (old) await identity.revokeSession(digest(old));
     const session = await this.sessionView(tokenHash);
+    const [org] = session.orgs;
+    const orgSelected =
+      org && session.orgs.length === 1 && (await identity.selectSessionOrg(tokenHash, org.orgId));
+    const view = orgSelected ? await this.sessionView(tokenHash) : session;
     this.setCookie(reply, token, maxAge);
-    return session;
+    return view;
   }
 
   @Get()
@@ -100,6 +120,34 @@ export class IdentityController {
     const token = sessionToken(request);
     if (!token) throw new UnauthorizedException("Sessão inválida ou expirada.");
     return this.sessionView(digest(token));
+  }
+
+  @Get("profile")
+  @Header("Cache-Control", "no-store")
+  async profile(@Req() request: FastifyRequest) {
+    const token = sessionToken(request);
+    if (!token) throw new UnauthorizedException("Sessão inválida ou expirada.");
+    const tokenHash = digest(token);
+    await this.requireLinkedAccount(tokenHash);
+    const profile = await (await this.database.access()).identity.readAccountProfile(tokenHash);
+    if (!profile) throw new UnauthorizedException("Sessão inválida ou expirada.");
+    return profile;
+  }
+
+  @Patch("profile")
+  @Header("Cache-Control", "no-store")
+  async updateProfile(@Req() request: FastifyRequest, @Body() body: unknown) {
+    requireAdminOrigin(request, this.env);
+    const token = sessionToken(request);
+    if (!token) throw new UnauthorizedException("Sessão inválida ou expirada.");
+    const input = accountProfileUpdateSchema.safeParse(body);
+    if (!input.success) throw new BadRequestException("Informe um nome de 2 a 80 caracteres.");
+    const tokenHash = digest(token);
+    await this.requireLinkedAccount(tokenHash);
+    const identity = (await this.database.access()).identity;
+    const profile = await identity.updateAccountProfile(tokenHash, input.data.displayName);
+    if (!profile) throw new UnauthorizedException("Sessão inválida ou expirada.");
+    return profile;
   }
 
   @Post("org")

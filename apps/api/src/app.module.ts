@@ -8,6 +8,7 @@ import { AdminAccess } from "./platform/auth/admin-access.ts";
 import { LocalStorage } from "./platform/storage/local-storage.ts";
 import { API_ENV, type Env } from "./env.ts";
 import { IdentityController } from "./modules/identity/identity.controller.ts";
+import { AdminTeamController } from "./modules/identity/team.controller.ts";
 import { PublicOrganizations } from "./modules/orgs/index.ts";
 import { OrgsController } from "./modules/orgs/orgs.controller.ts";
 import { DatabaseService } from "./platform/db/database.service.ts";
@@ -51,6 +52,7 @@ import { HealthController } from "./health/health.controller.ts";
     PublicOmbudsmanController,
     AdminOmbudsmanController,
     IdentityController,
+    AdminTeamController,
     OrgsController,
     AdminSiteController,
     PublicSiteController,

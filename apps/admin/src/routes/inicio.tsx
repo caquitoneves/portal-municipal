@@ -22,9 +22,11 @@ import { adminApi, ApiError, errorMessage, sessionKey } from "../lib/api.ts";
 import { Icone } from "../lib/icone.tsx";
 import type { NomeIcone } from "../lib/icones-dados.ts";
 import { modules } from "../features/site/fields.ts";
-import { ModuleLoading } from "../features/module-header.tsx";
+import { ModuleHeader, ModuleLoading } from "../features/module-header.tsx";
+import { AccountMenu, AccountSettings, OrgSwitcher } from "../features/painel/conta.tsx";
 
 import Ajuda from "./ajuda.tsx";
+import { Equipe } from "../features/painel/equipe.tsx";
 
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
@@ -44,6 +46,9 @@ const roles: Record<OrgRole, string> = {
   diario_responsavel: "Responsável do Diário",
   protocolo: "Protocolo",
   admin: "Administração",
+  admin_org: "Administração do órgão",
+  transparencia: "Transparência",
+  controle_interno: "Controle Interno",
   editor: "Edição",
   publicador: "Publicação",
   implantacao: "Implantação Mencer",
@@ -168,6 +173,8 @@ export function Inicio({
   pncp = false,
   protocol = false,
   help = false,
+  account = false,
+  team = false,
 }: {
   appearance?: boolean;
   transparency?: boolean;
@@ -178,6 +185,8 @@ export function Inicio({
   pncp?: boolean;
   protocol?: boolean;
   help?: boolean;
+  account?: boolean;
+  team?: boolean;
 } = {}) {
   const client = useQueryClient();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -207,6 +216,9 @@ export function Inicio({
       drawer.current?.close();
   }
   const [pending, setPending] = useState(false);
+  const [choosingOrgId, setChoosingOrgId] = useState<string>();
+  const main = useRef<HTMLElement>(null);
+  const focusAfterSelection = useRef(false);
   const [error, setError] = useState("");
   const mutating = useIsMutating();
   const { kind: requested } = useParams({ strict: false });
@@ -217,34 +229,56 @@ export function Inicio({
     retry: false,
     queryFn: async () => {
       try {
-        return await adminApi.session();
+        const current = await adminApi.session();
+        const [org] = current.orgs;
+        if (!current.selectedOrgId && org && current.orgs.length === 1) {
+          return await adminApi.chooseOrg(org.orgId);
+        }
+        return current;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) return null;
         throw error;
       }
     },
   });
+  const profileKey = ["account-profile", session.data?.userId] as const;
+  const profile = useQuery({
+    queryKey: profileKey,
+    queryFn: adminApi.accountProfile,
+    enabled: Boolean(session.data?.orgs.length),
+  });
   const activeOrg = session.data?.role
     ? session.data.orgs.find((org) => org.orgId === session.data?.selectedOrgId)
     : undefined;
   const { marca, estilo } = useIdentidade(activeOrg);
+  useEffect(() => {
+    if (!activeOrg || !focusAfterSelection.current) return;
+    focusAfterSelection.current = false;
+    main.current?.focus();
+  }, [activeOrg]);
 
   function accept(newSession: AdminSession | null) {
+    if (!newSession) {
+      client.removeQueries({ queryKey: ["account-profile"] });
+      client.removeQueries({ queryKey: ["org-team"] });
+    }
     client.removeQueries({ queryKey: ["content"] });
     client.setQueryData(sessionKey, newSession);
   }
   async function chooseOrg(id: string) {
-    if (!id) return;
-    setPending(true);
+    if (!id || choosingOrgId) return;
+    setChoosingOrgId(id);
     setError("");
     try {
-      accept(await adminApi.chooseOrg(id));
+      const chosen = await adminApi.chooseOrg(id);
+      focusAfterSelection.current = !activeOrg;
+      accept(chosen);
       drawer.current?.close();
     } catch (failure) {
       setError(errorMessage(failure));
       void session.refetch();
     } finally {
-      setPending(false);
+      setChoosingOrgId(undefined);
     }
   }
   async function logout() {
@@ -293,8 +327,7 @@ export function Inicio({
     ) : (
       <Login onLogin={accept} />
     );
-  const busy = pending || mutating > 0;
-  const gestor = activeOrg?.role === "admin" || activeOrg?.role === "implantacao";
+  const busy = pending || Boolean(choosingOrgId) || mutating > 0;
   const inicio =
     !kind &&
     !appearance &&
@@ -305,59 +338,62 @@ export function Inicio({
     !gazette &&
     !pncp &&
     !protocol &&
-    !help;
-  const pncpOperator = activeOrg && ["admin", "editor", "publicador"].includes(activeOrg.role);
-  const gazetteOperator =
-    activeOrg && ["admin", "editor", "publicador", "diario_responsavel"].includes(activeOrg.role);
-  const radarOperator = activeOrg?.role === "admin";
-  const sicOperator = activeOrg?.role === "sic";
-  const ombudsmanOperator = activeOrg?.role === "ouvidor";
-  const protocolOperator = activeOrg?.role === "protocolo";
-  const canUseProtocol = protocolOperator || activeOrg?.role === "admin";
-  const attendanceOperator = sicOperator || ombudsmanOperator || protocolOperator;
+    !help &&
+    !account &&
+    !team;
+  const activeRoles = activeOrg?.roles ?? (activeOrg ? [activeOrg.role] : []);
+  const has = (...accepted: OrgRole[]) => accepted.some((role) => activeRoles.includes(role));
+  const canManageTeam = has("admin", "admin_org");
+  const gestor = has("admin", "implantacao");
+  const siteOperator = has("admin", "editor", "publicador", "implantacao");
+  const transparencyOperator = siteOperator || has("transparencia");
+  const pncpOperator = has("admin", "editor", "publicador");
+  const gazetteOperator = pncpOperator || has("diario_responsavel");
+  const radarOperator = has("admin", "controle_interno");
+  const sicOperator = has("sic");
+  const ombudsmanOperator = has("ouvidor");
+  const protocolOperator = has("protocolo");
+  const canUseProtocol = protocolOperator || has("admin");
+  const home = siteOperator
+    ? "site"
+    : canManageTeam
+      ? "team"
+      : protocolOperator
+        ? "protocol"
+        : sicOperator
+          ? "sic"
+          : ombudsmanOperator
+            ? "ombudsman"
+            : transparencyOperator
+              ? "transparency"
+              : radarOperator
+                ? "radar"
+                : "gazette";
+  const hasManagement =
+    transparencyOperator ||
+    pncpOperator ||
+    gazetteOperator ||
+    radarOperator ||
+    (canUseProtocol && !protocolOperator);
   const orgs = session.data.orgs;
-  const orgSelector = (id: string) =>
-    orgs.length > 1 ? (
-      <div className="org-field">
-        <label htmlFor={id}>Órgão</label>
-        <select
-          id={id}
-          value={activeOrg?.orgId ?? ""}
-          disabled={busy}
-          onChange={(event) => void chooseOrg(event.target.value)}
-        >
-          <option value="" disabled>
-            Escolha um órgão
-          </option>
-          {orgs.map((org) => (
-            <option key={org.orgId} value={org.orgId}>
-              {org.name}
-            </option>
-          ))}
-        </select>
-      </div>
-    ) : null;
-  const sessionControls = (id: string) => (
-    <div className="topo-acoes">
-      {orgSelector(id)}
-      {activeOrg && <span className="pessoa">{roles[activeOrg.role]}</span>}
-      <button type="button" className="sair" onClick={() => void logout()} disabled={busy}>
-        <Icone nome="sign-out" /> Sair
-      </button>
-    </div>
+  const orgControls = (
+    <OrgSwitcher active={activeOrg} orgs={orgs} busy={busy} onChoose={(id) => void chooseOrg(id)} />
   );
-  const navigation = (
+  const navigation = (groupName: string) => (
     <>
       <ul>
         <li>
-          <Link to="/" aria-current={inicio && !attendanceOperator ? "page" : undefined}>
+          <Link to="/" aria-current={inicio && home === "site" ? "page" : undefined}>
             <Icone nome="house" />
             Início
           </Link>
         </li>
         {ombudsmanOperator && (
           <li>
-            <Link to="/ouvidoria" aria-current={ombudsman || inicio ? "page" : undefined}>
+            <Link
+              to="/ouvidoria"
+              aria-current={ombudsman || (inicio && home === "ombudsman") ? "page" : undefined}
+            >
               <Icone nome="receipt" />
               Ouvidoria
             </Link>
@@ -365,81 +401,119 @@ export function Inicio({
         )}
         {sicOperator && (
           <li>
-            <Link to="/sic" aria-current={sic || inicio ? "page" : undefined}>
+            <Link to="/sic" aria-current={sic || (inicio && home === "sic") ? "page" : undefined}>
               <Icone nome="receipt" />
               SIC
             </Link>
           </li>
         )}
-        {!attendanceOperator && (
-          <li className="trilho-grupo" aria-hidden="true">
-            Conteúdo do site
-          </li>
-        )}
-        {!attendanceOperator &&
-          trilho.map((item) => (
-            <li key={item.kind}>
-              <Link
-                to="/conteudo/$kind"
-                params={{ kind: item.kind }}
-                search={{}}
-                aria-current={
-                  !appearance && !transparency && item.kind === kind ? "page" : undefined
-                }
-              >
-                <Icone nome={item.icone} />
-                {item.rotulo}
-              </Link>
-            </li>
-          ))}
-        {!attendanceOperator && (
-          <li className="trilho-grupo" aria-hidden="true">
-            Gestão municipal
-          </li>
-        )}
-        {!attendanceOperator && (
+        {siteOperator && (
           <li>
-            <Link to="/transparencia" aria-current={transparency ? "page" : undefined}>
-              <Icone nome="receipt" />
-              Transparência
-            </Link>
+            <details className="trilho-secao" name={groupName} open={kind ? true : undefined}>
+              <summary>
+                <Icone nome="file-text" /> Conteúdo do site
+              </summary>
+              <ul>
+                {trilho.map((item) => (
+                  <li key={item.kind}>
+                    <Link
+                      to="/conteudo/$kind"
+                      params={{ kind: item.kind }}
+                      search={{}}
+                      aria-current={
+                        !appearance && !transparency && item.kind === kind ? "page" : undefined
+                      }
+                    >
+                      <Icone nome={item.icone} />
+                      {item.rotulo}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </li>
         )}
-        {canUseProtocol && (
+        {hasManagement && (
+          <li>
+            <details
+              className="trilho-secao"
+              name={groupName}
+              open={transparency || protocol || pncp || gazette || radar ? true : undefined}
+            >
+              <summary>
+                <Icone nome="list-checks" /> Gestão municipal
+              </summary>
+              <ul>
+                {transparencyOperator && (
+                  <li>
+                    <Link
+                      to="/transparencia"
+                      aria-current={
+                        transparency || (inicio && home === "transparency") ? "page" : undefined
+                      }
+                    >
+                      <Icone nome="receipt" />
+                      Transparência
+                    </Link>
+                  </li>
+                )}
+                {canUseProtocol && !protocolOperator && (
+                  <li>
+                    <Link to="/protocolo" aria-current={protocol ? "page" : undefined}>
+                      <Icone nome="receipt" /> Protocolo
+                    </Link>
+                  </li>
+                )}
+                {pncpOperator && (
+                  <li>
+                    <Link to="/licitacoes" aria-current={pncp ? "page" : undefined}>
+                      <Icone nome="receipt" /> Licitações
+                    </Link>
+                  </li>
+                )}
+                {gazetteOperator && (
+                  <li>
+                    <Link
+                      to="/diario"
+                      aria-current={gazette || (inicio && home === "gazette") ? "page" : undefined}
+                    >
+                      <Icone nome="receipt" /> Diário Oficial
+                    </Link>
+                  </li>
+                )}
+                {radarOperator && (
+                  <li>
+                    <Link
+                      to="/radar"
+                      aria-current={radar || (inicio && home === "radar") ? "page" : undefined}
+                    >
+                      <Icone nome="receipt" />
+                      Radar PNTP
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </details>
+          </li>
+        )}
+        {protocolOperator && (
           <li>
             <Link
               to="/protocolo"
-              aria-current={protocol || (inicio && protocolOperator) ? "page" : undefined}
+              aria-current={protocol || (inicio && home === "protocol") ? "page" : undefined}
             >
               <Icone nome="receipt" /> Protocolo
             </Link>
           </li>
         )}
-        {pncpOperator && (
+        {canManageTeam && (
           <li>
-            <Link to="/licitacoes" aria-current={pncp ? "page" : undefined}>
-              <Icone nome="receipt" /> Licitações
+            <Link
+              to="/equipe"
+              aria-current={team || (inicio && home === "team") ? "page" : undefined}
+            >
+              <Icone nome="users-three" /> Equipe
             </Link>
-          </li>
-        )}
-        {gazetteOperator && (
-          <li>
-            <Link to="/diario" aria-current={gazette ? "page" : undefined}>
-              <Icone nome="receipt" /> Diário Oficial
-            </Link>
-          </li>
-        )}
-        {radarOperator && (
-          <li>
-            <Link to="/radar" aria-current={radar ? "page" : undefined}>
-              <Icone nome="receipt" />
-              Radar PNTP
-            </Link>
-          </li>
-        )}
-        {gestor && (
-          <li className="trilho-grupo" aria-hidden="true">
-            Configurações
           </li>
         )}
         {gestor && (
@@ -472,23 +546,43 @@ export function Inicio({
           {marca ? (
             <img src={"/api/admin/site/media/" + marca} alt={activeOrg?.name ?? "Prefeitura"} />
           ) : (
-            <strong>{activeOrg?.name ?? "Painel do Portal Municipal"}</strong>
+            <strong>{activeOrg?.name ?? "Portal Municipal"}</strong>
           )}
-          <span>Painel do site</span>
+          <span className="topo-identificacao">Painel administrativo</span>
         </Link>
-        <div className="topo-desktop">{sessionControls("active-org")}</div>
-        <button
-          type="button"
-          className="menu-trigger"
-          aria-label="Abrir menu principal"
-          aria-controls="menu-painel"
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-          onClick={showMenu}
-        >
-          <span className="menu-lines" aria-hidden="true" />
-          <span>Menu</span>
-        </button>
+        <div className="topo-direita">
+          {orgs.length ? (
+            <AccountMenu
+              profile={profile.data}
+              role={activeOrg && activeRoles.map((role) => roles[role]).join(", ")}
+              busy={busy}
+              onLogout={() => void logout()}
+            />
+          ) : (
+            <button
+              type="button"
+              className="botao secundario"
+              disabled={busy}
+              onClick={() => void logout()}
+            >
+              <Icone nome="sign-out" /> Sair
+            </button>
+          )}
+          {activeOrg && (
+            <button
+              type="button"
+              className="menu-trigger"
+              aria-label="Abrir menu principal"
+              aria-controls="menu-painel"
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
+              onClick={showMenu}
+            >
+              <span className="menu-lines" aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          )}
+        </div>
       </header>
       <dialog
         id="menu-painel"
@@ -512,10 +606,10 @@ export function Inicio({
               ×
             </button>
           </div>
-          {sessionControls("active-org-mobile")}
+          <div className="drawer-org">{orgControls}</div>
           <nav className="trilho" aria-label="Seções do painel" onClick={closeAfterNavigation}>
             {activeOrg ? (
-              navigation
+              <div key={pathname}>{navigation("trilho-mobile")}</div>
             ) : (
               <ul className="trilho-suporte">
                 <li>
@@ -530,11 +624,14 @@ export function Inicio({
       </dialog>
       <div className="estrutura">
         {activeOrg && (
-          <nav className="trilho trilho-desktop" aria-label="Seções do painel">
-            {navigation}
-          </nav>
+          <aside className="trilho trilho-desktop">
+            {orgControls}
+            <nav aria-label="Seções do painel" key={pathname}>
+              {navigation("trilho-desktop")}
+            </nav>
+          </aside>
         )}
-        <main id="conteudo" tabIndex={-1} className="conteudo">
+        <main id="conteudo" tabIndex={-1} ref={main} className="conteudo">
           {error && (
             <p className="notice error" role="alert">
               {error}
@@ -543,11 +640,40 @@ export function Inicio({
           <div className="workspace-enter" key={pathname}>
             {help ? (
               <Suspense fallback={<ModuleLoading />}>
-                <Ajuda />
+                <Ajuda standalone={!activeOrg} />
               </Suspense>
+            ) : account && orgs.length ? (
+              <section className="workspace module-workspace" aria-labelledby="conta-title">
+                <ModuleHeader
+                  id="conta-title"
+                  title="Configurações da conta"
+                  description="Atualize o nome que aparece no painel."
+                />
+                {profile.data ? (
+                  <AccountSettings
+                    profile={profile.data}
+                    onSaved={(value) => client.setQueryData(profileKey, value)}
+                  />
+                ) : profile.isError ? (
+                  <div className="notice error">
+                    <p role="alert">{errorMessage(profile.error)}</p>
+                    <button className="botao secundario" onClick={() => void profile.refetch()}>
+                      Tentar novamente
+                    </button>
+                  </div>
+                ) : (
+                  <ModuleLoading>Carregando a conta…</ModuleLoading>
+                )}
+              </section>
             ) : activeOrg ? (
               <Suspense fallback={<ModuleLoading />}>
-                {protocol || protocolOperator ? (
+                {team || (inicio && home === "team") ? (
+                  canManageTeam ? (
+                    <Equipe key={activeOrg.orgId} org={activeOrg} roleLabels={roles} />
+                  ) : (
+                    <p role="alert">A consulta à equipe é reservada à Administração do órgão.</p>
+                  )
+                ) : protocol || (inicio && home === "protocol") ? (
                   canUseProtocol ? (
                     <ProtocolWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
@@ -559,32 +685,36 @@ export function Inicio({
                   ) : (
                     <p role="alert">Selecione um órgão em que você tenha acesso às licitações.</p>
                   )
-                ) : gazette ? (
+                ) : gazette || (inicio && home === "gazette") ? (
                   gazetteOperator ? (
                     <GazetteWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
                     <p role="alert">Selecione um órgão em que você tenha acesso ao Diário.</p>
                   )
-                ) : radar ? (
+                ) : radar || (inicio && home === "radar") ? (
                   radarOperator ? (
                     <RadarWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha o papel Administração.</p>
+                    <p role="alert">Seu vínculo não permite acessar o Radar PNTP.</p>
                   )
-                ) : ombudsman || ombudsmanOperator ? (
+                ) : ombudsman || (inicio && home === "ombudsman") ? (
                   ombudsmanOperator ? (
                     <OmbudsmanWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
                     <p role="alert">Selecione um órgão em que você tenha o papel Ouvidoria.</p>
                   )
-                ) : sic || sicOperator ? (
+                ) : sic || (inicio && home === "sic") ? (
                   sicOperator ? (
                     <SicWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
                     <p role="alert">Selecione um órgão em que você tenha o papel SIC.</p>
                   )
-                ) : transparency ? (
-                  <TransparencyWorkspace key={activeOrg.orgId} org={activeOrg} />
+                ) : transparency || (inicio && home === "transparency") ? (
+                  transparencyOperator ? (
+                    <TransparencyWorkspace key={activeOrg.orgId} org={activeOrg} />
+                  ) : (
+                    <p role="alert">Seu vínculo não permite acessar a Transparência.</p>
+                  )
                 ) : appearance ? (
                   gestor ? (
                     <AppearanceWorkspace key={activeOrg.orgId} org={activeOrg} />
@@ -594,41 +724,78 @@ export function Inicio({
                     </p>
                   )
                 ) : kind ? (
-                  <Workspace
-                    key={activeOrg.orgId + ":" + kind}
-                    org={activeOrg}
-                    kind={kind}
-                    userId={session.data.userId}
-                  />
+                  siteOperator ? (
+                    <Workspace
+                      key={activeOrg.orgId + ":" + kind}
+                      org={activeOrg}
+                      kind={kind}
+                      userId={session.data.userId}
+                    />
+                  ) : (
+                    <p role="alert">Seu vínculo não permite acessar o conteúdo do site.</p>
+                  )
                 ) : (
                   <PainelInicio org={activeOrg} userId={session.data.userId} />
                 )}
               </Suspense>
             ) : (
-              <section className="cartao escolha">
-                <h1>{session.data.orgs.length ? "Escolha um órgão" : "Nenhum órgão disponível"}</h1>
-                <Link className="login-help" to="/ajuda">
-                  Central de Ajuda
-                </Link>
-                <p>
-                  {session.data.orgs.length
-                    ? "Selecione o órgão em que você quer trabalhar."
-                    : "Sua conta ainda não tem vínculo com um órgão."}
-                </p>
-                <ul>
-                  {session.data.orgs.map((org) => (
-                    <li key={org.orgId}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void chooseOrg(org.orgId)}
-                        disabled={busy}
-                      >
-                        {org.name} <span>{roles[org.role]}</span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+              <section className="escolha-prefeitura" aria-labelledby="escolha-prefeitura-title">
+                <header className="gestao-cabecalho">
+                  <div>
+                    <h1 id="escolha-prefeitura-title">
+                      {orgs.length ? "Escolha a prefeitura" : "Conta aguardando liberação"}
+                    </h1>
+                    <p>
+                      {orgs.length
+                        ? "Abra o painel da prefeitura em que você vai trabalhar."
+                        : "A equipe de implantação precisa vincular sua conta a uma prefeitura para liberar o painel."}
+                    </p>
+                  </div>
+                </header>
+                {orgs.length > 0 && (
+                  <ul className="prefeituras-disponiveis">
+                    {orgs.map((org) => (
+                      <li key={org.orgId}>
+                        <button
+                          type="button"
+                          className="prefeitura-cartao"
+                          aria-disabled={busy || undefined}
+                          data-opening={choosingOrgId === org.orgId || undefined}
+                          onClick={() => {
+                            if (!busy) void chooseOrg(org.orgId);
+                          }}
+                        >
+                          <span className="prefeitura-simbolo">
+                            <Icone nome="house-line" />
+                          </span>
+                          <span className="prefeitura-identidade">
+                            <strong>{org.name}</strong>
+                            <small>
+                              {(org.roles ?? [org.role]).map((role) => roles[role]).join(", ")}
+                            </small>
+                          </span>
+                          <span className="prefeitura-abrir">
+                            {choosingOrgId === org.orgId ? (
+                              <span className="module-loading-indicator" aria-hidden="true" />
+                            ) : (
+                              <Icone nome="caret-down" />
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {choosingOrgId && (
+                  <p role="status" className="sr-only">
+                    Abrindo o painel…
+                  </p>
+                )}
+                <footer className="escolha-suporte">
+                  <Link className="botao texto" to="/ajuda/$article" params={{ article: "acesso" }}>
+                    <Icone nome="question" /> Central de Ajuda
+                  </Link>
+                </footer>
               </section>
             )}
           </div>

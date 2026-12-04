@@ -17,6 +17,7 @@ export function Interna({
   resumo,
   acoes,
   busca = true,
+  termoBusca,
   children,
 }: {
   titulo: string;
@@ -25,6 +26,7 @@ export function Interna({
   resumo?: string;
   acoes?: readonly Passo[];
   busca?: boolean;
+  termoBusca?: string;
   children: ReactNode;
 }) {
   return (
@@ -58,7 +60,7 @@ export function Interna({
               ))}
             </div>
           )}
-          {busca && <PortalSearch className="campo busca-interna" />}
+          {busca && <PortalSearch className="campo busca-interna" query={termoBusca} />}
         </div>
       </div>
       {children}

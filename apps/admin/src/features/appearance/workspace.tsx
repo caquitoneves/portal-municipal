@@ -272,7 +272,7 @@ type CampoArquivo = "marca" | "marcaEscura" | "brasao" | "fotoCapa";
 function AppearanceForm({ org, initial }: { org: AdminMembership; initial: AdminAppearance }) {
   const client = useQueryClient();
   const orgId = org.orgId;
-  const mencer = org.role === "implantacao";
+  const mencer = (org.roles ?? [org.role]).includes("implantacao");
   const [draft, setDraft] = useState(initial.draft);
   const [revision, setRevision] = useState(initial.revision);
   const [dirty, setDirty] = useState(false);

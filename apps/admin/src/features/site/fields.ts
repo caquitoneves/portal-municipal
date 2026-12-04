@@ -4,37 +4,37 @@ export const modules = [
   {
     kind: "page",
     label: "Páginas",
-    singular: "página",
+    createLabel: "Nova página",
     description: "Organize o conteúdo institucional do portal.",
   },
   {
     kind: "news",
     label: "Notícias",
-    singular: "notícia",
+    createLabel: "Nova notícia",
     description: "Escreva, revise e publique notícias do município.",
   },
   {
     kind: "menu",
     label: "Menus",
-    singular: "menu",
+    createLabel: "Novo menu",
     description: "Organize os links de navegação publicados no site.",
   },
   {
     kind: "org-unit",
     label: "Estrutura organizacional",
-    singular: "unidade",
+    createLabel: "Nova unidade",
     description: "Cadastre secretarias e outras unidades do município.",
   },
   {
     kind: "service",
     label: "Carta de Serviços",
-    singular: "serviço",
+    createLabel: "Novo serviço",
     description: "Registre como o cidadão pode solicitar cada serviço.",
   },
 ] as const satisfies readonly {
   kind: SiteKind;
   label: string;
-  singular: string;
+  createLabel: string;
   description: string;
 }[];
 

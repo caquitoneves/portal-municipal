@@ -125,10 +125,15 @@ try {
     existing ??
     (
       await owner.query<{ id: string }>(
-        "insert into portal.users (email, password_hash) values ($1,$2) returning id",
-        [email, await hash(password)],
+        "insert into portal.users (email, password_hash, display_name) values ($1,$2,$3) returning id",
+        [email, await hash(password), "Marina Santos"],
       )
     ).rows[0];
+  if (account)
+    await owner.query(
+      "update portal.users set display_name=$2 where id=$1 and display_name is null",
+      [account.id, "Marina Santos"],
+    );
   if (!account) throw new Error("Conta de demonstração indisponível.");
   const orgs = [];
   for (const tenant of tenants) {

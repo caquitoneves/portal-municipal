@@ -43,9 +43,9 @@ import {
 } from "./publication.ts";
 
 /** Quem prepara a carga e quem a confirma: os mesmos papéis do conteúdo do site. */
-const loaders = ["admin", "editor", "implantacao"] as const;
+const loaders = ["admin", "editor", "implantacao", "transparencia"] as const;
 const publishers = ["admin", "publicador", "implantacao"] as const;
-const viewers = ["admin", "editor", "publicador", "implantacao"] as const;
+const viewers = ["admin", "editor", "publicador", "implantacao", "transparencia"] as const;
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);

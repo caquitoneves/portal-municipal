@@ -8,7 +8,9 @@ export async function searchPublished(tx: OrgTransaction, query: string) {
       FROM portal.site_entries e
       CROSS JOIN websearch_to_tsquery('portal.portuguese_unaccent', ${query}) AS q(terms)
      WHERE e.search_document IS NOT NULL AND e.search_document @@ q.terms
-     ORDER BY ts_rank(e.search_document, q.terms) DESC, e.published_at DESC, e.id
+     ORDER BY
+       (lower(portal.unaccent(e.published->>'title')) = lower(portal.unaccent(${query}))) DESC,
+       ts_rank(e.search_document, q.terms) DESC, e.published_at DESC, e.id
      LIMIT 30
   `);
   return siteSearchResultsSchema.parse(rows);

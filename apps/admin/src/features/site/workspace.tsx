@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { Button } from "@portal/ui";
 import type {
@@ -65,7 +65,7 @@ function Preview({ payload }: { payload: SitePayload }) {
     );
   const definitions = payload.kind === "org-unit" ? unitFields : serviceFields;
   return (
-    <dl className="values">
+    <dl className={payload.kind === "service" ? "values servico-dados" : "values"}>
       {definitions.map(({ name, label }) => (
         <div key={name}>
           <dt>{label}</dt>
@@ -205,6 +205,13 @@ export default function Workspace({
   const busca = useSearch({ strict: false }) as BuscaConteudo;
   const [mode, setMode] = useState<Mode>(busca.item ? "detail" : busca.novo ? "create" : "list");
   const [selected, setSelected] = useState<string | undefined>(busca.item);
+  const title = useRef<HTMLHeadingElement>(null);
+  const focusTitle = useRef(false);
+  useEffect(() => {
+    if (!focusTitle.current) return;
+    focusTitle.current = false;
+    title.current?.focus();
+  }, [mode]);
   const [editing, setEditing] = useState<AdminSiteEntry>();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filtro>("");
@@ -213,7 +220,8 @@ export default function Workspace({
   const [error, setError] = useState("");
   const client = useQueryClient();
   const { confirmar, elemento: dialogoConfirmacao } = useConfirmar();
-  const canEdit = podeEditar(org.role);
+  const roles = org.roles ?? [org.role];
+  const canEdit = podeEditar(roles);
   const module = modules.find((item) => item.kind === kind)!;
   const key = ["content", org.orgId, kind] as const;
   const onAuthError = (error: unknown) => {
@@ -254,6 +262,7 @@ export default function Workspace({
       void client.invalidateQueries({ queryKey: ["content", org.orgId, entry.id] });
       void client.invalidateQueries({ queryKey: key });
       setSelected(entry.id);
+      if (!("action" in operation)) focusTitle.current = true;
       setMode("detail");
       setFeedback(
         "action" in operation
@@ -271,11 +280,14 @@ export default function Workspace({
     },
   });
 
-  function open(mode: Mode, id?: string) {
+  function open(nextMode: Mode, id?: string) {
+    if (["list", "create", "edit"].includes(mode) || ["list", "edit"].includes(nextMode)) {
+      focusTitle.current = nextMode !== mode;
+    }
     setFeedback("");
     setError("");
     setSelected(id);
-    setMode(mode);
+    setMode(nextMode);
   }
 
   async function transition(action: Transition, entry: AdminSiteEntry) {
@@ -309,7 +321,7 @@ export default function Workspace({
   }
 
   function seguir(entry: AdminSiteEntry) {
-    const acao = proximaAcao(entry, org.role, userId);
+    const acao = proximaAcao(entry, roles, userId);
     if (acao.tipo === "continuar") {
       setEditing(entry);
       open("edit", entry.id);
@@ -330,29 +342,88 @@ export default function Workspace({
   const paginaAtual = paginar(matching, pagina);
 
   return (
-    <section aria-labelledby="workspace-title" className="workspace module-workspace">
+    <section
+      aria-labelledby="workspace-title"
+      className="workspace module-workspace conteudo-workspace"
+    >
       {dialogoConfirmacao}
-      <div className="cabeca module-hero">
-        <div>
-          {mode !== "list" && (
-            <button type="button" className="voltar" onClick={() => open("list")}>
-              ← {module.label}
-            </button>
-          )}
-          <h1 id="workspace-title">
+      {mode !== "list" && (
+        <nav className="conteudo-caminho" aria-label="Caminho do conteúdo">
+          <span>Conteúdo do site</span>
+          <span aria-hidden="true">/</span>
+          <button type="button" onClick={() => open("list")}>
+            {module.label}
+          </button>
+        </nav>
+      )}
+      <header className="conteudo-cabecalho">
+        <div className="conteudo-titulo">
+          <h1 id="workspace-title" ref={title} tabIndex={-1}>
             {mode === "create"
-              ? "Nova " + module.singular
-              : (current?.payload.title ?? module.label)}
+              ? module.createLabel
+              : mode === "edit" && current
+                ? "Editar: " + current.payload.title
+                : (current?.payload.title ?? module.label)}
           </h1>
           {mode === "list" && <p>{module.description}</p>}
+          {current && mode !== "list" && mode !== "create" && (
+            <div className="entry-meta">
+              <Situacao state={current.state} />
+              {current.publishedAt && (
+                <span>
+                  {current.state === "published" ? "Publicado em " : "Versão no site desde "}
+                  <time dateTime={current.publishedAt}>
+                    {displayDate.format(new Date(current.publishedAt))}
+                  </time>
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {mode === "list" && canEdit && (
           <button type="button" className="botao principal" onClick={() => open("create")}>
             <Icone nome="plus" />
-            {"Nova " + module.singular}
+            {module.createLabel}
           </button>
         )}
-      </div>
+        {mode === "detail" && current && (
+          <div className="conteudo-acoes">
+            {canEdit && (
+              <button
+                type="button"
+                className={"botao " + (current.state === "published" ? "principal" : "secundario")}
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setEditing(current);
+                  open("edit", current.id);
+                }}
+              >
+                <Icone nome="pencil-simple" /> Editar
+              </button>
+            )}
+            {canEdit && current.state === "draft" && (
+              <button
+                type="button"
+                className="botao principal"
+                disabled={mutation.isPending}
+                onClick={() => void transition("submit", current)}
+              >
+                Enviar para revisão
+              </button>
+            )}
+            {podePublicar(current, roles, userId) && (
+              <button
+                type="button"
+                className="botao principal"
+                disabled={mutation.isPending}
+                onClick={() => void transition("publish", current)}
+              >
+                Publicar no site
+              </button>
+            )}
+          </div>
+        )}
+      </header>
       {feedback && (
         <p className="notice success" role="status">
           {feedback}
@@ -405,7 +476,7 @@ export default function Workspace({
             </label>
           </div>
           {paginaAtual.itens.length ? (
-            <table className="tabela">
+            <table className="tabela tabela-conteudo">
               <caption className="sr-only">
                 {module.label}: {matching.length} itens, em revisão primeiro
               </caption>
@@ -421,7 +492,7 @@ export default function Workspace({
               </thead>
               <tbody>
                 {paginaAtual.itens.map((entry) => {
-                  const acao = proximaAcao(entry, org.role, userId);
+                  const acao = proximaAcao(entry, roles, userId);
                   return (
                     <tr key={entry.id}>
                       <th scope="row">
@@ -442,7 +513,17 @@ export default function Workspace({
                           : "Não publicado"}
                       </td>
                       <td className="acao">
-                        {acao.tipo === "aguardando" ? (
+                        {acao.tipo === "ver" ? (
+                          <button
+                            type="button"
+                            className="botao secundario conteudo-ver"
+                            aria-label={"Ver " + entry.payload.title}
+                            title="Ver detalhes"
+                            onClick={() => open("detail", entry.id)}
+                          >
+                            <Icone nome="eye" />
+                          </button>
+                        ) : acao.tipo === "aguardando" ? (
                           <span className="aguardando">{acao.rotulo}</span>
                         ) : (
                           <button
@@ -510,12 +591,6 @@ export default function Workspace({
       )}
       {current && mode !== "list" && mode !== "edit" && mode !== "create" && (
         <div className="detalhe">
-          <div className="entry-meta">
-            <Situacao state={current.state} />
-            {current.publishedAt && (
-              <span>No site desde {displayDate.format(new Date(current.publishedAt))}</span>
-            )}
-          </div>
           <nav className="entry-tabs" aria-label="Detalhes do conteúdo">
             <button
               type="button"
@@ -531,7 +606,7 @@ export default function Workspace({
             >
               Versões
             </button>
-            {(org.role === "admin" || org.role === "implantacao") && (
+            {(roles.includes("admin") || roles.includes("implantacao")) && (
               <button
                 type="button"
                 aria-current={mode === "audit" ? "page" : undefined}
@@ -545,45 +620,12 @@ export default function Workspace({
             <>
               <Preview key={current.id + ":" + current.revision} payload={current.payload} />
               <div className="action-row">
-                {canEdit && (
-                  <button
-                    type="button"
-                    className="botao secundario"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      setEditing(current);
-                      open("edit", current.id);
-                    }}
-                  >
-                    Editar
-                  </button>
-                )}
-                {canEdit && current.state === "draft" && (
-                  <button
-                    type="button"
-                    className="botao principal"
-                    disabled={mutation.isPending}
-                    onClick={() => void transition("submit", current)}
-                  >
-                    Enviar para revisão
-                  </button>
-                )}
-                {podePublicar(current, org.role, userId) && (
-                  <button
-                    type="button"
-                    className="botao principal"
-                    disabled={mutation.isPending}
-                    onClick={() => void transition("publish", current)}
-                  >
-                    Publicar no site
-                  </button>
-                )}
-                {current.state === "review" && !podePublicar(current, org.role, userId) && (
+                {current.state === "review" && !podePublicar(current, roles, userId) && (
                   <p className="aguardando">
                     Aguardando publicador: outra pessoa com papel de publicador precisa aprovar.
                   </p>
                 )}
-                {temPapelDePublicar(org.role) && current.publishedAt && (
+                {temPapelDePublicar(roles) && current.publishedAt && (
                   <button
                     type="button"
                     className="botao perigo"

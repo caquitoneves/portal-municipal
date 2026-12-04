@@ -1,7 +1,9 @@
+import { SearchEmpty } from "@portal/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteSlugSchema, type PublicSiteEntry } from "@portal/contracts";
 import {
+  contentHref,
   DocumentBody,
   NewsDates,
   Xadrez,
@@ -216,28 +218,48 @@ export default async function PortalPage({ params, searchParams }: Props) {
     );
 
   if (section === "busca") {
+    const groups = [
+      { kind: "service", label: "Serviços" },
+      { kind: "page", label: "Páginas" },
+      { kind: "news", label: "Notícias" },
+    ] as const;
     const { q } = await searchParams;
     const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
     const results = query ? await searchPortal(host, query) : [];
     return (
-      <Interna titulo={title} trilha={[]}>
+      <Interna titulo={title} trilha={[]} termoBusca={query}>
         <div className="leitura conteudo-texto">
           {!query && <p>Digite um termo no campo de busca acima.</p>}
           {query &&
             (results.length === 0 ? (
-              <p>Nenhum resultado para “{query}”.</p>
+              <SearchEmpty
+                message={`Nenhum resultado para “${query}”. Tente outro termo ou consulte os serviços do município.`}
+                actions={
+                  <div className="servico-acoes">
+                    <a href="/servicos">Consultar a Carta de Serviços</a>
+                    <a href="#rodape">Ver contatos da Prefeitura</a>
+                  </div>
+                }
+              />
             ) : (
               <>
                 <p>Resultados para “{query}”</p>
-                <ul className="lista-paginas">
-                  {results.map((entry) => (
-                    <li key={entry.id}>
-                      <a href={(entry.kind === "news" ? "/noticias/" : "/paginas/") + entry.slug}>
-                        {entry.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                {groups.map(({ kind, label }) => {
+                  const entries = results.filter((entry) => entry.kind === kind);
+                  if (!entries.length) return null;
+                  return (
+                    <section key={kind} aria-labelledby={"busca-" + kind}>
+                      <h2 id={"busca-" + kind}>{label}</h2>
+                      <ul className="lista-paginas">
+                        {entries.map((entry) => (
+                          <li key={entry.id}>
+                            <a href={contentHref(entry.kind, entry.slug)}>{entry.title}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
               </>
             ))}
         </div>

@@ -196,7 +196,17 @@ export async function seedPapeis(owner: pg.Client, orgIds: string[]) {
     if ((erro as NodeJS.ErrnoException).code !== "ENOENT") throw erro;
   }
   const senhas = new Map(linhas.map((l) => l.split(" ")).map(([, e, s]) => [e!, s!]));
-  for (const { papel, email } of papeisDemo) {
+  const nomes = [
+    "Helena Costa",
+    "Rafael Almeida",
+    "Luiza Rocha",
+    "Júlia Santos",
+    "Pedro Lima",
+    "Camila Melo",
+    "Ana Ribeiro",
+    "Bruno Souza",
+  ];
+  for (const [index, { papel, email }] of papeisDemo.entries()) {
     let senha = senhas.get(email);
     if (!senha) {
       senha = randomBytes(24).toString("hex");
@@ -205,8 +215,8 @@ export async function seedPapeis(owner: pg.Client, orgIds: string[]) {
     }
     const usuario = (
       await owner.query<{ id: string }>(
-        "insert into portal.users (email, password_hash) values ($1,$2) on conflict (email) do update set password_hash = excluded.password_hash returning id",
-        [email, await hash(senha)],
+        "insert into portal.users (email, password_hash, display_name) values ($1,$2,$3) on conflict (email) do update set password_hash = excluded.password_hash, display_name = coalesce(portal.users.display_name, excluded.display_name) returning id",
+        [email, await hash(senha), nomes[index] ?? "Conta de demonstração"],
       )
     ).rows[0]!;
     ids[papel] = usuario.id;

@@ -1,15 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-export type OrgRole =
-  | "admin"
-  | "editor"
-  | "publicador"
-  | "implantacao"
-  | "sic"
-  | "ouvidor"
-  | "diario_responsavel"
-  | "protocolo";
+import type { OrgRole } from "@portal/contracts";
 
 export function identityQueries(db: Pick<NodePgDatabase, "execute">) {
   return {
@@ -36,8 +28,21 @@ export function identityQueries(db: Pick<NodePgDatabase, "execute">) {
         userId: string;
         selectedOrgId: string | null;
         role: OrgRole | null;
+        roles: OrgRole[];
       }>(
-        sql`select user_id as "userId", selected_org_id as "selectedOrgId", role from portal.read_session(${tokenHash})`,
+        sql`select user_id as "userId", selected_org_id as "selectedOrgId", role, roles from portal.read_session_membership(${tokenHash})`,
+      );
+      return rows[0] ?? null;
+    },
+    async readAccountProfile(tokenHash: string) {
+      const { rows } = await db.execute<{ email: string; displayName: string | null }>(
+        sql`select email, display_name as "displayName" from portal.read_account_profile(${tokenHash})`,
+      );
+      return rows[0] ?? null;
+    },
+    async updateAccountProfile(tokenHash: string, displayName: string) {
+      const { rows } = await db.execute<{ email: string; displayName: string }>(
+        sql`select email, display_name as "displayName" from portal.update_account_profile(${tokenHash}, ${displayName})`,
       );
       return rows[0] ?? null;
     },
@@ -47,8 +52,9 @@ export function identityQueries(db: Pick<NodePgDatabase, "execute">) {
         slug: string;
         name: string;
         role: OrgRole;
+        roles: OrgRole[];
       }>(
-        sql`select org_id as "orgId", slug, name, role from portal.list_session_orgs(${tokenHash})`,
+        sql`select org_id as "orgId", slug, name, role, roles from portal.list_session_memberships(${tokenHash})`,
       );
       return rows;
     },

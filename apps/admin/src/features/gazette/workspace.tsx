@@ -28,9 +28,10 @@ export default function GazetteWorkspace({ org }: { org: AdminMembership }) {
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
-  const editor = org.role === "editor" || org.role === "admin";
-  const reviewer = org.role === "publicador" || org.role === "admin";
-  const closer = org.role === "diario_responsavel" || org.role === "admin";
+  const roles = org.roles ?? [org.role];
+  const editor = roles.includes("editor") || roles.includes("admin");
+  const reviewer = roles.includes("publicador") || roles.includes("admin");
+  const closer = roles.includes("diario_responsavel") || roles.includes("admin");
   const data = useQuery({
     queryKey: key,
     queryFn: () => adminApi.gazette(org.orgId),
@@ -86,8 +87,8 @@ export default function GazetteWorkspace({ org }: { org: AdminMembership }) {
         id="gazette-title"
         title="Diário Oficial Eletrônico"
         description="Prepare matérias, confira a edição e acompanhe a publicação."
+        demo={gazetteWarning}
       />
-      <p className="aviso demo">{gazetteWarning}</p>
       {message && (
         <p className="notice success" role="status">
           {message}
@@ -102,12 +103,14 @@ export default function GazetteWorkspace({ org }: { org: AdminMembership }) {
       {current && (
         <>
           <section className="radar-section" aria-labelledby="gazette-acts">
-            <h2 id="gazette-acts">Matérias por setor</h2>
-            {editor && !create && (
-              <button className="botao principal" onClick={() => openForm(null)}>
-                Nova matéria
-              </button>
-            )}
+            <div className="gestao-secao-cabecalho">
+              <h2 id="gazette-acts">Matérias por setor</h2>
+              {editor && !create && (
+                <button type="button" className="botao principal" onClick={() => openForm(null)}>
+                  Nova matéria
+                </button>
+              )}
+            </div>
             {create && (
               <form className="radar-form" key={editing?.id ?? "new"} onSubmit={save}>
                 <h3>{editing ? "Editar matéria" : "Cadastrar matéria"}</h3>

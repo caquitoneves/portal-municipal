@@ -13,8 +13,12 @@ const entryPaths = {
   menu: "/",
 } satisfies Record<SitePayload["kind"], string>;
 
-export function entryHref(entry: PublicSiteEntry) {
-  return entryPaths[entry.payload.kind] + entry.slug;
+export function entryHref({ payload, slug }: PublicSiteEntry) {
+  return contentHref(payload.kind, slug);
+}
+
+export function contentHref(kind: SitePayload["kind"], slug: string) {
+  return entryPaths[kind] + slug;
 }
 
 export const isNews = (

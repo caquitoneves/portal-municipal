@@ -161,8 +161,8 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
         id="omb-title"
         title="Manifestações da Ouvidoria"
         description="Organize as manifestações, registre respostas e acompanhe os prazos."
+        demo="Demonstração. Use apenas dados fictícios."
       />
-      <p className="aviso demo">Demonstração. Use apenas dados fictícios.</p>
       {error && (
         <p className="notice error" role="alert">
           {errorMessage(error)}
@@ -200,7 +200,7 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
           {list.isPending && <ModuleLoading>Carregando manifestações…</ModuleLoading>}
           {list.data?.length === 0 && <p>Nenhuma manifestação recebida.</p>}
           {!!list.data?.length && (
-            <table className="tabela">
+            <table className="tabela gestao-tabela">
               <caption>Manifestações recebidas</caption>
               <thead>
                 <tr>
@@ -228,7 +228,7 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
               </tbody>
             </table>
           )}
-          <h2>Relatório de gestão</h2>
+          <h2 className="gestao-relatorio-titulo">Relatório de gestão</h2>
           {!reportOpen && (
             <button className="botao principal" onClick={() => setReportOpen(true)}>
               Consultar relatório
@@ -249,7 +249,7 @@ export default function OmbudsmanWorkspace({ org }: { org: AdminMembership }) {
                     : number.format(report.data.averageDays) + " dia(s)"}
                 </dd>
               </dl>
-              <table className="tabela">
+              <table className="tabela gestao-tabela">
                 <caption>Manifestações por tipo</caption>
                 <thead>
                   <tr>

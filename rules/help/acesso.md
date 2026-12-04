@@ -1,6 +1,10 @@
 # Acesso ao painel
 
-Entre com seu e-mail institucional e sua senha. Se a conta tiver vínculos com mais de uma prefeitura, use o seletor Órgão ativo antes de editar.
+Entre com seu e-mail institucional e sua senha.
+
+- Com vínculo a uma prefeitura, você entra direto no painel dela.
+- Com mais de uma prefeitura, escolha o cartão da prefeitura em que vai trabalhar. O cartão mostra seu papel. Você pode trocar de prefeitura pelo menu Órgão ativo.
+- Se aparecer **Conta aguardando liberação**, peça à equipe de implantação para conferir seu vínculo.
 
 ## Papéis
 

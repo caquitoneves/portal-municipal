@@ -189,8 +189,8 @@ export default function SicWorkspace({ org }: { org: AdminMembership }) {
         id="sic-title"
         title="Pedidos do SIC"
         description="Acompanhe prazos, responda pedidos de informação e consulte os recursos."
+        demo="Demonstração. Use apenas dados fictícios."
       />
-      <p className="aviso demo">Demonstração. Use apenas dados fictícios.</p>
       {error && (
         <p role="alert" className="notice error">
           {errorMessage(error)}
@@ -227,7 +227,7 @@ export default function SicWorkspace({ org }: { org: AdminMembership }) {
           {requests.isPending && <ModuleLoading>Carregando pedidos…</ModuleLoading>}
           {requests.data?.length === 0 && <p>Nenhum pedido recebido.</p>}
           {!!requests.data?.length && (
-            <table className="tabela">
+            <table className="tabela gestao-tabela">
               <caption>Pedidos recebidos</caption>
               <thead>
                 <tr>
@@ -253,7 +253,7 @@ export default function SicWorkspace({ org }: { org: AdminMembership }) {
               </tbody>
             </table>
           )}
-          <h2>Relatório estatístico anual</h2>
+          <h2 className="gestao-relatorio-titulo">Relatório estatístico anual</h2>
           <form
             onSubmit={(event) => {
               event.preventDefault();
