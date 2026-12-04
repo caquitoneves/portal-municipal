@@ -227,5 +227,6 @@ Lacunas de cobertura (não geram acusação, só "não verificado"): RGF das lis
 
 ## Pendências conhecidas
 
+- **Teste do Diário flaky:** falhou na primeira execução, passou na repetição. Investigar concorrência (worker/fila) ou isolamento entre testes. Se falhar de novo, vira bloqueio.
 - **Lagoa Real:** a coleta da 3ª rodada terminou em `about:blank`. A correção também trata o redirecionamento para o GitHub como não verificado, mesmo com HTTPS e HTTP 200. Destinos no domínio do município e de fornecedores reconhecidos seguem aceitos.
 - O RGF de Souto Soares na seção de LDO foi resolvido pela regra do item na seção errada.
