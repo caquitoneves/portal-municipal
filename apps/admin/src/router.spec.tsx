@@ -19,9 +19,13 @@ describe("painel", () => {
       </QueryClientProvider>,
     );
 
-    expect(html).toContain("Painel do Portal Municipal");
+    expect(html).toContain("Portal Municipal");
+    expect(html).toContain("Painel administrativo");
     expect(html).toContain("Acesse o painel");
+    expect(html).toMatch(/autocomplete="username"/i);
     expect(html).toMatch(/autocomplete="current-password"/i);
+    expect(html).toContain('aria-label="Mostrar senha"');
+    expect(html).toContain('aria-controls="login-password"');
     expect(html).toContain('href="/ajuda/acesso"');
   });
 

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type FormEvent,
   type MouseEvent,
 } from "react";
 import { Button } from "@portal/ui";
@@ -25,6 +24,7 @@ import { modules } from "../features/site/fields.ts";
 import { ModuleHeader, ModuleLoading } from "../features/module-header.tsx";
 import { AccountMenu, AccountSettings, OrgSwitcher } from "../features/painel/conta.tsx";
 
+import { Login, LoginFrame } from "../features/painel/login.tsx";
 import Ajuda from "./ajuda.tsx";
 import { Equipe } from "../features/painel/equipe.tsx";
 
@@ -53,82 +53,6 @@ const roles: Record<OrgRole, string> = {
   publicador: "Publicação",
   implantacao: "Implantação Mencer",
 };
-
-function Brand() {
-  return (
-    <div className="brand">
-      <span aria-hidden="true">PM</span>
-      <strong>Painel do Portal Municipal</strong>
-    </div>
-  );
-}
-
-function Login({ onLogin }: { onLogin: (session: AdminSession) => void }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    const form = new FormData(event.currentTarget);
-    try {
-      setPending(true);
-      onLogin(
-        await adminApi.login(
-          String(form.get("email") ?? "").trim(),
-          String(form.get("password") ?? ""),
-        ),
-      );
-    } catch (failure) {
-      setError(errorMessage(failure));
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <main className="signin" id="conteudo">
-      <div className="signin-brand">
-        <Brand />
-      </div>
-      <form className="panel signin-card" onSubmit={submit}>
-        <h1>Acesse o painel</h1>
-        <p className="muted">Entre com a sua conta institucional.</p>
-        <Link className="login-help" to="/ajuda/$article" params={{ article: "acesso" }}>
-          Central de Ajuda
-        </Link>
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="field">
-          <label htmlFor="login-email">E-mail</label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            maxLength={254}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="login-password">Senha</label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={256}
-          />
-        </div>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Entrando…" : "Entrar"}
-        </Button>
-      </form>
-    </main>
-  );
-}
 
 /** Menu lateral por tarefa (V8): curto, com ícones e linguagem simples. */
 const trilho: { kind: SiteKind; rotulo: string; icone: NomeIcone }[] = [
@@ -296,26 +220,22 @@ export function Inicio({
 
   if (session.isPending || session.error)
     return (
-      <main className="signin" id="conteudo">
-        <div className="signin-brand">
-          <Brand />
-        </div>
-        <div className="panel signin-card">
-          <h1>Acessar o painel</h1>
-          {session.isPending ? (
-            <p role="status">Verificando sessão…</p>
-          ) : (
-            <>
-              <p role="alert" className="notice error">
-                {errorMessage(session.error)}
-              </p>
-              <Button type="button" onClick={() => void session.refetch()}>
-                Tentar novamente
-              </Button>
-            </>
-          )}
-        </div>
-      </main>
+      <LoginFrame>
+        {session.isPending ? (
+          <p className="login-intro" role="status">
+            Verificando sessão…
+          </p>
+        ) : (
+          <div className="login-form">
+            <p role="alert" className="notice error">
+              {errorMessage(session.error)}
+            </p>
+            <Button className="login-action" type="button" onClick={() => void session.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+      </LoginFrame>
     );
   if (!session.data)
     return help ? (
