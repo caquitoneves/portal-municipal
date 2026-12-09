@@ -271,8 +271,9 @@
   border-color: rgb(255 255 255 / 0.32);
 }
 
+/* No trilho estreito o ícone toma a largura do nome; o rótulo já diz o que é. */
 .trilho-desktop .org-switch-icon {
-  background: rgb(255 255 255 / 0.15);
+  display: none;
 }
 
 .org-switch-name small {
@@ -2831,4 +2832,43 @@ html:has(.menu-drawer[open]) {
 }
 .inicio-conteudo-titulo + .inicio-resumo {
   margin-block-start: 0;
+}
+
+/* Radar: filtros numa linha e situação de cada item com cor (o texto continua). */
+.radar-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin-block: 0.5rem 1rem;
+}
+.radar-filtros .radar-field {
+  flex: 1 1 13rem;
+  margin: 0;
+}
+.radar-estado {
+  font-weight: 650;
+}
+.radar-estado::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  margin-inline-end: 0.3rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.05em;
+}
+.radar-estado-passed {
+  color: #1a6b35;
+}
+.radar-estado-failed {
+  color: #a1271b;
+}
+.radar-estado-review,
+.radar-estado-missing {
+  color: #9a4a06;
+}
+.radar-estado-outside {
+  color: var(--cinza);
 }

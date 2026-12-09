@@ -316,7 +316,7 @@ export function Inicio({
               to="/ouvidoria"
               aria-current={ombudsman || (inicio && home === "ombudsman") ? "page" : undefined}
             >
-              <Icone nome="receipt" />
+              <Icone nome="chat-circle-text" />
               Ouvidoria
             </Link>
           </li>
@@ -324,7 +324,7 @@ export function Inicio({
         {sicOperator && (
           <li>
             <Link to="/sic" aria-current={sic || (inicio && home === "sic") ? "page" : undefined}>
-              <Icone nome="receipt" />
+              <Icone nome="magnifying-glass" />
               SIC
             </Link>
           </li>
@@ -382,14 +382,14 @@ export function Inicio({
                 {canUseProtocol && !protocolOperator && (
                   <li>
                     <Link to="/protocolo" aria-current={protocol ? "page" : undefined}>
-                      <Icone nome="receipt" /> Protocolo
+                      <Icone nome="files" /> Protocolo
                     </Link>
                   </li>
                 )}
                 {pncpOperator && (
                   <li>
                     <Link to="/licitacoes" aria-current={pncp ? "page" : undefined}>
-                      <Icone nome="receipt" /> Licitações
+                      <Icone nome="gavel" /> Licitações
                     </Link>
                   </li>
                 )}
@@ -399,7 +399,7 @@ export function Inicio({
                       to="/diario"
                       aria-current={gazette || (inicio && home === "gazette") ? "page" : undefined}
                     >
-                      <Icone nome="receipt" /> Diário Oficial
+                      <Icone nome="megaphone" /> Diário Oficial
                     </Link>
                   </li>
                 )}
@@ -409,7 +409,7 @@ export function Inicio({
                       to="/radar"
                       aria-current={radar || (inicio && home === "radar") ? "page" : undefined}
                     >
-                      <Icone nome="receipt" />
+                      <Icone nome="certificate" />
                       Radar PNTP
                     </Link>
                   </li>
@@ -424,7 +424,7 @@ export function Inicio({
               to="/protocolo"
               aria-current={protocol || (inicio && home === "protocol") ? "page" : undefined}
             >
-              <Icone nome="receipt" /> Protocolo
+              <Icone nome="files" /> Protocolo
             </Link>
           </li>
         )}

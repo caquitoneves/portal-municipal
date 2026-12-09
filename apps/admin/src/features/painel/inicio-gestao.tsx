@@ -86,7 +86,7 @@ export function InicioGestao({ org }: { org: AdminMembership }) {
       <ul className="gestao-cartoes">
         <Cartao
           titulo="Radar PNTP"
-          icone="list-checks"
+          icone="certificate"
           to="/radar"
           consulta={radar}
           resumir={resumoRadar}
@@ -100,7 +100,7 @@ export function InicioGestao({ org }: { org: AdminMembership }) {
         />
         <Cartao
           titulo="Diário Oficial"
-          icone="newspaper"
+          icone="megaphone"
           to="/diario"
           consulta={diario}
           resumir={resumoDiario}

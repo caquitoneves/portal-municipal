@@ -175,49 +175,51 @@ function Items({
           {pending.length === 0 && <p>Nenhuma pendência disponível para simular.</p>}
         </section>
       )}
-      {live && (
+      <div className="radar-filtros">
+        {live && (
+          <div className="field radar-field">
+            <label htmlFor="radar-filter-status">Exibir itens</label>
+            <select
+              id="radar-filter-status"
+              value={pendingOnly ? "pending" : "all"}
+              onChange={(event) => setPendingOnly(event.target.value === "pending")}
+            >
+              <option value="all">Todos os itens</option>
+              <option value="pending">Pendências ({pending.length})</option>
+            </select>
+          </div>
+        )}
         <div className="field radar-field">
-          <label htmlFor="radar-filter-status">Exibir itens</label>
+          <label htmlFor={live ? "radar-live-level" : "radar-report-level"}>
+            Nível de verificação
+          </label>
           <select
-            id="radar-filter-status"
-            value={pendingOnly ? "pending" : "all"}
-            onChange={(event) => setPendingOnly(event.target.value === "pending")}
+            id={live ? "radar-live-level" : "radar-report-level"}
+            value={level}
+            onChange={(event) => setLevel(event.target.value as typeof level)}
           >
-            <option value="all">Todos os itens</option>
-            <option value="pending">Pendências ({pending.length})</option>
+            <option value="all">Todos os níveis</option>
+            {Object.entries(levels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </div>
-      )}
-      <div className="field radar-field">
-        <label htmlFor={live ? "radar-live-level" : "radar-report-level"}>
-          Nível de verificação
-        </label>
-        <select
-          id={live ? "radar-live-level" : "radar-report-level"}
-          value={level}
-          onChange={(event) => setLevel(event.target.value as typeof level)}
-        >
-          <option value="all">Todos os níveis</option>
-          {Object.entries(levels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        {manage && (
+          <div className="field radar-field">
+            <label htmlFor="radar-sort">Ordenar itens</label>
+            <select
+              id="radar-sort"
+              value={quickWins ? "quick" : "weight"}
+              onChange={(event) => setQuickWins(event.target.value === "quick")}
+            >
+              <option value="weight">Maior peso</option>
+              <option value="quick">Maior impacto / Menor esforço</option>
+            </select>
+          </div>
+        )}
       </div>
-      {manage && (
-        <div className="field radar-field">
-          <label htmlFor="radar-sort">Ordenar itens</label>
-          <select
-            id="radar-sort"
-            value={quickWins ? "quick" : "weight"}
-            onChange={(event) => setQuickWins(event.target.value === "quick")}
-          >
-            <option value="weight">Maior peso</option>
-            <option value="quick">Maior impacto / Menor esforço</option>
-          </select>
-        </div>
-      )}
       {items.length === 0 && <p>Nenhum item para os filtros selecionados.</p>}
       {items.map((item) => {
         const effort = radarEffort[item.id];
@@ -228,7 +230,11 @@ function Items({
               <summary>
                 <strong>{item.label}</strong>
                 <span>
-                  {levels[item.level]} · {states[item.status]} · peso {item.weight}
+                  {levels[item.level]} ·{" "}
+                  <span className={"radar-estado radar-estado-" + item.status}>
+                    {states[item.status]}
+                  </span>{" "}
+                  · peso {item.weight}
                   {manage && (
                     <>
                       {" "}

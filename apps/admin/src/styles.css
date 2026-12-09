@@ -1026,7 +1026,7 @@ button:disabled {
 .radar-item summary {
   cursor: pointer;
 }
-.radar-item summary span {
+.radar-item summary > span {
   display: block;
   margin: 0.3rem 0 0 1.2rem;
 }
