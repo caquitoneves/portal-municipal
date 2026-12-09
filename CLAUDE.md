@@ -71,6 +71,7 @@ pnpm --filter diag dev -- <url-do-portal> --ibge <codigo>
 pnpm --filter diag dev -- --lote alvos.csv   # várias prefeituras (formato na spec do M1, seção 2)
 pnpm diag:ver                                # abre out/ em http://127.0.0.1:4173/, só leitura
 pnpm dev                                     # api (127.0.0.1:3001), site (demo.localhost:3000), painel (127.0.0.1:5173)
+pnpm demo:reset --confirmar                  # com o pnpm dev parado: recria o banco local no estado inicial do roteiro
 pnpm test                                    # Turborepo: todos os pacotes
 pnpm lint
 pnpm typecheck

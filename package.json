@@ -7,6 +7,7 @@
     "admin:create-org": "pnpm --filter api exec node scripts/provision.ts create-org",
     "admin:invite-admin": "pnpm --filter api exec node scripts/provision.ts invite-admin",
     "admin:list-orgs": "pnpm --filter api exec node scripts/provision.ts list-orgs",
+    "demo:reset": "pnpm --filter api exec node scripts/reset-demo.ts",
     "test": "turbo run test",
     "test:integration": "pnpm --filter api test:integration",
     "lint": "turbo run lint",

@@ -13,10 +13,16 @@ import {
   publishEntry,
   submitEntry,
 } from "../src/modules/site/site-content.ts";
+import {
+  publishLoad,
+  readPublishedScopes,
+  stageSiga,
+} from "../src/modules/transparency/publication.ts";
 import type { AdminContext } from "../src/platform/auth/admin-access.ts";
 import { createDatabaseAccess } from "../src/platform/db/with-org.ts";
 import { primaryEntries, secondaryEntries, type DemoEntry } from "./demo-content.ts";
 import { pastaMidia, seedAparencia, seedPapeis } from "./demo-aparencia.ts";
+import { exerciciosD1, remessaD1 } from "./demo-siga.ts";
 
 const credentialsDir = new URL("../.local/", import.meta.url);
 const credentials = new URL("m2a-demo.txt", credentialsDir);
@@ -99,6 +105,40 @@ async function seedContent(
       inserted++;
     }
     return inserted;
+  });
+}
+
+/**
+ * Série histórica do D1 (roteiro, critérios 3.1 e 4.1): a Edição envia e a
+ * Publicação efetiva uma carga por exercício. Só roda em órgão sem nenhuma
+ * publicação de transparência, para não reescrever o que o ensaio publicou.
+ * A competência 11/2026 fica de fora: é a remessa conferida ao vivo no roteiro.
+ */
+async function seedSerieD1(
+  access: Awaited<ReturnType<typeof createDatabaseAccess>>,
+  orgId: string,
+  editora: string,
+  publicador: string,
+) {
+  return access.withOrg(orgId, async (tx) => {
+    if ((await readPublishedScopes(tx)).length > 0) return 0;
+    const base = { orgId, ip: "127.0.0.1" };
+    for (const exercicio of exerciciosD1) {
+      const { files, scopes } = remessaD1(exercicio);
+      const preview = await stageSiga(
+        tx,
+        { ...base, userId: editora, role: "editor" },
+        files,
+        scopes,
+      );
+      await publishLoad(
+        tx,
+        { ...base, userId: publicador, role: "publicador" },
+        preview.loadId,
+        preview.loadHash,
+      );
+    }
+    return exerciciosD1.length;
   });
 }
 
@@ -207,6 +247,11 @@ try {
           .onConflictDoNothing(),
       );
       console.log("demo: módulos de transparência e e-SIC ativos.");
+      const series = await seedSerieD1(access, tenant.orgId, papeis.editor!, papeis.publicador!);
+      if (series)
+        console.log(
+          "demo: série SIGA fictícia de 2022 a 2025 e jan/2026 publicada (" + series + " cargas).",
+        );
     }
   }
   console.log("Credencial local do painel: apps/api/.local/m2a-demo.txt");

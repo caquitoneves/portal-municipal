@@ -25,11 +25,12 @@ type Load = typeof loads.$inferSelect;
 
 /** A carga foi recusada: nada foi gravado e a publicação vigente continua. */
 export class TransparencyLoadRejected extends Error {
-  constructor(
-    message: string,
-    readonly reasons: Reason[],
-  ) {
+  // Campo explícito (e não propriedade no construtor): o seed roda este módulo
+  // direto no Node, que só remove tipos.
+  readonly reasons: Reason[];
+  constructor(message: string, reasons: Reason[]) {
     super(message);
+    this.reasons = reasons;
   }
 }
 export class TransparencyLoadNotFound extends Error {}

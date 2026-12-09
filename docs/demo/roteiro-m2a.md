@@ -5,7 +5,7 @@
 ## Preparar o ambiente
 
 1. Suba o PostgreSQL com `docker compose -f infra/docker-compose.yml up -d postgres`.
-2. Na raiz, rode `pnpm --filter api db:prepare`, `pnpm --filter api db:seed:demo` e `pnpm dev`.
+2. Na raiz, com o `pnpm dev` parado, rode `pnpm demo:reset --confirmar` e depois `pnpm dev`. O comando recria o banco local, aplica as migrações, roda o seed (52 itens publicados, série SIGA de 2022 a 2025 e jan/2026) e esvazia o Mailpit. As senhas das contas fictícias não mudam. Sem `--confirmar`, ele só lista os órgãos que seriam apagados.
 3. Abra o [portal](http://demo.localhost:3000/), o [segundo órgão](http://isolamento.localhost:3000/) e o painel duas vezes: uma janela normal e outra anônima (http://127.0.0.1:5173/). As contas locais ficam em `apps/api/.local/m2a-demo-papeis.txt`: entre com a conta de **edição** na janela normal e com a de **publicação** na anônima. Quem envia para revisão não pode publicar, por isso a demonstração usa duas pessoas.
 4. Deixe a home e o segundo órgão em abas separadas.
 
@@ -38,8 +38,8 @@ A gravação de 59 segundos em `out/2.8-validacao/` é anterior à V8 e precisa 
 
 Este percurso demonstra **atualidade** nos critérios 3.1 e 4.1 e a exportação do recorte. Para falar de **série histórica**, abra também exercícios anteriores já publicados e mostre qual período está efetivamente coberto. Uma remessa atual não comprova a série completa. Consulte a [matriz de evidências](matriz-pntp-m2a.md).
 
-**Antes de repetir:** use a amostra somente em ambiente fictício. Uma competência já publicada pode deixar os itens de atualidade atendidos desde a abertura. Nesse caso, mostre as evidências do ensaio anterior ou prepare outro ambiente de demonstração com dados antigos. O mesmo mês no Radar guarda a última verificação salva.
+**Antes de repetir:** rode `pnpm demo:reset --confirmar` (com o `pnpm dev` parado). Depois do reset, a última competência publicada é 01/2026 e os dois itens de atualidade abrem pendentes. Em 09/12/2026, logo após o reset, o Radar abriu com nota estimada de 33,3% e cobertura de 120 de 240: SIC, Ouvidoria, Diário, Licitações e RREO/RGF começam sem evidência, porque o reset apaga os registros deixados pelas validações.
 
-**Ensaio de 03/12/2026.** Unidade fictícia 9001, competência 11/2026. A prévia mostrou R$ 105 mil previstos, R$ 84 mil arrecadados, R$ 10 mil empenhados e R$ 7 mil liquidados. A conta de Publicação efetivou a carga. Receitas e Despesas ficaram disponíveis no portal, com CSV e JSON conferidos no mesmo recorte. Após nova verificação, as duas pendências de atualidade passaram para **Atendido no recorte**. A estimativa interna do Radar passou de 69,2% para 100% (+30,8 pontos percentuais). A competência ficou publicada no órgão fictício usado no ensaio.
+**Ensaio de 03/12/2026.** Unidade fictícia 9001, competência 11/2026. A prévia mostrou R$ 105 mil previstos, R$ 84 mil arrecadados, R$ 10 mil empenhados e R$ 7 mil liquidados. A conta de Publicação efetivou a carga. Receitas e Despesas ficaram disponíveis no portal, com CSV e JSON conferidos no mesmo recorte. Após nova verificação, as duas pendências de atualidade passaram para **Atendido no recorte**. A estimativa interna do Radar passou de 69,2% para 100% (+30,8 pontos percentuais), num banco que ainda tinha registros de SIC, Ouvidoria, Diário e Licitações deixados pelas validações. A competência ficou publicada no órgão fictício usado no ensaio.
 
 Amostra reutilizável, verificações e capturas ficam em `out/d1-d6-ensaio-2026-12-03/`. Para usar a amostra, extraia `remessa-siga-ficticia-2026-11.zip` e selecione os 12 arquivos TXT na tela de carga.
