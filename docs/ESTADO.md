@@ -7,6 +7,11 @@
 - **Contas locais de demonstração:** o seed provisiona Administração, Edição, Publicação, Implantação Mencer, SIC, Ouvidoria, Responsável do Diário e Protocolo, além de uma segunda conta SIC para recursos. As credenciais reunidas para este notebook estão em `apps/api/.local/contas-demonstracao.md`, fora do Git.
 
 - **Marco atual:** demonstração local D1–D7 concluída. Estão demonstráveis Transparência, e-SIC, Ouvidoria, Diário Oficial, Envio ao PNCP em simulação, Radar PNTP e Protocolo on-line.
+  - **Detalhes da home do site (09/12/2026):**
+    - A data dos cartões de notícia não quebra mais no meio.
+    - Nos atalhos, o rótulo reserva duas linhas, e os ícones ficam na mesma altura, como em "Nota fiscal eletrônica" ao lado de "Agendar consulta".
+    - No celular, o botão "Mais" da barra superior saía da tela em 320 a 375 px. Isso já acontecia antes. Agora o terceiro link desce de linha, e nada passa da largura da tela.
+    - Zero com traço: é desenho da Atkinson Hyperlegible Next, a fonte de texto escolhida por legibilidade, para o zero não se confundir com a letra O. Ficou como está. Tirar o traço exige trocar a fonte dos números, e essa decisão de identidade visual fica com o fundador.
   - **Ajustes do painel (09/12/2026):**
     - Radar: os três filtros ficaram numa linha. A situação de cada item ganhou cor e marcador, sem perder o texto: verde para atendido, vermelho para pendente e laranja para conferência ou falta de evidência. As três cores passam de 4,5:1 sobre branco.
     - Menu: cada módulo de gestão ganhou ícone próprio. Antes, todos usavam o mesmo. Agora Protocolo usa `files`, Licitações `gavel`, Diário `megaphone`, Radar `certificate`, Ouvidoria `chat-circle-text` e SIC `magnifying-glass`. Os cartões do Início seguem os mesmos ícones.

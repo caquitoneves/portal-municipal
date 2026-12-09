@@ -416,6 +416,12 @@ h3 {
   width: 2rem;
   height: 2rem;
 }
+/* Rótulo com altura de duas linhas: o ícone fica na mesma altura em todos os atalhos. */
+.mosaico a > span {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.4em;
+}
 .mosaico .seta {
   position: absolute;
   top: 0.9rem;
@@ -520,6 +526,10 @@ h3 {
   margin: 0;
   font-size: 0.88rem;
   color: var(--cinza);
+}
+/* A data inteira passa de linha junta ("30 de novembro de 2026"). */
+.meta time {
+  white-space: nowrap;
 }
 .meta strong {
   margin-right: 0.4rem;
@@ -1086,8 +1096,15 @@ h3 {
   .barra-topo .wrap {
     gap: 0.4rem;
   }
+  .barra-topo nav {
+    min-width: 0;
+  }
+  /* Em 320 px os três links não cabem com o "Mais": o terceiro desce de linha. */
+  .barra-topo nav ul {
+    flex-wrap: wrap;
+  }
   .barra-topo ul {
-    gap: 0.5rem;
+    gap: 0.2rem 0.5rem;
     font-size: 0.76rem;
     white-space: nowrap;
   }
