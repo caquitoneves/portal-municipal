@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   PublicTransparencyMeta,
   PublicTransparencyResponse,
@@ -273,6 +274,51 @@ function Codigo({ valor }: { valor: { codigo: string; descricao: string | null }
   );
 }
 
+/** Vários atributos numa célula, cada um com o próprio nome. */
+function Partes({ itens }: { itens: [string, ReactNode][] }) {
+  return (
+    <span className="partes">
+      {itens.map(([rotulo, valor]) => (
+        <span key={rotulo}>
+          <span className="parte-rotulo">{rotulo}:</span> {valor}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Somas do recorte filtrado inteiro (todas as páginas), acima da tabela. */
+function Totais({ resposta }: { resposta: PublicTransparencyResponse }) {
+  const { totais, total } = resposta.meta;
+  const valores: [string, number][] =
+    "arrecadado" in totais
+      ? [
+          ["Previsão inicial", totais.previsaoInicial],
+          ["Previsão atualizada", totais.previsaoAtualizada],
+          ["Arrecadado no período", totais.arrecadado],
+        ]
+      : [
+          ["Empenhado", totais.empenhado],
+          ["Liquidado", totais.liquidado],
+          ["Pago", totais.pago],
+        ];
+  return (
+    <div className="totais-consulta">
+      <p className="totais-titulo">
+        Total do recorte filtrado ({total} registro{total === 1 ? "" : "s"}, todas as páginas)
+      </p>
+      <dl>
+        {valores.map(([rotulo, centavos]) => (
+          <div key={rotulo}>
+            <dt>{rotulo}</dt>
+            <dd>{reais(centavos)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 /** Tabela da consulta; no celular cada linha vira um bloco com o nome de cada coluna. */
 export function Tabela({ resposta }: { resposta: PublicTransparencyResponse }) {
   const { meta } = resposta;
@@ -290,92 +336,145 @@ export function Tabela({ resposta }: { resposta: PublicTransparencyResponse }) {
   }${meta.paginas > 1 ? `, página ${meta.pagina} de ${meta.paginas}` : ""}. Valores em reais.`;
   if (resposta.secao === "receitas") {
     return (
-      <div className="tabela-consulta" role="region" aria-label={legenda} tabIndex={0}>
-        <table>
-          <caption>{legenda}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Natureza da receita</th>
-              <th scope="col">Unidade gestora</th>
-              <th scope="col">Previsão inicial</th>
-              <th scope="col">Previsão atualizada</th>
-              <th scope="col">Arrecadado no período</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resposta.linhas.map((l) => (
-              <tr key={l.unidadeGestora + l.natureza.codigo}>
-                <th scope="row">
-                  <Codigo valor={l.natureza} />
-                </th>
-                <td data-rotulo="Unidade gestora">{l.unidadeGestora}</td>
-                <td data-rotulo="Previsão inicial" className="valor">
-                  {reais(l.previsaoInicial)}
-                </td>
-                <td data-rotulo="Previsão atualizada" className="valor">
-                  {reais(l.previsaoAtualizada)}
-                </td>
-                <td data-rotulo="Arrecadado no período" className="valor">
-                  {reais(l.arrecadado)}
-                </td>
+      <>
+        <Totais resposta={resposta} />
+        <div className="tabela-consulta" role="region" aria-label={legenda} tabIndex={0}>
+          <table>
+            <caption>{legenda}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Natureza da receita</th>
+                <th scope="col">Unidade gestora</th>
+                <th scope="col">Previsão inicial</th>
+                <th scope="col">Previsão atualizada</th>
+                <th scope="col">Arrecadado no período</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {resposta.linhas.map((l) => (
+                <tr key={l.unidadeGestora + l.natureza.codigo}>
+                  <th scope="row">
+                    <Codigo valor={l.natureza} />
+                  </th>
+                  <td data-rotulo="Unidade gestora">{l.unidadeGestora}</td>
+                  <td data-rotulo="Previsão inicial" className="valor">
+                    {reais(l.previsaoInicial)}
+                  </td>
+                  <td data-rotulo="Previsão atualizada" className="valor">
+                    {reais(l.previsaoAtualizada)}
+                  </td>
+                  <td data-rotulo="Arrecadado no período" className="valor">
+                    {reais(l.arrecadado)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
     );
   }
   if (resposta.secao === "despesas") {
     return (
+      <>
+        <Totais resposta={resposta} />
+        <div className="tabela-consulta" role="region" aria-label={legenda} tabIndex={0}>
+          <table>
+            <caption>{legenda}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Elemento</th>
+                <th scope="col">Empenhado</th>
+                <th scope="col">Liquidado</th>
+                <th scope="col">Pago</th>
+                <th scope="col">Função e subfunção</th>
+                <th scope="col">Categoria econômica e grupo</th>
+                <th scope="col">Fonte</th>
+                <th scope="col">Órgão e unidades</th>
+                <th scope="col">Exercício do empenho</th>
+              </tr>
+            </thead>
+            <tbody>
+              {resposta.linhas.map((l, i) => (
+                <tr key={i}>
+                  <th scope="row">
+                    <Codigo valor={l.elemento} />
+                  </th>
+                  <td data-rotulo="Empenhado" className="valor">
+                    {reais(l.empenhado)}
+                  </td>
+                  <td data-rotulo="Liquidado" className="valor">
+                    {reais(l.liquidado)}
+                  </td>
+                  <td data-rotulo="Pago" className="valor">
+                    {reais(l.pago)}
+                  </td>
+                  <td data-rotulo="Função e subfunção">
+                    <Partes
+                      itens={[
+                        ["Função", <Codigo key="f" valor={l.funcao} />],
+                        ["Subfunção", <Codigo key="s" valor={l.subfuncao} />],
+                      ]}
+                    />
+                  </td>
+                  <td data-rotulo="Categoria econômica e grupo">
+                    <Partes
+                      itens={[
+                        ["Categoria", <Codigo key="c" valor={l.categoria} />],
+                        ["Grupo", <Codigo key="g" valor={l.grupo} />],
+                      ]}
+                    />
+                  </td>
+                  <td data-rotulo="Fonte">
+                    <Codigo valor={l.fonte} />
+                  </td>
+                  <td data-rotulo="Órgão e unidades">
+                    <Partes
+                      itens={[
+                        ["Órgão", <Codigo key="o" valor={l.orgao} />],
+                        ["Unidade orçamentária", <Codigo key="u" valor={l.unidadeOrcamentaria} />],
+                        ["Unidade gestora", l.unidadeGestora],
+                      ]}
+                    />
+                  </td>
+                  <td data-rotulo="Exercício do empenho">{l.exercicioEmpenho}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <Totais resposta={resposta} />
       <div className="tabela-consulta" role="region" aria-label={legenda} tabIndex={0}>
         <table>
           <caption>{legenda}</caption>
           <thead>
             <tr>
-              <th scope="col">Elemento</th>
-              <th scope="col">Unidade gestora</th>
-              <th scope="col">Órgão</th>
-              <th scope="col">Unidade orçamentária</th>
-              <th scope="col">Função</th>
-              <th scope="col">Subfunção</th>
-              <th scope="col">Categoria econômica</th>
-              <th scope="col">Grupo</th>
-              <th scope="col">Fonte</th>
-              <th scope="col">Exercício do empenho</th>
+              <th scope="col">Empenho</th>
+              <th scope="col">Credor</th>
+              <th scope="col">Objeto</th>
               <th scope="col">Empenhado</th>
               <th scope="col">Liquidado</th>
               <th scope="col">Pago</th>
+              <th scope="col">Data</th>
+              <th scope="col">Documento do credor</th>
+              <th scope="col">Procedimento</th>
+              <th scope="col">Classificação</th>
+              <th scope="col">Unidade gestora</th>
             </tr>
           </thead>
           <tbody>
-            {resposta.linhas.map((l, i) => (
-              <tr key={i}>
+            {resposta.linhas.map((l) => (
+              <tr key={l.unidadeGestora + l.orgao.codigo + l.exercicio + l.numero}>
                 <th scope="row">
-                  <Codigo valor={l.elemento} />
+                  {l.numero}/{l.exercicio}
                 </th>
-                <td data-rotulo="Unidade gestora">{l.unidadeGestora}</td>
-                <td data-rotulo="Órgão">
-                  <Codigo valor={l.orgao} />
-                </td>
-                <td data-rotulo="Unidade orçamentária">
-                  <Codigo valor={l.unidadeOrcamentaria} />
-                </td>
-                <td data-rotulo="Função">
-                  <Codigo valor={l.funcao} />
-                </td>
-                <td data-rotulo="Subfunção">
-                  <Codigo valor={l.subfuncao} />
-                </td>
-                <td data-rotulo="Categoria econômica">
-                  <Codigo valor={l.categoria} />
-                </td>
-                <td data-rotulo="Grupo">
-                  <Codigo valor={l.grupo} />
-                </td>
-                <td data-rotulo="Fonte">
-                  <Codigo valor={l.fonte} />
-                </td>
-                <td data-rotulo="Exercício do empenho">{l.exercicioEmpenho}</td>
+                <td data-rotulo="Credor">{l.credor}</td>
+                <td data-rotulo="Objeto">{l.objeto}</td>
                 <td data-rotulo="Empenhado" className="valor">
                   {reais(l.empenhado)}
                 </td>
@@ -385,73 +484,29 @@ export function Tabela({ resposta }: { resposta: PublicTransparencyResponse }) {
                 <td data-rotulo="Pago" className="valor">
                   {reais(l.pago)}
                 </td>
+                <td data-rotulo="Data">{data(l.data)}</td>
+                <td data-rotulo="Documento do credor">
+                  {l.documento ?? <span className="sem-dado">Não informado</span>}
+                </td>
+                <td data-rotulo="Procedimento">
+                  {l.procedimento ?? <span className="sem-dado">Sem procedimento vinculado</span>}
+                </td>
+                <td data-rotulo="Classificação">
+                  <Partes
+                    itens={[
+                      ["Órgão", <Codigo key="o" valor={l.orgao} />],
+                      ["Elemento", <Codigo key="e" valor={l.elemento} />],
+                      ["Fonte", <Codigo key="f" valor={l.fonte} />],
+                    ]}
+                  />
+                </td>
+                <td data-rotulo="Unidade gestora">{l.unidadeGestora}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    );
-  }
-  return (
-    <div className="tabela-consulta" role="region" aria-label={legenda} tabIndex={0}>
-      <table>
-        <caption>{legenda}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Empenho</th>
-            <th scope="col">Unidade gestora</th>
-            <th scope="col">Data</th>
-            <th scope="col">Credor</th>
-            <th scope="col">Documento do credor</th>
-            <th scope="col">Objeto</th>
-            <th scope="col">Procedimento</th>
-            <th scope="col">Órgão</th>
-            <th scope="col">Elemento</th>
-            <th scope="col">Fonte</th>
-            <th scope="col">Empenhado</th>
-            <th scope="col">Liquidado</th>
-            <th scope="col">Pago</th>
-          </tr>
-        </thead>
-        <tbody>
-          {resposta.linhas.map((l) => (
-            <tr key={l.unidadeGestora + l.orgao.codigo + l.exercicio + l.numero}>
-              <th scope="row">
-                {l.numero}/{l.exercicio}
-              </th>
-              <td data-rotulo="Unidade gestora">{l.unidadeGestora}</td>
-              <td data-rotulo="Data">{data(l.data)}</td>
-              <td data-rotulo="Credor">{l.credor}</td>
-              <td data-rotulo="Documento do credor">
-                {l.documento ?? <span className="sem-dado">Não informado</span>}
-              </td>
-              <td data-rotulo="Objeto">{l.objeto}</td>
-              <td data-rotulo="Procedimento">
-                {l.procedimento ?? <span className="sem-dado">Sem procedimento vinculado</span>}
-              </td>
-              <td data-rotulo="Órgão">
-                <Codigo valor={l.orgao} />
-              </td>
-              <td data-rotulo="Elemento">
-                <Codigo valor={l.elemento} />
-              </td>
-              <td data-rotulo="Fonte">
-                <Codigo valor={l.fonte} />
-              </td>
-              <td data-rotulo="Empenhado" className="valor">
-                {reais(l.empenhado)}
-              </td>
-              <td data-rotulo="Liquidado" className="valor">
-                {reais(l.liquidado)}
-              </td>
-              <td data-rotulo="Pago" className="valor">
-                {reais(l.pago)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    </>
   );
 }
 

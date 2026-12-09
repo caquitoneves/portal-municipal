@@ -228,6 +228,18 @@ export const publicCommitmentRowSchema = z.strictObject({
   pago: z.number().int(),
 });
 
+/** Somas de todas as linhas do recorte filtrado (não só da página), em centavos. */
+export const publicRevenueTotalsSchema = z.strictObject({
+  previsaoInicial: z.number().int(),
+  previsaoAtualizada: z.number().int(),
+  arrecadado: z.number().int(),
+});
+export const publicExpenseTotalsSchema = z.strictObject({
+  empenhado: z.number().int(),
+  liquidado: z.number().int(),
+  pago: z.number().int(),
+});
+
 export const publicTransparencyMetaSchema = z.strictObject({
   secao: transparencySectionSchema,
   exercicio: z.string().nullable(),
@@ -244,6 +256,7 @@ export const publicTransparencyMetaSchema = z.strictObject({
   pagina: z.number().int().positive(),
   paginas: z.number().int().nonnegative(),
   porPagina: z.number().int().positive(),
+  totais: z.union([publicRevenueTotalsSchema, publicExpenseTotalsSchema]),
   opcoes: z.strictObject({
     orgaos: z.array(codigoSchema),
     elementos: z.array(codigoSchema),

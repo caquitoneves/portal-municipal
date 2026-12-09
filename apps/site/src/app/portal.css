@@ -1505,6 +1505,45 @@ h3 {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* Resumo do recorte filtrado: os três valores que a pessoa procura primeiro. */
+.totais-consulta {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--neutro);
+}
+.totais-titulo {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+.totais-consulta dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.totais-consulta dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.totais-consulta dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--tom1);
+  font-variant-numeric: tabular-nums;
+}
+/* Vários atributos numa célula, um por linha, com o nome de cada um. */
+.partes {
+  display: grid;
+  gap: 0.2rem;
+}
+.parte-rotulo {
+  font-size: 0.85rem;
+  color: var(--cinza);
+}
 .codigo {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -1595,6 +1634,12 @@ h3 {
   .tabela-consulta td {
     text-align: right;
   }
+  .partes {
+    justify-items: end;
+  }
+}
+:root[data-contraste="alto"] .totais-consulta dd {
+  color: #ff0;
 }
 :root[data-contraste="alto"] .selo-demo {
   background: #000;

@@ -146,6 +146,30 @@ describe("consulta pública do D1", () => {
     }).toEqual({ empenhado: 1_000_000, liquidado: 700_000, pago: 600_000 });
   });
 
+  it("soma o recorte filtrado inteiro no resumo, e não só a página", () => {
+    expect(consultar("receitas", amostra(), { exercicio: "2025" }).meta.totais).toEqual({
+      previsaoInicial: 10_000_000,
+      previsaoAtualizada: 10_500_000,
+      arrecadado: 8_400_000,
+    });
+    // Duas competências: o empenho de dezembro e o pagamento de janeiro somam
+    // no exercício de cada competência, não no exercício do empenho.
+    expect(consultar("despesas", amostra(), { exercicio: "2025" }).meta.totais).toEqual({
+      empenhado: 1_000_000,
+      liquidado: 700_000,
+      pago: 0,
+    });
+    expect(consultar("empenhos", amostra(), {}).meta.totais).toEqual({
+      empenhado: 0,
+      liquidado: 0,
+      pago: 600_000,
+    });
+    const paginaVazia = consultar("despesas", amostra(), { exercicio: "2025", pagina: 9 });
+    expect(paginaVazia.meta.totais).toEqual(
+      consultar("despesas", amostra(), { exercicio: "2025" }).meta.totais,
+    );
+  });
+
   it("aplica os filtros do PNTP: órgão, categoria, grupo, elemento, fonte e meses", () => {
     const base = { exercicio: "2025" };
     const total = (filtros: object) =>

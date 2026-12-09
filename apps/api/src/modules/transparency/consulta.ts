@@ -221,6 +221,29 @@ function empenhos(
   );
 }
 
+/** Somas do recorte filtrado inteiro, para o resumo acima da tabela. */
+function somar(
+  secao: TransparencySection,
+  linhas: readonly (PublicRevenueRow | PublicExpenseRow | PublicCommitmentRow)[],
+): PublicTransparencyMeta["totais"] {
+  const soma = <T>(itens: readonly T[], valor: (item: T) => number) =>
+    itens.reduce((total, item) => total + valor(item), 0);
+  if (secao === "receitas") {
+    const receitas = linhas as readonly PublicRevenueRow[];
+    return {
+      previsaoInicial: soma(receitas, (l) => l.previsaoInicial),
+      previsaoAtualizada: soma(receitas, (l) => l.previsaoAtualizada),
+      arrecadado: soma(receitas, (l) => l.arrecadado),
+    };
+  }
+  const despesas = linhas as readonly (PublicExpenseRow | PublicCommitmentRow)[];
+  return {
+    empenhado: soma(despesas, (l) => l.empenhado),
+    liquidado: soma(despesas, (l) => l.liquidado),
+    pago: soma(despesas, (l) => l.pago),
+  };
+}
+
 /**
  * Consulta de uma seção. Com `tudo`, devolve todas as linhas do recorte
  * (exportação); sem ele, a página pedida, com a mesma ordenação.
@@ -258,6 +281,7 @@ export function consultar<S extends TransparencySection>(
     pagina,
     paginas,
     porPagina: tudo ? Math.max(todas.length, 1) : POR_PAGINA,
+    totais: somar(secao, todas),
     opcoes: opcoes(r.noExercicio),
   };
   const linhas = tudo ? todas : todas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
