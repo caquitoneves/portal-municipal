@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { modulosBarra } from "@portal/contracts";
 import { Acessibilidade, scriptPreferencias } from "../../components/acessibilidade.tsx";
 import { Icone } from "../../components/icone.tsx";
 import { Marca } from "../../components/marca.tsx";
+import { linksDosModulos } from "../../modulos.ts";
 import { portalContext } from "../../portal-context.ts";
 import { publishedEntries } from "../../site-api.ts";
 import { appearanceStyle, filtrosDuotone, visibleAppearance } from "../../appearance.ts";
@@ -42,25 +42,7 @@ export default async function PortalLayout({ children, params }: Props & { child
       !builtInPaths.has(href) &&
       (/^https:\/\//i.test(href) || /^\/(?:paginas|noticias)\/[a-z0-9-]+$/.test(href)),
   );
-  // Link de módulo inativo não aparece (§5.1): só entra o que tem endereço e módulo ativo.
-  const barra = modulosBarra.flatMap(({ modulo, rotulo }) => {
-    if (modulos.includes("esic")) {
-      if (modulo === "esic") return [{ modulo, href: "/acesso-a-informacao/e-sic", rotulo }];
-      if (modulo === "acesso-informacao") return [{ modulo, href: "/acesso-a-informacao", rotulo }];
-    }
-    if (modulo === "licitacoes-e-contratos" && modulos.includes(modulo))
-      return [{ modulo, href: "/licitacoes-e-contratos", rotulo }];
-    if (modulo === "diario-oficial" && modulos.includes(modulo))
-      return [{ modulo, href: "/diario-oficial", rotulo }];
-    if (modulo === "protocolo" && modulos.includes(modulo))
-      return [{ modulo, href: "/protocolo", rotulo }];
-    if (modulo === "ouvidoria" && modulos.includes(modulo))
-      return [{ modulo, href: "/ouvidoria", rotulo }];
-    const href = appearance.links[modulo];
-    return href && (/^https:\/\//i.test(href) || modulos.includes(modulo))
-      ? [{ modulo, href, rotulo }]
-      : [];
-  });
+  const barra = linksDosModulos({ appearance, modulos });
   const link = (modulo: string) => barra.find((item) => item.modulo === modulo);
   const duotone = filtrosDuotone(appearance);
   const { perfil } = appearance;
