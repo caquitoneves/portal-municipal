@@ -10,6 +10,9 @@ import { gazetteReleases } from "../../platform/db/schema/gazette.ts";
 import type { MediaStorage } from "../../platform/storage/local-storage.ts";
 import { digestPdf, pdfKey, publicationRows } from "../gazette/editions.ts";
 import { dateInBahia, remainingDays } from "../../platform/attendance/terms.ts";
+
+/** "2026-12-09" → "09/12/2026", para os textos que a pessoa lê. */
+const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 import { orgAppearance } from "../../platform/db/schema/appearance.ts";
 import { manifestations } from "../../platform/db/schema/ombudsman.ts";
 import { orgModules } from "../../platform/db/schema/orgs.ts";
@@ -132,7 +135,7 @@ export async function evaluate(
         "/" +
         period.slice(0, 4) +
         ", publicada em " +
-        published +
+        dataBr(published) +
         ". Verificação local de 30 dias.",
     );
   }
@@ -172,7 +175,7 @@ export async function evaluate(
     return {
       status: item.confirmedAt ? "passed" : "review",
       evidence: item.confirmedAt
-        ? "Conferência declarada pelo responsável em " + dateInBahia(item.confirmedAt) + "."
+        ? "Conferência declarada pelo responsável em " + dataBr(dateInBahia(item.confirmedAt)) + "."
         : "Evidência anexada, aguardando confirmação.",
       attachment: {
         link: item.link,
