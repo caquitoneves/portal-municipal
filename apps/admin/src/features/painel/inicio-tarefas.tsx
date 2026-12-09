@@ -7,6 +7,7 @@ import { Icone } from "../../lib/icone.tsx";
 import { ordenarPorAtencao, podeEditar, proximaAcao, temPapelDePublicar } from "../site/acoes.ts";
 import { displayDate } from "../site/fields.ts";
 import { Situacao } from "../site/status.tsx";
+import { InicioGestao } from "./inicio-gestao.tsx";
 
 const tipos: { kind: SiteKind; nome: string }[] = [
   { kind: "news", nome: "Notícia" },
@@ -116,6 +117,8 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
   const edita = podeEditar(org.roles ?? org.role);
   const publica = temPapelDePublicar(org.roles ?? org.role);
   const ultima = publicados[0];
+  // A Administração vê também o que pede atenção nos módulos de gestão.
+  const administra = (org.roles ?? [org.role]).includes("admin");
   const resumo =
     publica && revisao.length
       ? (revisao.length === 1 ? "Há 1 conteúdo" : `Há ${revisao.length} conteúdos`) +
@@ -184,6 +187,7 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
           </aside>
         )}
       </header>
+      {administra && <InicioGestao org={org} />}
       {carregando && <ModuleLoading>Carregando a fila editorial…</ModuleLoading>}
       {erro && (
         <div className="notice error">
@@ -200,6 +204,11 @@ export default function PainelInicio({ org, userId }: { org: AdminMembership; us
       )}
       {!carregando && !erro && (
         <>
+          {administra && (
+            <div className="secao inicio-conteudo-titulo">
+              <h2>Conteúdo do site</h2>
+            </div>
+          )}
           <nav aria-label="Resumo da fila editorial" className="inicio-resumo">
             <a
               href="#fila-revisao"

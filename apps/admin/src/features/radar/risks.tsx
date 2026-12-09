@@ -1,11 +1,5 @@
 import type { RadarReport } from "@portal/contracts";
-
-const criticalItems = new Set([
-  "receitas",
-  "despesas",
-  "receitas-exportacao",
-  "despesas-exportacao",
-]);
+import { radarRisks } from "./riscos.ts";
 
 export function RadarRisks({
   report,
@@ -14,16 +8,11 @@ export function RadarRisks({
   report: RadarReport;
   brokenLinks: readonly { source: string; target: string }[];
 }) {
-  const due = report.alerts.filter(
-    (alert) => alert.kind !== "document" && alert.daysLeft >= 0 && alert.daysLeft <= 30,
-  );
-  const failures = report.items.filter(
-    (item) => item.level === "automatic" && item.status === "failed" && criticalItems.has(item.id),
-  );
+  const { due, failures, total } = radarRisks(report, brokenLinks);
   return (
     <section className="radar-risks" aria-labelledby="radar-risks-title">
       <h2 id="radar-risks-title">Próximos riscos (30 dias)</h2>
-      {due.length + failures.length + brokenLinks.length === 0 ? (
+      {total === 0 ? (
         <p>Nenhum prazo fiscal próximo ou falha crítica detectada no recorte.</p>
       ) : (
         <ul>

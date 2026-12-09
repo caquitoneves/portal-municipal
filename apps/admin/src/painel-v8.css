@@ -2767,3 +2767,68 @@ html:has(.menu-drawer[open]) {
     flex: 1 1 100%;
   }
 }
+
+/* Início da Administração: um cartão por módulo de gestão. */
+.inicio-gestao h2 {
+  margin-block-end: 0.75rem;
+}
+.gestao-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 0.65rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.gestao-cartoes li {
+  display: flex;
+}
+.gestao-cartao {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  flex: 1;
+  padding: 0.85rem 0.95rem;
+  color: var(--tinta);
+  text-decoration: none;
+  border: 1px solid var(--borda);
+  border-radius: 0.7rem;
+}
+.gestao-cartao:hover {
+  background: var(--tom5);
+  border-color: var(--tom3);
+}
+.gestao-cartao-atencao {
+  border-left: 4px solid #b54708;
+}
+.gestao-cartao-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 650;
+  color: var(--tom1);
+}
+.gestao-cartao:hover .gestao-cartao-titulo {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.gestao-cartao-numero {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.gestao-cartao-numero strong {
+  font-size: 1.45rem;
+  color: var(--tom1);
+  font-variant-numeric: tabular-nums;
+}
+.gestao-cartao-detalhe {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cinza);
+}
+.inicio-conteudo-titulo + .inicio-resumo {
+  margin-block-start: 0;
+}
