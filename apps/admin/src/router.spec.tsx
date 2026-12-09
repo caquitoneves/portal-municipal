@@ -74,6 +74,47 @@ describe("painel", () => {
     expect(html).toContain('aria-controls="menu-painel"');
   });
 
+  function renderComo(path: string, role: "admin" | "editor") {
+    return (async () => {
+      const router = criarRouter(createMemoryHistory({ initialEntries: [path] }));
+      await router.load();
+      const client = criarQueryClient();
+      const orgId = "01a232d4-5b0a-7c26-8ad7-d42b33b09d23";
+      client.setQueryData(sessionKey, {
+        userId: "01a232d4-5b10-7d4f-8eda-2a16f6918921",
+        selectedOrgId: orgId,
+        role,
+        orgs: [{ orgId, slug: "demo", name: "Prefeitura de Demonstração", role }],
+      });
+      return renderToString(
+        <QueryClientProvider client={client}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+    })();
+  }
+
+  it("fora do papel, a Administração vê quem acessa e o caminho para Equipe", async () => {
+    const html = await renderComo("/sic", "admin");
+    expect(html).toContain("Esta área não faz parte do seu papel nesta prefeitura.");
+    expect(html).toMatch(/Seu papel<\/dt><dd>Administração<\/dd>/);
+    expect(html).toMatch(/Quem acessa<\/dt><dd>SIC<\/dd>/);
+    expect(html).toContain("atribua o papel SIC em Equipe");
+    expect(html).toContain('href="/equipe"');
+    expect(html).toContain('href="/ajuda/sic"');
+    expect(html).not.toContain("Selecione um órgão");
+  });
+
+  it("fora do papel, quem não administra é orientado a pedir à Administração", async () => {
+    const html = await renderComo("/radar", "editor");
+    expect(html).toMatch(/Quem acessa<\/dt><dd>Controle Interno ou Administração<\/dd>/);
+    expect(html).toContain(
+      "peça à Administração da prefeitura para incluir o papel Controle Interno",
+    );
+    expect(html).not.toContain('href="/equipe"');
+    expect(html).toContain('href="/ajuda/radar"');
+  });
+
   it.each([
     ["/transparencia", "Transparência"],
     ["/radar", "Radar PNTP"],

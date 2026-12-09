@@ -2731,3 +2731,39 @@ html:has(.menu-drawer[open]) {
 .signin-card form button[type="submit"] {
   margin-block-start: 1rem;
 }
+
+/* Área fora do papel da conta: o que é, quem acessa e o que fazer. */
+.acesso-restrito {
+  max-width: 44rem;
+  padding: 0.5rem 0 0;
+}
+.acesso-restrito dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0 0 1rem;
+}
+.acesso-restrito dt {
+  font-size: 0.875rem;
+  color: var(--cinza);
+}
+.acesso-restrito dd {
+  margin: 0.15rem 0 0;
+  font-weight: 650;
+  color: var(--tinta);
+}
+.acesso-restrito > p {
+  margin: 0 0 1.25rem;
+  max-width: 38rem;
+}
+.acesso-restrito-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+@media (max-width: 30rem) {
+  .acesso-restrito-acoes .botao {
+    flex: 1 1 100%;
+  }
+}

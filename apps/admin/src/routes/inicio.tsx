@@ -27,6 +27,7 @@ import { AccountMenu, AccountSettings, OrgSwitcher } from "../features/painel/co
 import { Login, LoginFrame } from "../features/painel/login.tsx";
 import Ajuda from "./ajuda.tsx";
 import { Equipe } from "../features/painel/equipe.tsx";
+import { AcessoRestrito } from "../features/painel/acesso-restrito.tsx";
 
 const Workspace = lazy(() => import("../features/site/workspace.tsx"));
 const AppearanceWorkspace = lazy(() => import("../features/appearance/workspace.tsx"));
@@ -274,6 +275,7 @@ export function Inicio({
   const ombudsmanOperator = has("ouvidor");
   const protocolOperator = has("protocolo");
   const canUseProtocol = protocolOperator || has("admin");
+  const restrito = { ativos: activeRoles, rotulos: roles, podeGerirEquipe: canManageTeam };
   const home = siteOperator
     ? "site"
     : canManageTeam
@@ -591,57 +593,95 @@ export function Inicio({
                   canManageTeam ? (
                     <Equipe key={activeOrg.orgId} org={activeOrg} roleLabels={roles} />
                   ) : (
-                    <p role="alert">A consulta à equipe é reservada à Administração do órgão.</p>
+                    <AcessoRestrito
+                      modulo="Equipe"
+                      papeis={["admin", "admin_org"]}
+                      artigo="acesso"
+                      {...restrito}
+                    />
                   )
                 ) : protocol || (inicio && home === "protocol") ? (
                   canUseProtocol ? (
                     <ProtocolWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha acesso ao Protocolo.</p>
+                    <AcessoRestrito
+                      modulo="Protocolo on-line"
+                      papeis={["protocolo", "admin"]}
+                      artigo="protocolo"
+                      {...restrito}
+                    />
                   )
                 ) : pncp ? (
                   pncpOperator ? (
                     <PncpWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha acesso às licitações.</p>
+                    <AcessoRestrito
+                      modulo="Licitações e PNCP"
+                      papeis={["editor", "publicador", "admin"]}
+                      artigo="licitacoes"
+                      {...restrito}
+                    />
                   )
                 ) : gazette || (inicio && home === "gazette") ? (
                   gazetteOperator ? (
                     <GazetteWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha acesso ao Diário.</p>
+                    <AcessoRestrito
+                      modulo="Diário Oficial Eletrônico"
+                      papeis={["diario_responsavel", "editor", "publicador", "admin"]}
+                      artigo="diario"
+                      {...restrito}
+                    />
                   )
                 ) : radar || (inicio && home === "radar") ? (
                   radarOperator ? (
                     <RadarWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Seu vínculo não permite acessar o Radar PNTP.</p>
+                    <AcessoRestrito
+                      modulo="Radar PNTP"
+                      papeis={["controle_interno", "admin"]}
+                      artigo="radar"
+                      {...restrito}
+                    />
                   )
                 ) : ombudsman || (inicio && home === "ombudsman") ? (
                   ombudsmanOperator ? (
                     <OmbudsmanWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha o papel Ouvidoria.</p>
+                    <AcessoRestrito
+                      modulo="Ouvidoria"
+                      papeis={["ouvidor"]}
+                      artigo="ouvidoria"
+                      {...restrito}
+                    />
                   )
                 ) : sic || (inicio && home === "sic") ? (
                   sicOperator ? (
                     <SicWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Selecione um órgão em que você tenha o papel SIC.</p>
+                    <AcessoRestrito modulo="e-SIC" papeis={["sic"]} artigo="sic" {...restrito} />
                   )
                 ) : transparency || (inicio && home === "transparency") ? (
                   transparencyOperator ? (
                     <TransparencyWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">Seu vínculo não permite acessar a Transparência.</p>
+                    <AcessoRestrito
+                      modulo="Transparência"
+                      papeis={["transparencia", "editor", "publicador", "admin", "implantacao"]}
+                      artigo="transparencia"
+                      {...restrito}
+                    />
                   )
                 ) : appearance ? (
                   gestor ? (
                     <AppearanceWorkspace key={activeOrg.orgId} org={activeOrg} />
                   ) : (
-                    <p role="alert">
-                      A aparência do site é cuidada pela administração da prefeitura.
-                    </p>
+                    <AcessoRestrito
+                      modulo="Aparência do site"
+                      papeis={["admin", "implantacao"]}
+                      artigo="aparencia"
+                      {...restrito}
+                    />
                   )
                 ) : kind ? (
                   siteOperator ? (
@@ -652,7 +692,12 @@ export function Inicio({
                       userId={session.data.userId}
                     />
                   ) : (
-                    <p role="alert">Seu vínculo não permite acessar o conteúdo do site.</p>
+                    <AcessoRestrito
+                      modulo="Conteúdo do site"
+                      papeis={["editor", "publicador", "admin", "implantacao"]}
+                      artigo="publicacao"
+                      {...restrito}
+                    />
                   )
                 ) : (
                   <PainelInicio org={activeOrg} userId={session.data.userId} />
